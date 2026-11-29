@@ -26,13 +26,9 @@ declared Sphinx dependency.
 
 ## Compatibility and releases
 
-Version 0.1.0 targets DAR `>=0.1.29,<0.2.0`. The target matrix for release
-checks is:
-
-| Python | DAR |
-| --- | --- |
-| 3.13 | 0.1.29 |
-| 3.14 | 0.1.29 |
+Version 0.1.0 targets released DAR `>=0.1.29,<0.2.0`. While that contract is
+in flux, CI tests the adapter wheel against the active DAR `develop` source
+branch; that source checkout is not a released-version compatibility claim.
 
 Adapter-specific optional dependencies and supported runtime versions are
 documented with each adapter. Ordinary tests use fake model/provider boundaries.
@@ -40,6 +36,11 @@ documented with each adapter. Ordinary tests use fake model/provider boundaries.
 This package follows semantic versioning. Public import moves are documented in
 the [migration guide](MIGRATION.md) before DAR removes their former entry
 points.
+
+CI checks the wheel and tests it against the active DAR `develop` branch while
+the contract is in flux. Package metadata retains the DAR version range. To
+attach a release wheel, push a `v<version>` tag matching `pyproject.toml` after
+the CI matrix passes.
 
 ## OpenAI-compatible external adapter
 
