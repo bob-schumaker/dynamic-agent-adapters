@@ -1,0 +1,43 @@
+# Migration guide
+
+## Install with DAR
+
+Adapter release 0.1.x supports Dynamic Agent Runner `>=0.1.29,<0.2.0` on
+Python 3.13 and 3.14. Install both distributions in the same environment:
+
+```sh
+poetry add 'dynamic-agent-runner>=0.1.29,<0.2.0' 'dynamic-agent-adapters>=0.1.0,<0.2.0'
+```
+
+Optional provider dependencies remain opt-in. For Qwen3 MLX, install
+`dynamic-agent-adapters[mlx]` on a supported Apple Silicon environment.
+
+## Move imports
+
+For consumers moving off the legacy DAR paths, change imports as follows:
+
+| Previous import | Adapter import |
+| --- | --- |
+| `dynamic_agent_runner.openai_compatible_external` | `dynamic_agent_adapters.openai_compatible_external` |
+| OpenAI-compatible root exports | `dynamic_agent_adapters` |
+| `dynamic_agent_runner.workflow_host.<name>_decision_adapter` | `dynamic_agent_adapters.decision_adapters.<name>_decision_adapter` |
+| `dynamic_agent_runner.create_apple_foundation_external_adapter`, `create_llama_cpp_external_adapter`, and MLX external factories | `dynamic_agent_adapters.native_external` |
+| Qwen3 MLX codec and factories | `dynamic_agent_adapters` |
+
+The decision adapter module names are `jevstyle`, `julia1`, `kev`, `laya_mlx`,
+`litellm`, and `von`. See the package README for usage examples.
+
+DAR continues to own generic execution protocols, host policy, verified model
+materials, approvals, and lifecycle controls. Pass adapter instances through
+DAR's public execution facade; do not depend on private DAR runtime modules.
+
+## Release boundary
+
+This is a versioned import move. The original DAR implementations remain during
+the additive migration period and are scheduled for removal only after the
+repository-split acceptance gate and destination checks pass. There is no
+adapter-to-DAR compatibility shim. Update consumers before the DAR release that
+removes the old paths.
+
+Qwen3 tests use fake model components. The manual model-interface matrix is
+opt-in; this guide does not claim live model qualification.

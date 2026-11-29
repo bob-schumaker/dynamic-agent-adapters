@@ -19,7 +19,7 @@ from dynamic_agent_runner.openai_client import (
     ModelToolCall,
     OpenAIModelRequest,
 )
-from dynamic_agent_runner.openai_compatible_external import (
+from dynamic_agent_adapters.openai_compatible_external import (
     OpenAICompatibleExternalConfig,
     OpenAICompatibleExternalAdapter,
     create_async_openai_compatible_external_adapter,
@@ -27,7 +27,7 @@ from dynamic_agent_runner.openai_compatible_external import (
     validate_external_base_url,
 )
 from dynamic_agent_runner.registry import InMemoryToolRegistry, RegisteredTool
-import dynamic_agent_runner.openai_compatible_external as external_module
+import dynamic_agent_adapters.openai_compatible_external as external_module
 
 
 def _config(**overrides: object) -> OpenAICompatibleExternalConfig:

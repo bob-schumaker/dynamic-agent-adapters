@@ -14,7 +14,7 @@ from dynamic_agent_runner.decision_models import (
     DecisionModelUse,
     validate_decision_result,
 )
-from dynamic_agent_runner.workflow_host.von_decision_adapter import (
+from dynamic_agent_adapters.decision_adapters.von_decision_adapter import (
     VON_DECISION_IDENTITY,
     VonDecisionAdapter,
 )

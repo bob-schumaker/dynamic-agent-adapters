@@ -5,7 +5,7 @@
 - State: implemented; validation recorded in `validation.md`
 - Source spec: `specs/openai-compatible-external-adapter/spec.md`
 - Technical plan: `specs/openai-compatible-external-adapter/plan.md`
-- Primary implementation area: `src/dynamic_agent_runner/openai_compatible_external.py`
+- Primary implementation area: `src/dynamic_agent_adapters/openai_compatible_external.py`
 - Primary validation area: `tests/test_openai_compatible_external.py`
 - Unit tests remain fake-transport-only; no live model service or ambient
   credential is permitted.
@@ -183,7 +183,7 @@ OpenAI/LiteLLM default behavior changes.
     specs/openai-compatible-external-adapter/validation.md \
     specs/README.md \
     README.md \
-    src/dynamic_agent_runner/openai_compatible_external.py \
+    src/dynamic_agent_adapters/openai_compatible_external.py \
     src/dynamic_agent_runner/external_adapter.py \
     tests/test_openai_compatible_external.py
   ```

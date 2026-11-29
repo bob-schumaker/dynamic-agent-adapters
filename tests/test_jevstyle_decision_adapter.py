@@ -12,7 +12,7 @@ from dynamic_agent_runner.decision_models import (
     DecisionScoreSemantics,
     validate_decision_result,
 )
-from dynamic_agent_runner.workflow_host.jevstyle_decision_adapter import (
+from dynamic_agent_adapters.decision_adapters.jevstyle_decision_adapter import (
     JEVSTYLE_V3_GGUF_PROFILE,
     JEVSTYLE_V3_MLX_PROFILE,
     JEVSTYLE_V3_TORCH_PROFILE,

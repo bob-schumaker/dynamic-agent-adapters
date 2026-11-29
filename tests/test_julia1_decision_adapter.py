@@ -11,7 +11,7 @@ from dynamic_agent_runner.decision_models import (
     DecisionModelUse,
     validate_decision_result,
 )
-from dynamic_agent_runner.workflow_host.julia1_decision_adapter import (
+from dynamic_agent_adapters.decision_adapters.julia1_decision_adapter import (
     JULIA1_DECISION_IDENTITY,
     Julia1DecisionAdapter,
 )

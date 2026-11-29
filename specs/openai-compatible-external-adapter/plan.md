@@ -36,7 +36,7 @@ transport tests without changing the OpenAI/LiteLLM default path.
 ### In scope
 
 1. A new package-owned module, preferably
-   `src/dynamic_agent_runner/openai_compatible_external.py`, containing the
+   `src/dynamic_agent_adapters/openai_compatible_external.py`, containing the
    configured adapter, non-secret config, explicit transport protocols, URL
    policy, and model-inventory validation.
 2. Sync and async transport construction over the existing explicit

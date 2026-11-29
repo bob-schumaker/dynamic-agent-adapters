@@ -23,8 +23,8 @@ from dynamic_agent_runner.decision_models import (
     DecisionScoreSemantics,
 )
 from dynamic_agent_runner.errors import ModelExecutionError
-from dynamic_agent_runner.workflow_host import litellm_decision_adapter
-from dynamic_agent_runner.workflow_host.litellm_decision_adapter import (
+from dynamic_agent_adapters.decision_adapters import litellm_decision_adapter
+from dynamic_agent_adapters.decision_adapters.litellm_decision_adapter import (
     LiteLLMDecisionAdapter,
     LiteLLMDecisionRouteProfile,
     create_litellm_decision_adapter,

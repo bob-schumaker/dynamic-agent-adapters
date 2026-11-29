@@ -11,7 +11,7 @@ from dynamic_agent_runner.decision_models import (
     DecisionModelUse,
     validate_decision_result,
 )
-from dynamic_agent_runner.workflow_host.laya_mlx_decision_adapter import (
+from dynamic_agent_adapters.decision_adapters.laya_mlx_decision_adapter import (
     LAYA_MLX_DECISION_IDENTITY,
     LayaMLXDecisionAdapter,
 )

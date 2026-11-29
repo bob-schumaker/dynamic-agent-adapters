@@ -11,7 +11,7 @@ from dynamic_agent_runner.decision_models import (
     DecisionModelUse,
     validate_decision_result,
 )
-from dynamic_agent_runner.workflow_host.kev_decision_adapter import (
+from dynamic_agent_adapters.decision_adapters.kev_decision_adapter import (
     KEV_06B_DECISION_IDENTITY,
     KevDecisionAdapter,
 )
@@ -145,7 +145,7 @@ def test_kev_imports_its_optional_api_only_when_decide_is_selected(monkeypatch) 
         return FakeAPI
 
     monkeypatch.setattr(
-        "dynamic_agent_runner.workflow_host.kev_decision_adapter.importlib.import_module",
+        "dynamic_agent_adapters.decision_adapters.kev_decision_adapter.importlib.import_module",
         import_module,
     )
     adapter = KevDecisionAdapter(FakeModel([[0.6, 0.4]]), tokenizer="tok")
