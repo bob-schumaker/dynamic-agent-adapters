@@ -1,6 +1,7 @@
 # MLX Tool Codec Implementation Decision
 
-Status: M6.4 owned-codec source delivery in progress
+Status: M6.4 owned-codec source delivery complete; task and validation evidence
+is recorded in `tasks.md` and `validation.md`.
 Date: 2026-08-28
 
 ## Decision
