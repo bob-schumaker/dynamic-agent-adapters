@@ -38,10 +38,12 @@ the [migration guide](MIGRATION.md). T014 removed the former entry points from
 current DAR source after destination acceptance; use a DAR release within the
 supported range for installed-package compatibility.
 
-CI checks the adapter wheel against DAR's active `develop` source while the
-contract is in flux. This is development-branch evidence, not a released-version
-compatibility claim. Package metadata retains the DAR version range. To attach
-a release wheel, push a `v<version>` tag matching `pyproject.toml` after the CI
+CI builds a DAR validation wheel from its active `develop` source, installs it
+beside the adapter wheel, and runs the suite against those distributions. This
+is development-branch evidence, not a released-version compatibility claim;
+declared-index verification waits for the compatible DAR artifact under
+T005b-index. Package metadata retains the DAR version range. To attach a
+release wheel, push a `v<version>` tag matching `pyproject.toml` after the CI
 matrix passes.
 
 ## OpenAI-compatible external adapter
