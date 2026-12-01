@@ -1,0 +1,402 @@
+# LFM3 Family Adapter Implementation Plan
+
+## Status and authority
+
+- Mode: guided; approved for discovery/design task creation, 2026-12-01.
+- Proposed discovery/design tasks:
+  [`tasks.md`](tasks.md); approved for execution, 2026-12-01.
+- The user approved the [adapter specification](spec.md) and the coordinated
+  DAR contract specification for planning on 2026-12-01. This plan does not
+  authorize task execution, runtime experiments, implementation, or release.
+- Upstream authority:
+  [DAR contract spec](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/spec.md)
+  and [coordinated DAR plan](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/plan.md).
+- Dependency order: DAR-M1 contract freeze → DAR-M2/M3/M4 implemented and
+  tested contracts, lifecycle and typed decisions → DAR-M5 consumable pinned
+  distribution → ADP-M3 source
+  implementation. ADP-M1 evidence gathering can overlap DAR-M1, but its
+  relevant source semantics must be available before DAR-M1 exits. ADP-M2
+  creates a provisional six-profile mapping before DAR-M2, then rechecks it
+  against implemented DAR exports before DAR-M5 exits. Neither permits early
+  adapter implementation.
+- The user confirmed the clarified DAR AC-008 and approved both plans on
+  2026-12-01. This permits discovery/design tasks only (`ADP-M1`,
+  `DAR-M1`, then provisional `ADP-M2`). It does not authorize source
+  implementation or runtime qualification. After those tasks, reconcile any
+  evidence-driven spec/plan changes and obtain approval of implementation tasks
+  before adapter code begins.
+
+## Objective
+
+Deliver one discoverable LFM3 family surface with exactly six explicit profiles,
+using DAR's separate generation and typed-decision contracts. Each available
+profile binds one exact checkpoint/material identity to one reproducible local
+runtime and processor configuration. Six-profile support is claimed only when
+all six profiles pass deterministic conformance and separate local runtime
+qualification (AC-001 through AC-009).
+
+## Current state
+
+- This repository packages adapters on DAR public contracts. Existing examples
+  include `qwen3_mlx_tools.py`, which consumes caller-loaded model/tokenizer
+  objects, and `decision_adapters/laya_mlx_decision_adapter.py`, which maps
+  typed decisions from a host-loaded engine. They demonstrate ownership and
+  fake-backed testing patterns, not LFM3 runtime compatibility.
+- `pyproject.toml` pins DAR Git revision
+  `5d262b61d9825965a79c0eaabf0d08cac00b35b4` (package version 0.3.0), and
+  `poetry.lock` and `.github/workflows/ci.yml` must track the selected immutable
+  source. The pending multimodal contracts are not assumed to exist there.
+- The public package exports live in `src/dynamic_agent_adapters/__init__.py`.
+  There is no LFM3 family implementation or qualification record yet.
+- Existing tests are pytest fakes; CI validates installed wheels on Python
+  3.13 and 3.14. The declared Python range excludes 3.14.1. The existing
+  optional `mlx` extra is for the existing MLX integration; its presence proves
+  nothing about LFM3 or d1.
+- Exact backend versions, checkpoint commits, processor/codec code revisions,
+  hardware requirements, invocation APIs, answer mappings, and LFM3 live
+  qualification commands are unknown. No runtime has been selected or run in
+  this planning slice. Resolve these through ADP-M1 and ADP-M2, not invented
+  symbols, guessed formats, or broad family-name matching.
+
+## Scope and ownership
+
+In scope: the six spec profiles, exact identity and capability declarations,
+profile-specific preprocessing and normalization, optional backend dependencies,
+fake-backed tests, documentation, and a per-profile qualification matrix.
+
+Out of scope: downloads or loading by this adapter, weight redistribution,
+training, conversion, quantization, services, automatic hardware selection or
+fallback, streaming/interleaved output, persistent sessions, and changes to DAR
+policy, material verification, or generic public contracts. Tool calling is not
+inferred from family membership or from existing Qwen3 support.
+
+| Owner | Responsibility |
+| --- | --- |
+| Host | Acquire/admit exact materials and executable code; accept licenses; create and supply the exact already-loaded runtime and associated processor/codec; own their lifetime. |
+| DAR | Capability admission, invocation-bound media resolution/publication, limits, deadlines, cancellation, tracing/redaction, normalized result validation, and invocation cleanup. Its sealed workflow-host binding remains authoritative when used. |
+| Adapter | Verify supplied binding metadata against a selected qualified profile; translate admitted DAR inputs through that profile's runtime/processor; normalize outputs through DAR public types. |
+
+Binding metadata is an explicit host assertion for caller-owned objects, not
+cryptographic proof of their loaded weights and not DAR workflow material
+verification. A mismatched or unavailable profile fails explicitly before model
+execution; no fallback, mutable remote code loading, or asset resolution occurs.
+Cleanup releases invocation-owned media and intermediate state through the DAR
+contract; it must not unload caller-owned engines. In-process copy retention
+and secure erasure remain subject to DAR's documented host/isolation boundary.
+
+## Architecture and affected surfaces
+
+Use one family namespace under `src/dynamic_agent_adapters/` with six explicit
+bindings. The namespace/module layout and public constructor names are proposed
+implementation choices to finalize in ADP-M2 after DAR exports are frozen.
+Keep common identity/capability checks small; split processor-specific code only
+where actual runtime differences require it. Do not build a generic backend
+registry or family-wide runtime abstraction in advance.
+
+```text
+host-selected exact profile + preloaded runtime + associated processor/codec
+    → adapter binding checks and declared capability profile
+DAR admitted generation request OR admitted typed-decision request
+    → invocation-bound DAR media access
+    → profile-specific preprocessing → supplied runtime
+    → profile-specific normalization → DAR validation/publication
+    → final text / receiver-owned audio handle OR typed decision result
+```
+
+Generation and decision use distinct DAR operations. Media bytes, provider paths,
+raw runtime objects, and opaque vendor payloads never substitute for normalized
+workflow results. Audio generation uses DAR's bounded receiver-owned publication
+path, including rejection/cleanup of partial or failed output. Validate declared
+sample rates, layouts, formats, combinations, and output modes before executing
+the model. Do not add a second deadline, approval, or media lifecycle system.
+
+Expected touch points after task approval:
+
+- New family source modules, public exports, and focused tests under `tests/`.
+- `pyproject.toml`, `poetry.lock`, and `.github/workflows/ci.yml` for the
+  compatible DAR pin and narrowly optional, reproducible runtime requirements.
+- `README.md` and `docs/files/index.rst` for binding examples and capability
+  limits; generated `docs/source/` follows the repository docs build.
+- Feature-local compatibility/qualification and validation records. Their exact
+  filenames and any opt-in harness are chosen during task breakdown; no new
+  harness or artifact is implied to exist today.
+
+Reuse current import/distribution tests as patterns. Existing external, native,
+Qwen3, and decision adapter behavior remains unchanged. Do not copy their old
+DAR types into an adapter-local replacement for the pending contracts.
+
+## Milestones and dependencies
+
+### ADP-M1 — Establish profile/runtime feasibility
+
+Owner: adapter maintainer with host/runtime owner. Dependencies: approved
+coordinated plans and approved discovery tasks; no dependency on unfinished DAR
+implementation for read-only evidence gathering. ADP-M1's modality and answer
+semantic evidence is an input to DAR-M1 and must be available before DAR-M1
+exits.
+
+For every row below, inspect the official checkpoint card and executable
+processor/runtime documentation at immutable revisions. Record source links,
+exact versions and API signatures, model/code licenses, Python/platform support,
+local invocation feasibility, input/output shapes, cancellation behavior,
+processor/codec associations, limits, and unsupported combinations. Reading a
+model card is evidence discovery, not runtime qualification. Do not install,
+load, download, or execute model code as part of read-only discovery.
+
+| Exact target profile | Operation and required acceptance coverage | Runtime/revisions now |
+| --- | --- | --- |
+| `LiquidAI/LFM3-1.7B` | Generation: text → text | Unselected; discover |
+| `LiquidAI/LFM3-VL-2B` | Generation: text/image/video → text | Unselected; discover |
+| `LiquidAI/LFM3-Audio-2B` | Generation: text/audio → final text and/or audio | Unselected; discover |
+| `LiquidAI/LFM3-Omni-2B` | Generation: text/image/video/audio → final text and/or audio | Unselected; discover |
+| `LiquidAI/d1-2B` | Decision: text/JSON state, image/video → typed answers | Unselected; discover |
+| `LiquidAI/d1-Omni-2B` | Decision: text/JSON state, image/audio → typed answers | Unselected; discover |
+
+Required modalities do not imply that every combination is supported. Discover
+and explicitly declare combinations and output modes per runtime. Check d1
+answer kinds and units against exact source behavior, including spans,
+intervals, spatial coordinates, probabilities, and calibration claims.
+
+Exit/evidence: six-row candidate feasibility record with immutable sources and
+an explicit disposition for every unknown, including source-backed modalities,
+output forms, d1 answer semantics, and runtime feasibility. An unavailable
+runtime or incompatible Python/platform requirement blocks that profile; retain
+an explicit unavailable state and escalate any scope or compatibility change.
+It does not authorize substitution or a six-profile completion claim. The
+read-only evidence work may overlap DAR-M1, but DAR-M1 cannot freeze the generic
+contract before the relevant modality and answer-semantic evidence is supplied.
+
+### ADP-M2 — Map profiles to frozen DAR public contracts
+
+Owner: adapter maintainer; DAR maintainer resolves generic contract gaps.
+Dependencies: ADP-M1 evidence and DAR-M1 frozen contract design. This milestone
+has two evidence points: a provisional mapping before DAR-M2 source work, then
+a final recheck against the actual exports and contract-test results after
+DAR-M2/M3/M4. It is mapping and planning work only, not source implementation.
+
+Map each supported runtime input/output to exact exported type/module names,
+capability fields, invocation media access/publication, lifecycle signals, and
+error behavior identified by DAR-M1. Identify exact source/test paths and narrow
+optional extras. Resolve final namespace and constructors here. Preserve d1
+source-part identity, offset units, audio interval units, normalized coordinate
+meaning, timestamps, and score semantics without lossy strings or guessed
+calibration. Never attach video capability to d1-Omni by analogy.
+
+Provisional exit/evidence before DAR-M2: append a reviewed six-row mapping to
+this plan's ADP-M2 record. Each row records the model profile, declared
+operation/modalities/output forms, proposed DAR public types, d1 answer/evidence
+semantics where applicable, unsupported combinations, and unresolved gaps.
+There must be no known semantic or authority gap. If a mapping loses meaning,
+return the issue to the DAR contract owner and reconcile specs/plans before
+contract implementation.
+
+Final exit/evidence after DAR-M2/M3/M4: recheck all six rows against actual DAR
+exports, invocation lifecycle, typed-answer validators, and contract-test
+results. Record the final result in the same ADP-M2 matrix. Design names alone
+are insufficient to start adapter implementation; the final matrix is also the
+consumer witness for DAR spec AC-008 and is required before DAR-M5 exits. The
+public interoperability fixture arrives in DAR-M5 and is consumed later by
+ADP-M3; ADP-M2 does not depend on that fixture.
+
+### ADP-M3 — Implement fake-backed family profiles
+
+Owner: adapter maintainer. Dependencies: ADP-M1/ADP-M2 complete, DAR-M1 frozen,
+DAR-M2, DAR-M3 and DAR-M4 implemented and tested, DAR-M5 supplying a
+consumable immutable DAR package/source revision, and approved adapter
+implementation tasks. These are hard entry gates.
+
+First install/build the selected DAR distribution in the adapter environment
+and confirm its public exports and contract tests; update the dependency, lock,
+and CI checkout together. A sibling source checkout or unexported implementation
+is insufficient. Record package identity/version and provenance. Discover the
+exact lock-refresh command from the project's Poetry 2.5.2 configuration when
+the new revision exists; do not invent its hash or release version now.
+
+Use RED/GREEN/REFACTOR for each profile and acceptance behavior. Implement the
+minimum translation over the exact host-supplied runtime/processor pair. Add
+family exports, optional dependency boundaries, installed-distribution tests,
+and documentation only for demonstrated behavior. Fakes must neither import
+optional runtimes nor download weights or call model services.
+
+Exit/evidence: observed expected RED failures followed by GREEN contract and
+integration tests for all six profile definitions, explicit unavailable states,
+installed wheel/import checks, existing adapter regression success, and matched
+DAR pins. Fake success establishes contract conformance; it does not advertise
+any runtime profile as qualified.
+
+### ADP-M4 — Qualify six profiles and gate availability
+
+Owner: adapter maintainer and qualified host/runtime owner. Dependencies:
+ADP-M3 fake conformance and all regression gates green; exact admitted model and
+processor materials and eligible hardware available; separately initiated local
+qualification for each profile. Ordinary pytest/CI must remain fake-only.
+
+For each profile, record checkpoint ID/revision/material digest, processor and
+executable-code revisions, runtime version and reproducible dependency lock,
+hardware/OS, representative synthetic modality fixtures, expected and observed
+normalized output shape, supported/denied combinations, invocation bounds,
+cancellation/deadline behavior, cleanup/publication evidence, and attempts and
+failures. Audio/omni require real final audio-output evidence where advertised;
+text success does not establish audio compatibility. d1 requires typed-result
+and score/evidence semantics proof.
+
+Discover and record the exact opt-in command from the selected runtime APIs and
+host binding only after ADP-M1/ADP-M2. The existing
+`scripts/run_live_model_interface_matrix.py` is a separate opt-in precedent,
+not an LFM3 qualification command. Qualification does not acquire/download
+assets or grant the adapter responsibility for loading them.
+
+Exit/evidence: six independently passing local qualification records and an
+accurate published compatibility matrix before claiming all-six support.
+Failed/unavailable profiles remain explicitly unavailable with no fallback.
+A partial availability release needs an explicit scope/release decision; it
+cannot satisfy this feature's six-profile acceptance gate.
+
+## TDD and validation strategy
+
+TDD is required by AC-009, not optional. Record each focused test's intended
+failure, observed RED reason, implementation, and GREEN result. A missing
+runtime, import error unrelated to the behavior, skipped test, or unrun command
+is not a valid RED/GREEN claim.
+
+| Spec acceptance | Planned deterministic proof / separate gate |
+| --- | --- |
+| AC-001/002 | Exactly six definitions; exact identity mismatch and unavailable-profile denial; supported translation and unsupported modality/operation/combination rejection before dispatch, with zero-call fake counters. |
+| AC-003 | Typed d1 answers survive normalization; malformed, incomplete, non-finite, wrong-kind and wrong-unit/evidence results fail through DAR validation; preserve probability/calibration declarations. |
+| AC-004 | Final text/audio modes and exact processor/codec binding; invalid formats, rates and output publication fail and clean up. Separate real audio qualification. |
+| AC-005/007 | Immutable profile matrix plus per-profile local runtime qualification records; hardware gates stay outside unit tests. |
+| AC-006 | Fake-backed input/output errors, identity/capability denial, cancellation/deadline before/during processing and dispatch, late result discard, redacted failures, cleanup on every terminal path, stale/replayed media denial. |
+| AC-008 | Integration through installed DAR public contracts, no private imports or adapter-local contract clones; package import works without optional runtimes. |
+| AC-009 | Recorded focused RED/GREEN sequence before each behavior implementation. |
+
+Integration tests exercise DAR-owned admission, result validation, media
+publication and lifecycle around the real adapter translation with fake
+runtime/processor boundaries. Do not merely assert mocked DAR calls or reproduce
+DAR policy logic in adapter fixtures. Assert host-loaded objects are neither
+loaded anew nor unloaded; errors/traces exclude media, paths and vendor payloads.
+
+Known repository commands, run from this repository after implementation and
+the dependency gate (not executed for this plan):
+
+```bash
+poetry install --with dev --with docs
+poetry build
+poetry run pytest -q
+poetry run ruff check src tests
+poetry run python scripts/check_repo_scaffold.py
+poetry run make -C docs html
+```
+
+For focused tests, select the actual new test files/parameter IDs after task
+breakdown and run `poetry run pytest --collect-only -q` to verify collection;
+record the resulting exact focused commands before RED. Existing regression
+surfaces include `tests/test_package.py`, `tests/test_native_external.py`,
+`tests/test_qwen3_mlx_adapter.py`, `tests/test_qwen3_distribution.py`,
+`tests/test_decision_adapters.py`, `tests/test_decision_adapter_imports.py`,
+`tests/test_decision_adapter_execution.py`, and
+`tests/test_openai_compatible_external.py`. Full pytest remains the regression
+gate. CI's installed-wheel test path and strict docs checks must also pass:
+
+```bash
+python -m pytest -q
+ruff check src tests
+python scripts/build_docs.py
+sphinx-build -W -b html docs/source docs/build/html
+```
+
+These CI commands require its prepared wheel environment. Validate distribution
+metadata and optional dependency isolation from built wheels, not just the
+workspace source. No LFM3 live invocation command is known yet; ADP-M1/ADP-M4
+own discovery and recording instead of a placeholder command presented as ready.
+
+## Compatibility, rollout, and rollback
+
+This is additive: retain existing exports, constructors, decision choice/score
+semantics, and text-only external protocol behavior. Check clean installs against
+the new pinned DAR distribution; compatibility with the old pin must not be
+claimed if new public contracts are required. Decide the adapter release version
+and document the minimum compatible DAR source/version after DAR-M5; no numeric
+version is assumed here. Optional runtime Python constraints must fit the
+package's supported range or trigger an explicit compatibility decision.
+
+No existing adapter path is removed and no persisted schema migration is
+planned. Gate availability on per-profile qualification. Roll back an affected
+profile's availability/export claims and its runtime extra as a coherent change;
+revert the DAR pin/lock/CI update together only if no released adapter surface
+requires it. Restore the previous adapter distribution when reverting an
+incompatible released contract dependency. Never silently route to another
+checkpoint or backend as rollback.
+
+## Risk register
+
+| Risk and trigger | Impact / owner | Mitigation and stop or rollback |
+| --- | --- | --- |
+| DAR design or exports drift after mapping | Wrong/lossy translation; DAR and adapter maintainers | Recheck ADP-M2 against DAR-M2 installed exports; stop implementation, reconcile approved artifacts. |
+| No reproducible local runtime for a target, or unsupported Python/hardware | Cannot meet all-six acceptance; adapter/host owners | ADP-M1 feasibility before code; keep unavailable, escalate scope; never infer support or substitute a model. |
+| d1 span/interval/coordinate or score semantics do not fit | Corrupted typed meaning; DAR/adapter owners | Capture pinned examples and exact units; stop mapping, resolve generic contract upstream. |
+| Supplied objects or executable code do not match profile identity | Invalid capability/security assertion; host owner | Require explicit pinned binding metadata and approved code/material provenance; deny mismatch; do not claim to verify opaque loaded objects. |
+| Deadline/cancellation cannot stop runtime or release intermediates | Resource leak or late publication; adapter/DAR owners | Qualify runtime behavior, enforce DAR lifecycle/publication gates; leave profile unavailable if required guarantees cannot be met. |
+| Audio/codec success inferred from text or model-card claims | False availability claim; adapter owner | Separate real audio and per-modality evidence; withdraw affected availability on failure. |
+| Dependency/lock/CI pins diverge or extras import eagerly | Broken clean installs or unrelated profiles; adapter owner | Installed-wheel metadata/import tests, synchronized pins, CI matrix; revert coherent package change. |
+| Shared abstraction spreads model-specific policy or scope grows into loading | Ownership violation and drift; adapter owner | Keep six explicit bindings, only proven shared checks; stop and reconcile plan for boundary changes. |
+
+## Approval and completion gates
+
+1. The user confirmed the clarified DAR AC-008 and approved both plans on
+   2026-12-01. This permits discovery/design task creation; it does not approve
+   implementation.
+2. ADP-M1 feasibility and provisional ADP-M2 semantic mapping close their
+   material unknowns; unresolved runtime, security, contract or compatibility
+   questions return to their owners before the implementation-task gate.
+   DAR-M1 cannot freeze with relevant semantic evidence missing, and DAR-M2
+   cannot start before the provisional six-row mapping is reviewed.
+3. After discovery/design, reconcile evidence-driven spec/plan changes and
+   obtain user approval of implementation tasks before source changes.
+4. DAR-M1 through DAR-M4 and the DAR-M5 consumable pinned artifact pass before
+   adapter source work; approved task lists define exact test-first slices.
+5. ADP-M3 fake contracts, integration, package, docs and regression checks pass.
+6. ADP-M4 independently qualifies every profile; only then may the feature claim
+   six-profile support. Record validation and obtain its guided acceptance gate
+   before declaring delivery or authorizing release.
+
+## Discovery/design task-list review — 2026-12-01
+
+Council's system-design triad and Ponytail reviewed both proposed task lists.
+The review removed unnecessary dependencies between the six independent
+profile-feasibility investigations, gave each profile its own evidence record,
+and clarified repository ownership for cross-repo reconciliation. These changes
+affect task decomposition and ownership only; the approved requirements and
+plan milestones remain unchanged. The user approved both discovery/design task
+lists on 2026-12-01. Later implementation tasks and source changes remain gated
+on a separate approval.
+
+## Review-to-readiness record — 2026-12-01
+
+- Council used the `system-design` triad (Ada, Feynman, Torvalds) in three
+  clean, parallel first passes, followed by a challenge round. The panel found
+  the discovery/design versus implementation task gate ambiguous and agreed
+  that pinned source semantics must inform DAR's contract freeze. It also
+  required provisional six-profile mapping before DAR contract implementation
+  and a final mapping recheck before DAR completion. The exact approval stages
+  are now stated above. Feynman dissented from Ada and Torvalds on whether
+  unresolved runtime feasibility should block initial plan approval; the
+  adopted plan permits discovery tasks only and blocks implementation approval
+  on feasibility or mapping gaps.
+- Ponytail review found the same task-gate and cross-plan sequencing gaps. The
+  DAR plan also used “publish” ambiguously; external tag/registry publication
+  is now explicitly separate from building and identifying the pinned
+  consumable artifact.
+- No runtime was installed or invoked, and no code/tests, commits, tag, upload,
+  or release actions were performed. The user has since approved the
+  discovery/design task lists; implementation remains separately gated.
+
+Plan validation: reviewed against the approved spec, repository metadata, CI,
+existing adapter boundaries and coordinated milestone dependencies. Runtime
+support, live qualification, test execution and implementation are not claimed
+by this planning artifact.
+
+## Approval record — 2026-12-01
+
+The user confirmed the clarified DAR AC-008 and approved this plan together
+with the DAR plan. This authorizes discovery/design task creation only; source
+implementation and runtime qualification remain gated.
