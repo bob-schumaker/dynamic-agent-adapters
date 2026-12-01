@@ -33,11 +33,11 @@ DAR's public execution facade; do not depend on private DAR runtime modules.
 
 ## Release boundary
 
-This is a versioned import move. The original DAR implementations remain during
-the additive migration period and are scheduled for removal only after the
-repository-split acceptance gate and destination checks pass. There is no
-adapter-to-DAR compatibility shim. Update consumers before the DAR release that
-removes the old paths.
+This is a versioned import move. T014 removed the former adapter modules and
+exports from current DAR source after the repository-split acceptance and
+destination checks passed. Historical DAR releases may still contain the old
+paths; use an installed DAR release inside the supported range. There is no
+adapter-to-DAR compatibility shim.
 
 Qwen3 tests use fake model components. The manual model-interface matrix is
 opt-in; this guide does not claim live model qualification.

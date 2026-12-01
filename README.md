@@ -34,13 +34,15 @@ Adapter-specific optional dependencies and supported runtime versions are
 documented with each adapter. Ordinary tests use fake model/provider boundaries.
 
 This package follows semantic versioning. Public import moves are documented in
-the [migration guide](MIGRATION.md) before DAR removes their former entry
-points.
+the [migration guide](MIGRATION.md). T014 removed the former entry points from
+current DAR source after destination acceptance; use a DAR release within the
+supported range for installed-package compatibility.
 
-CI checks the wheel and tests it against the active DAR `develop` branch while
-the contract is in flux. Package metadata retains the DAR version range. To
-attach a release wheel, push a `v<version>` tag matching `pyproject.toml` after
-the CI matrix passes.
+CI checks the adapter wheel against DAR's active `develop` source while the
+contract is in flux. This is development-branch evidence, not a released-version
+compatibility claim. Package metadata retains the DAR version range. To attach
+a release wheel, push a `v<version>` tag matching `pyproject.toml` after the CI
+matrix passes.
 
 ## OpenAI-compatible external adapter
 
