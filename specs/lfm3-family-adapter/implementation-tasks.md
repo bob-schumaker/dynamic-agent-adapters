@@ -85,9 +85,16 @@ entry.
 
 ### ADP-M3.1 — Verify and pin the consumable DAR package
 
+- Status: package-export probe complete; dependency pin/CI handoff pending the
+  approved runner candidate becoming available from GitHub. Added
+  `tests/test_dar_public_contract_exports.py`. The test fails against the
+  currently pinned DAR distribution, which lacks all eight required exports,
+  and passes against the installed candidate wheel. The candidate distribution
+  metadata and wheel digest are recorded in the [plan](plan.md).
 - Spec: FR-004/005/007; AC-008.
 - Plan: ADP-M3 hard dependency gate; DAR-M5.
-- Files: `pyproject.toml`, `poetry.lock`, `.github/workflows/ci.yml`.
+- Files: `pyproject.toml`, `poetry.lock`, `.github/workflows/ci.yml`,
+  `tests/test_dar_public_contract_exports.py`.
 - Tests first: add or adapt a package-level check proving the installed
   distribution exposes the approved public contracts; observe failure against
   the current pin before updating it.
@@ -96,7 +103,8 @@ entry.
   contract tests pass in the adapter environment; CI uses the same pin; no
   sibling-source/private import path is used.
 - Validation: exact dependency refresh command discovered from project config;
-  `poetry install --with dev --with docs`; focused package/export test; record
+  `poetry install --with dev --with docs`; focused
+  `tests/test_dar_public_contract_exports.py`; record
   `poetry show dynamic-agent-runner` and provenance. Do not proceed if a gate
   fails.
 

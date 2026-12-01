@@ -284,6 +284,21 @@ Runtime/media/host facts remain qualification blockers, so all six profiles
 stay unresolved and unavailable. The candidate commit and package are local;
 GitHub publication and ADP-M3.1 installation/pinning remain pending.
 
+#### ADP-M3.1 installed-wheel probe — 2026-12-01
+
+Added `tests/test_dar_public_contract_exports.py` as the package-level public
+API guard. It verifies distribution metadata, verifies that the imported module
+is owned by the installed distribution, and checks the required public names
+through `dynamic_agent_runner.__all__`. The probe failed against the current
+adapter pin (`5d262b61d9825965a79c0eaabf0d08cac00b35b4`), missing all eight
+multimodal contract exports. It passed in an isolated environment with the
+verified candidate wheel installed: version 0.1.21, source revision
+`abffd295b2842793996bdb84d8271d702dfdd975`, SHA-256
+`04ff72983c0e56b5c6591e5315db0d6e75eecd5cf369da89562e1312a5cd61a6`.
+This verifies wheel consumption through package-root imports. ADP-M3.1 remains
+open until the candidate is published to GitHub and `pyproject.toml`,
+`poetry.lock`, and CI are updated and validated against that immutable pin.
+
 #### DAR-M1 D1.3 mapping review — 2026-12-01
 
 DAR owner review: **provisionally accepted for DAR-M1 design exit**, subject to
