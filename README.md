@@ -18,9 +18,9 @@ make -C docs html
 poetry run python scripts/check_repo_scaffold.py
 ```
 
-The default scaffold check requires `poetry.lock`, as CI does. In an
-unpublished local staging checkout before dependencies resolve from configured
-indexes, run `poetry run python scripts/check_repo_scaffold.py --staging`.
+The default scaffold check requires the committed `poetry.lock`, as CI does.
+Runner is resolved from the immutable GitHub revision recorded in
+`pyproject.toml` and `poetry.lock`.
 
 Author documentation in `docs/files/`. The docs build regenerates
 `docs/source/*.rst` with Python's standard library and builds HTML with the
@@ -28,29 +28,24 @@ declared Sphinx dependency.
 
 ## Compatibility and releases
 
-Version 0.1.0 requires DAR `>=0.3.0,<0.4.0`. DAR 0.3.0 is the next minor
-release after 0.2.1 and carries the breaking removal of the moved adapter
-entry points plus the host contracts this package consumes. CI builds and tests
-against a wheel from the active DAR `develop` source; that is development
-integration evidence, not a published-release claim. The local 0.3.0 validation
-wheel passed the full adapter suite. Declared-index verification remains under
-T005b-index.
+Version 0.1.0 pins DAR commit
+`5d262b61d9825965a79c0eaabf0d08cac00b35b4` (package version 0.3.0). That
+revision removes the moved adapter entry points and provides the host contracts
+this package consumes. CI builds and tests against the same pinned revision.
+T005b-git verified the locked GitHub source and a clean install.
 
 Adapter-specific optional dependencies and supported runtime versions are
 documented with each adapter. Ordinary tests use fake model/provider boundaries.
 
 This package follows semantic versioning. Public import moves are documented in
 the [migration guide](MIGRATION.md). T014 removed the former entry points from
-current DAR source after destination acceptance; use a DAR release within the
-supported range for installed-package compatibility.
+DAR after destination acceptance. Update the Git revision and lock together
+when changing the runner source.
 
-CI builds a DAR validation wheel from its active `develop` source, installs it
-beside the adapter wheel, and runs the suite against those distributions. This
-is development-branch evidence, not a released-version compatibility claim;
-declared-index verification waits for the compatible DAR artifact under
-T005b-index. Package metadata retains the DAR version range. To attach a
-release wheel, push a `v<version>` tag matching `pyproject.toml` after the CI
-matrix passes.
+CI checks out the same immutable DAR revision declared in the package metadata,
+builds its wheel, and runs the adapter suite against that distribution. The
+wheel metadata carries the direct GitHub dependency. To attach a release wheel,
+push a `v<version>` tag matching `pyproject.toml` after the CI matrix passes.
 
 ## OpenAI-compatible external adapter
 
@@ -109,10 +104,8 @@ release compatibility matrix.
 `create_llama_cpp_external_adapter`, `create_mlx_external_adapter`, and
 `create_mlx_async_external_adapter` in `dynamic_agent_adapters.native_external`
 wrap host-created native adapters through DAR's external-adapter facade. The
-MLX wrappers use DAR's public metadata and health helpers and require DAR
-`>=0.3.0,<0.4.0`; those helpers are part of the 0.3.0 source contract. The
-declared-index compatibility floor remains open under the repository-split
-packaging gate.
+MLX wrappers use the public metadata and health helpers from the pinned DAR
+0.3.0 source revision.
 
 ## Qwen3 MLX tool codec
 

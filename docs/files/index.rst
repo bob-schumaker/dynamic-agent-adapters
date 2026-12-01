@@ -8,11 +8,11 @@ verification, generation limits, and host lifecycle.
 Compatibility
 -------------
 
-Package version 0.1.0 requires DAR >=0.3.0,<0.4.0 and Python >=3.13,
-<3.14.1 or >3.14.1,<3.15. DAR 0.3.0 is the next minor release after 0.2.1
-and includes the host contracts consumed here. CI uses a wheel built from
-active DAR source; declared-index install verification remains under
-T005b-index. Tests use fake model and provider boundaries.
+Package version 0.1.0 pins DAR to commit
+``5d262b61d9825965a79c0eaabf0d08cac00b35b4`` (version 0.3.0) and Python
+>=3.13, <3.14.1 or >3.14.1,<3.15. CI builds a wheel from that exact source.
+T005b-git verified lock resolution and a clean install. Tests use fake model
+and provider boundaries.
 See the repository's ``MIGRATION.md`` for import moves and the release boundary.
 
 Development

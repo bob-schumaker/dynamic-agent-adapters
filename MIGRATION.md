@@ -2,11 +2,11 @@
 
 ## Install with DAR
 
-Adapter 0.1.x requires Dynamic Agent Runner `>=0.3.0,<0.4.0` on Python 3.13
-and 3.14. DAR 0.3.0 is the next minor release after 0.2.1 and carries the
-breaking removal of moved adapter paths. During development, validate with the
-sibling wheels built from current DAR and adapter sources. Declared-index
-installation remains pending T005b-index.
+Adapter 0.1.0 pins Dynamic Agent Runner to commit
+`5d262b61d9825965a79c0eaabf0d08cac00b35b4` (DAR 0.3.0) on Python 3.13 and
+3.14. This revision removes the moved adapter paths and provides the public
+contracts used by this package. `poetry.lock` records the same GitHub commit;
+T005b-git verified lock resolution and a clean install.
 
 Optional provider dependencies remain opt-in. For Qwen3 MLX, install
 `dynamic-agent-adapters[mlx]` on a supported Apple Silicon environment.
