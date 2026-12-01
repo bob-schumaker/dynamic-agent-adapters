@@ -2,16 +2,19 @@
 
 ## Status and authority
 
-- Mode: guided; approved for discovery/design task creation, 2026-12-01.
+- Mode: guided; ADP-M1 and provisional ADP-M2 complete; DAR D1.4
+  reconciliation next (2026-12-01).
 - Proposed discovery/design tasks:
   [`tasks.md`](tasks.md); approved for execution, 2026-12-01.
 - The user approved the [adapter specification](spec.md) and the coordinated
-  DAR contract specification for planning on 2026-12-01. This plan does not
-  authorize task execution, runtime experiments, implementation, or release.
+  DAR contract specification for planning on 2026-12-01, then approved this
+  discovery/design task list for execution. This plan does not authorize runtime
+  experiments, implementation, or release.
 - Upstream authority:
   [DAR contract spec](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/spec.md)
   and [coordinated DAR plan](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/plan.md).
-- Dependency order: DAR-M1 contract freeze → DAR-M2/M3/M4 implemented and
+- Dependency order: provisional DAR-M1 design freeze → reviewed six-profile
+  ADP-M2 mapping and DAR-M1 exit → DAR-M2/M3/M4 implemented and
   tested contracts, lifecycle and typed decisions → DAR-M5 consumable pinned
   distribution → ADP-M3 source
   implementation. ADP-M1 evidence gathering can overlap DAR-M1, but its
@@ -20,11 +23,12 @@
   against implemented DAR exports before DAR-M5 exits. Neither permits early
   adapter implementation.
 - The user confirmed the clarified DAR AC-008 and approved both plans on
-  2026-12-01. This permits discovery/design tasks only (`ADP-M1`,
-  `DAR-M1`, then provisional `ADP-M2`). It does not authorize source
-  implementation or runtime qualification. After those tasks, reconcile any
-  evidence-driven spec/plan changes and obtain approval of implementation tasks
-  before adapter code begins.
+  2026-12-01, then approved both discovery/design task lists. ADP-M1 and
+  provisional ADP-M2 are complete; the DAR D1.2 provisional design was mapped
+  and reviewed. This does
+  not authorize source implementation or runtime qualification. After design
+  and mapping review, reconcile evidence-driven spec/plan changes and obtain
+  approval of implementation tasks before adapter code begins.
 
 ## Objective
 
@@ -72,17 +76,19 @@ inferred from family membership or from existing Qwen3 support.
 
 | Owner | Responsibility |
 | --- | --- |
-| Host | Acquire/admit exact materials and executable code; accept licenses; create and supply the exact already-loaded runtime and associated processor/codec; own their lifetime. |
-| DAR | Capability admission, invocation-bound media resolution/publication, limits, deadlines, cancellation, tracing/redaction, normalized result validation, and invocation cleanup. Its sealed workflow-host binding remains authoritative when used. |
-| Adapter | Verify supplied binding metadata against a selected qualified profile; translate admitted DAR inputs through that profile's runtime/processor; normalize outputs through DAR public types. |
+| Host | Acquire/admit exact materials and executable code; accept licenses; create and supply the exact already-loaded runtime and associated processor/codec; own their lifetime and enforce runtime memory/time limits while ensuring cooperative responsiveness. |
+| DAR | Capability admission and declared input/output bounds; invocation-bound media resolution/publication; cancellation signaling, media-access revocation, late-result suppression, tracing/redaction, normalized result validation, and invocation-owned cleanup. It does not force-stop trusted in-process inference. Its sealed workflow-host binding remains authoritative when used. |
+| Adapter | Verify supplied binding metadata against a selected qualified profile; translate admitted DAR inputs through that profile's runtime/processor; cooperate with cancellation and normalize outputs through DAR public types. |
 
 Binding metadata is an explicit host assertion for caller-owned objects, not
 cryptographic proof of their loaded weights and not DAR workflow material
 verification. A mismatched or unavailable profile fails explicitly before model
 execution; no fallback, mutable remote code loading, or asset resolution occurs.
-Cleanup releases invocation-owned media and intermediate state through the DAR
-contract; it must not unload caller-owned engines. In-process copy retention
-and secure erasure remain subject to DAR's documented host/isolation boundary.
+On cancellation, DAR signals the invocation, revokes its media access, suppresses
+any late result, and cleans invocation-owned media and intermediate state. The
+adapter/runtime must cooperate with the signal; the host owns enforcement of
+runtime memory/time limits and responsiveness. Cleanup must not unload
+caller-owned engines.
 
 ## Architecture and affected surfaces
 
@@ -143,14 +149,14 @@ processor/codec associations, limits, and unsupported combinations. Reading a
 model card is evidence discovery, not runtime qualification. Do not install,
 load, download, or execute model code as part of read-only discovery.
 
-| Exact target profile | Operation and required acceptance coverage | Runtime/revisions now |
+| Exact target profile | Operation and required acceptance coverage | ADP-M1 candidate status |
 | --- | --- | --- |
-| `LiquidAI/LFM3-1.7B` | Generation: text → text | Unselected; discover |
-| `LiquidAI/LFM3-VL-2B` | Generation: text/image/video → text | Unselected; discover |
-| `LiquidAI/LFM3-Audio-2B` | Generation: text/audio → final text and/or audio | Unselected; discover |
-| `LiquidAI/LFM3-Omni-2B` | Generation: text/image/video/audio → final text and/or audio | Unselected; discover |
-| `LiquidAI/d1-2B` | Decision: text/JSON state, image/video → typed answers | Unselected; discover |
-| `LiquidAI/d1-Omni-2B` | Decision: text/JSON state, image/audio → typed answers | Unselected; discover |
+| `LiquidAI/LFM3-1.7B` | Generation: text → text | Transformers 5.26.0.dev0 candidate; unresolved; see [evidence](profile-feasibility/profiles/lfm3-1.7b.md) |
+| `LiquidAI/LFM3-VL-2B` | Generation: text/image/video → text | Transformers 5.26.0.dev0 candidate; unresolved; see [evidence](profile-feasibility/profiles/lfm3-vl-2b.md) |
+| `LiquidAI/LFM3-Audio-2B` | Generation: text/audio → final text and/or audio | Transformers 5.20.2 candidate; unresolved; see [evidence](profile-feasibility/profiles/lfm3-audio-2b.md) |
+| `LiquidAI/LFM3-Omni-2B` | Generation: text/image/video/audio → final text and/or audio | Transformers 5.20.2 candidate; unresolved; see [evidence](profile-feasibility/profiles/lfm3-omni-2b.md) |
+| `LiquidAI/d1-2B` | Decision: text/JSON state, image/video → typed answers | Transformers 5.23.0 candidate; unresolved; see [evidence](profile-feasibility/profiles/d1-2b.md) |
+| `LiquidAI/d1-Omni-2B` | Decision: text/JSON state, image/audio → typed answers | Transformers 5.23.0 candidate; unresolved; see [evidence](profile-feasibility/profiles/d1-omni-2b.md) |
 
 Required modalities do not imply that every combination is supported. Discover
 and explicitly declare combinations and output modes per runtime. Check d1
@@ -166,11 +172,34 @@ It does not authorize substitution or a six-profile completion claim. The
 read-only evidence work may overlap DAR-M1, but DAR-M1 cannot freeze the generic
 contract before the relevant modality and answer-semantic evidence is supplied.
 
-### ADP-M2 — Map profiles to frozen DAR public contracts
+The completed documentary matrix is
+[`profile-feasibility.md`](profile-feasibility.md). It records pinned evidence
+and candidate Transformers revisions, but selects no shared runtime and marks
+all six profiles unresolved. Runtime compatibility, host object identity,
+license acceptance, media bounds, and cooperative cancellation/cleanup evidence
+remain blockers; no profile availability or qualification is claimed.
+
+The provisional ADP-M2 mapping records profiles as unresolved or
+unavailable for these feasibility blockers. They do not by themselves prevent
+the design checkpoint if the mapping preserves every known contract semantic
+and makes no availability claim. A generic contract, semantic, or authority
+gap blocks T2.3 and returns to the DAR owner for reconciliation.
+
+The DAR D1.2 lifecycle choice is settled: DAR bounds invocation inputs/outputs,
+signals cancellation, revokes invocation media access, suppresses late results,
+and cleans invocation-owned state; the host owns in-process runtime
+memory/time enforcement and cooperative responsiveness. ADP-M2 has completed
+its provisional mapping against D1.2. Its six rows use those guarantees and do
+not imply forced interruption or profile availability.
+
+### ADP-M2 — Map profiles to the provisionally frozen DAR design
 
 Owner: adapter maintainer; DAR maintainer resolves generic contract gaps.
-Dependencies: ADP-M1 evidence and DAR-M1 frozen contract design. This milestone
-has two evidence points: a provisional mapping before DAR-M2 source work, then
+Dependencies: ADP-M1 evidence and the DAR D1.2 provisional design freeze (now
+available). This
+milestone has two evidence points: a reviewed provisional mapping before
+DAR-M1 closes and DAR-M2 source work, with D1.3 accepting the candidate design
+or reopening an affected decision; then
 a final recheck against the actual exports and contract-test results after
 DAR-M2/M3/M4. It is mapping and planning work only, not source implementation.
 
@@ -189,6 +218,47 @@ semantics where applicable, unsupported combinations, and unresolved gaps.
 There must be no known semantic or authority gap. If a mapping loses meaning,
 return the issue to the DAR contract owner and reconcile specs/plans before
 contract implementation.
+
+#### Provisional ADP-M2 six-profile mapping — 2026-12-01
+
+This mapping targets the candidate API in the DAR D1.2 design record. Names
+are design targets, not implemented/exported symbols. All six rows are
+**unresolved/unavailable pending host/runtime and media qualification**; none
+claims support. Capability declarations must use exact
+operation × input-combination × output-mode variants, not a Cartesian product.
+
+| Profile | Candidate DAR mapping and preserved meaning | Unsupported combinations and remaining blockers |
+| --- | --- | --- |
+| `LiquidAI/LFM3-1.7B` | Generation via `ModelGenerationRequest`/`ModelGenerationResult` and `ModelGenerationAdapterProtocol.generate`; one text input part and final text output (`ModelCapabilityVariant`). Map bounded prompt and generated continuation to DAR text fields. Context deadline/cancellation is propagated cooperatively; DAR revokes resolver/publisher access and discards late output. | No media or typed-decision output. Transformers 5.26.0.dev0 is only a source candidate; exact loaded object/material identity, license, dependency/platform fit, and cooperative stop/cleanup evidence remain unresolved. |
+| `LiquidAI/LFM3-VL-2B` | Generation via the same generation contracts. Candidate variants are text→text, text+image→text, and text+video→text only where source-backed input shape is preserved. Images resolve from invocation-bound `ModelMediaInputReference`; generated final text is validated before return. | Do not infer image+video or other multi-input combinations. Sampled video timestamps are represented only at source-supported 100 ms precision; DAR's millisecond timestamp field must not imply finer source precision. Decoder, frame/pixel/duration bounds, material identity, runtime fit, cancellation/cleanup remain unresolved. |
+| `LiquidAI/LFM3-Audio-2B` | Generation via `ModelGenerationRequest`/`Result`. Candidate exact variants: text→text, text→audio, text→text+audio, and text+audio→text only where the pinned row supports the respective task. Audio output is staged through `ModelOutputPublisher` as declared mono float PCM at 24 kHz, then returned as `ModelMediaOutputHandle`; final text and audio must come from the same completed invocation. | Do not claim streaming/interleaving. Input/output file, duration, byte/sample bounds and codec/runtime fit remain unknown. Source rejects custom stopping criteria and non-inert `max_time`; host/runtime cooperative cancellation and cleanup evidence is unresolved. |
+| `LiquidAI/LFM3-Omni-2B` | Generation contracts with exact `ModelCapabilityVariant` rows for only source-backed combinations; text output and/or final mono float 24 kHz audio use `ModelGenerationResult` plus receiver-published media handles. Timestamped video groups remain bounded input material, not a claim of millisecond-accurate frame provenance. | Do not declare the structural image+video, image+video+audio, or unrestricted four-way combinations without task evidence. No streaming/interleaving claim. Transformers 5.20.2, processor/codec association, media limits, host identity, and cooperative stop/cleanup remain unresolved; source rejects custom stopping criteria and non-inert `max_time`. |
+| `LiquidAI/d1-2B` | Decision via `ModelDecisionRequest`/`ModelDecisionResult`, one exact text/JSON-state part plus only declared image/video parts. Map `noul` to `ModelProbabilityAnswer`; exclusive choice to `ModelChoiceAnswer` or normalized `ModelScoreVectorAnswer`; independent multiple choice to `ModelOptionSelectionAnswer`; ordinal score to `ModelOrdinalRatingAnswer`; text/date/number reads to corresponding nullable extraction/estimate answers; boxes to `ModelSpatialAnswer` with presence, localization confidence, count/lower-bound and P(count≥k) retained. JSON evidence offsets are half-open Unicode code-point offsets into the exact rendered JSON part; spatial coordinates are normalized against the sole bound image in canonical orientation. | No media timestamp/evidence is returned by the source; video inputs must not imply `VideoRegionEvidence`. Enforce one unambiguous JSON/text source part and explicit source binding or reject evidence whose part cannot be resolved. Preserve date vs media time, found vs parse failure vs abstention, probability vs confidence vs score, central quantile intervals, and `boxes.at_least`. Source-part identity, calibration asset identity/performance, runtime/lazy-engine association, finite-result behavior and sync-call cancellation/cleanup remain unresolved. |
+| `LiquidAI/d1-Omni-2B` | Same decision answer union as d1-2B, with text/JSON-state plus declared image and/or audio input variants. Preserve exact answer/question order and same distinctions between probabilities, confidence, found, parse state, ordinal readout, estimate interval and spatial box measures. | Video is explicitly excluded. No audio interval/evidence is exposed; do not manufacture `AudioIntervalEvidence`. Image source association is not explicit in returned answers and is only mappable when request binding makes the single image unambiguous. Source-part identity/offset resolution, calibration identity, runtime/lazy-engine association and synchronous cooperative cancellation/cleanup remain unresolved. |
+
+Cross-profile design disposition: the candidate public shapes can represent the
+source-backed operation/result families without vendor payloads or meaning
+collapse, provided adapters reject unsupported variants and DAR validates exact
+part identity/order. The pinned sources do not establish qualified runtime
+behavior, declared resource bounds, host association, or reliable cooperative
+cancellation; those are availability gates, not claims resolved by this
+mapping. The text-only profile's LFM3 runtime exposes cooperative stopping,
+while Audio/Omni/d1 evidence does not yet establish the required host behavior.
+A profile whose host cannot evidence the approved lifecycle remains unavailable.
+No generic contract-semantic gap is identified by this provisional mapping.
+
+#### DAR-M1 D1.3 mapping review — 2026-12-01
+
+DAR owner review: **provisionally accepted for DAR-M1 design exit**, subject to
+DAR D1.4 cross-repository documentary reconciliation. All six rows preserve the
+known operation/result semantics at the candidate type level, explicitly
+exclude unsupported combinations, and leave runtime/resource/cancellation
+unknowns as profile-availability blockers. Two evidence-specific restrictions
+are mandatory: d1 text spans are available only when bound to the exact
+rendered JSON/text input part; d1/d1-Omni media evidence without source identity
+or timestamp is not emitted. d1-Omni video remains excluded. No contract,
+semantic, or authority gap requiring reopening D1.2 was found. This review is
+not runtime qualification, implemented conformance, or the final AC-008 witness.
 
 Final exit/evidence after DAR-M2/M3/M4: recheck all six rows against actual DAR
 exports, invocation lifecycle, typed-answer validators, and contract-test

@@ -233,3 +233,23 @@ evidence organization, and repository edit ownership; no requirement or
 acceptance criterion changed. The user approved both discovery/design task
 lists on 2026-12-01; implementation tasks and source changes remain separately
 gated.
+
+ADP-M1 documentary evidence is recorded in
+[`profile-feasibility.md`](profile-feasibility.md) and its six linked profile
+records. All six candidate profiles remain unresolved; this does not change
+their approved target modalities or claim runtime availability or qualification.
+
+Post-discovery review on 2026-12-01 keeps those feasibility blockers distinct
+from the DAR contract mapping gate. The provisional ADP-M2 mapping may record
+unresolved or unavailable profiles, provided it preserves known contract
+semantics and does not claim support. A generic contract-semantic or authority
+gap still blocks the mapping checkpoint and returns to DAR for reconciliation.
+No target profile, modality, requirement, or acceptance criterion changed.
+
+The approved lifecycle boundary assigns DAR enforcement of declared input/output
+bounds, cancellation signaling, invocation-media access revocation, suppression
+of late results, and invocation-owned cleanup. The host owns runtime memory/time
+enforcement and the runtime's cooperative responsiveness. This contract does
+not promise forced interruption of trusted in-process inference. Runtime
+qualification evidence remains required before any profile is available; the
+current documentary evidence qualifies none.

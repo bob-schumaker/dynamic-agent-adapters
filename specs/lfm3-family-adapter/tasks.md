@@ -2,23 +2,24 @@
 
 ## Status and authority
 
-- State: approved for discovery/design execution (2026-12-01).
-- Mode: guided. No task below has been executed.
+- State: ADP-M1 complete; ADP-M2 unblocked by the available DAR D1.2 design freeze.
+- Mode: guided. T1.1–T1.7 and T2.1–T2.3 are complete; implementation remains gated.
 - Source: [approved specification](spec.md) and [coordinated plan](plan.md).
 - The user confirmed DAR AC-008 and approved both coordinated plans on
-  2026-12-01. That approval authorizes this discovery/design task-list draft
-  only. The user approved this list on 2026-12-01; no task has started.
+  2026-12-01, then approved this discovery/design task list. The approval does
+  not authorize source implementation.
 - Scope: ADP-M1 read-only feasibility, followed by provisional ADP-M2 mapping
-  after DAR-M1 design freeze. Adapter maintainer owns these tasks; the
+  after DAR D1.2 design freeze. Adapter maintainer owns these tasks; the
   host/runtime owner supplies provenance clarifications and the DAR maintainer
   owns generic contract decisions.
 
 ## Evidence rules and no-code boundary
 
-After task approval, record each profile's ADP-M1 evidence in its own
-`specs/lfm3-family-adapter/profile-feasibility/<profile-id>.md` file, using the
-common evidence fields below. T1.7 consolidates the reviewed six-row matrix and
-links the profile records in `specs/lfm3-family-adapter/profile-feasibility.md`.
+Record each profile's ADP-M1 evidence in its own
+`specs/lfm3-family-adapter/profile-feasibility/profiles/<profile-id>.md` file,
+using the common evidence fields below. T1.7 consolidates the reviewed six-row
+matrix and links the profile records in
+`specs/lfm3-family-adapter/profile-feasibility.md`.
 Record provisional ADP-M2 evidence in
 the ADP-M2 section of `specs/lfm3-family-adapter/plan.md`, using its required
 six-row mapping. These are proposed evidence destinations, not existing or
@@ -50,7 +51,7 @@ running them. No test, installation, qualification, or release task is included.
 
 ## ADP-M1 — Read-only profile/runtime feasibility
 
-- [ ] T1.1 [P] [discovery] Establish text-profile feasibility for
+- [x] T1.1 [P] [discovery] Establish text-profile feasibility for
   `LiquidAI/LFM3-1.7B`.
   - Spec: FR-002/003/007/008/009/010; AC-001/005/007.
   - Plan: ADP-M1 text-generation row; Scope and ownership.
@@ -63,7 +64,7 @@ running them. No test, installation, qualification, or release task is included.
     field has a citation or explicit unknown and disposition. No runtime
     compatibility or availability claim follows from inspection alone.
 
-- [ ] T1.2 [P] [discovery] Establish vision/video-profile feasibility for
+- [x] T1.2 [P] [discovery] Establish vision/video-profile feasibility for
   `LiquidAI/LFM3-VL-2B`.
   - Spec: FR-002/003/004/006/007/008/009; AC-001/002/005/007.
   - Plan: ADP-M1 VL generation row.
@@ -75,7 +76,7 @@ running them. No test, installation, qualification, or release task is included.
   - Validation: check every modality and combination independently against
     pinned sources; distinguish documented rejection from undocumented support.
 
-- [ ] T1.3 [P] [discovery] Establish audio-profile feasibility for
+- [x] T1.3 [P] [discovery] Establish audio-profile feasibility for
   `LiquidAI/LFM3-Audio-2B`.
   - Spec: FR-002/003/004/006/007/008/009; AC-004/005/007.
   - Plan: ADP-M1 audio generation row; final standalone output scope.
@@ -90,7 +91,7 @@ running them. No test, installation, qualification, or release task is included.
   - Validation: source-check each output mode and codec association separately;
     text success/card claims cannot stand in for audio-runtime evidence.
 
-- [ ] T1.4 [P] [discovery] Establish omni-generation feasibility for
+- [x] T1.4 [P] [discovery] Establish omni-generation feasibility for
   `LiquidAI/LFM3-Omni-2B`.
   - Spec: FR-002/003/004/006/007/008/009; AC-002/004/005/007.
   - Plan: ADP-M1 omni generation row.
@@ -102,7 +103,7 @@ running them. No test, installation, qualification, or release task is included.
   - Validation: compare the exact omni checkpoint/runtime sources with each
     claim; do not infer capability or feasibility from another family member.
 
-- [ ] T1.5 [P] [discovery] Establish d1 vision/video decision semantics and
+- [x] T1.5 [P] [discovery] Establish d1 vision/video decision semantics and
   runtime feasibility for `LiquidAI/d1-2B`.
   - Spec: FR-002/003/005/006/007/008/009; AC-003/005/007/008.
   - Plan: ADP-M1 d1 decision row; required answer-unit checks.
@@ -117,7 +118,7 @@ running them. No test, installation, qualification, or release task is included.
     executing them; identify every semantic requirement DAR-M1 must preserve.
     Never substitute a string for an unsupported typed result.
 
-- [ ] T1.6 [P] [discovery] Establish d1 omni decision semantics and runtime
+- [x] T1.6 [P] [discovery] Establish d1 omni decision semantics and runtime
   feasibility for `LiquidAI/d1-Omni-2B`.
   - Spec: FR-002/003/005/006/007/008/009; AC-003/005/007/008.
   - Plan: ADP-M1 d1-Omni decision row; required answer-unit checks.
@@ -131,7 +132,7 @@ running them. No test, installation, qualification, or release task is included.
   - Validation: cite this exact checkpoint/runtime's definitions for each
     answer and modality; do not infer video or score calibration from d1-2B.
 
-- [ ] T1.7 [design checkpoint] Review the complete feasibility matrix and
+- [x] T1.7 [design checkpoint] Review the complete feasibility matrix and
   deliver its semantic evidence to the DAR contract owner.
   - Spec: FR-003/005/007/008; AC-001/003/005/007/008.
   - Plan: ADP-M1 exit/evidence; Approval and completion gates 2–3.
@@ -148,30 +149,42 @@ running them. No test, installation, qualification, or release task is included.
     evidence is supplied and any generic design gaps are resolved. Unavailable
     runtimes or security/compatibility gaps must be escalated and reconciled
     before any later implementation-task approval.
+  - Completion: [profile feasibility matrix](profile-feasibility.md) records
+    all six pinned candidate rows and the DAR maintainer's unresolved/blocking
+    disposition. No profile is declared available or qualified.
 
-## Provisional ADP-M2 — Mapping after DAR-M1 design freeze
+## Provisional ADP-M2 — Mapping after the DAR D1.2 design freeze
 
-- [ ] T2.1 [design] Map four generation profiles to the frozen DAR design.
+- [x] T2.1 [design] Map four generation profiles to the provisionally frozen
+  DAR design.
   - Spec: FR-001/003/004/006/007/009/011; AC-002/004/006/008.
   - Plan: ADP-M2 provisional mapping; Architecture and affected surfaces.
-  - Depends on: T1.7 and a dated DAR-M1 frozen contract design with resolved
-    semantic gaps. Plan approval alone is insufficient.
+  - Depends on: T1.7 and the dated DAR D1.2 provisional design freeze, which
+    is available. Plan approval alone is insufficient; any newly identified
+    contract-semantic or authority gap must be resolved or returned to DAR.
   - Evidence: four rows in the plan's ADP-M2 matrix, naming exact proposed
     public type/module names and capability fields from the frozen design;
     operation/modalities/output modes; runtime input/output translation;
-    invocation-bound media access/publication; deadlines, cancellation,
-    cleanup and error mapping; unsupported combinations and open gaps. Name
+    invocation-bound media access/publication; declared input/output bounds,
+    cancellation signaling, access revocation, late-result suppression,
+    invocation-owned cleanup and error mapping; host-owned runtime memory/time
+    enforcement and cooperative responsiveness; unsupported combinations and
+    open gaps. Name
     proposed family namespace/constructors, source/test paths and narrow
     optional extras as design choices only, with evidence for their constraints.
   - Validation: inspect each proposed mapping against the frozen DAR design and
     its own ADP-M1 row. Check final audio publication and partial-failure
-    cleanup explicitly; preserve host object lifetime and DAR authority.
+    cleanup explicitly; preserve host object lifetime and DAR authority. Do not
+    claim DAR can force-stop trusted in-process inference. Keep
+    runtime/media feasibility unknowns as explicit availability blockers when
+    they do not change the mapped contract semantics.
     Label names as design targets, not verified implemented exports.
 
-- [ ] T2.2 [design] Map both d1 profiles to the frozen DAR decision design.
+- [x] T2.2 [design] Map both d1 profiles to the provisionally frozen DAR
+  decision design.
   - Spec: FR-001/003/005/006/007/009/011; AC-002/003/006/008.
   - Plan: ADP-M2 provisional mapping and lossless semantic requirements.
-  - Depends on: T2.1.
+  - Depends on: T2.1 and the same D1.2 provisional design freeze.
   - Evidence: two rows in the same ADP-M2 matrix with T2.1's applicable fields;
     exact proposed typed-answer/evidence types and fields; source-part identity,
     span offsets, intervals, coordinates, timestamps and score/calibration
@@ -181,7 +194,7 @@ running them. No test, installation, qualification, or release task is included.
     unsupported forms explicitly; a lossy or guessed mapping blocks the task
     and returns to the DAR owner for spec/plan reconciliation.
 
-- [ ] T2.3 [design checkpoint] Review the provisional six-profile mapping
+- [x] T2.3 [design checkpoint] Review the provisional six-profile mapping
   and close the discovery/design slice.
   - Spec: AC-001/005/007/008/009; Dependencies and assumptions.
   - Plan: ADP-M2 provisional exit; Approval and completion gates 2–4.
@@ -193,9 +206,12 @@ running them. No test, installation, qualification, or release task is included.
     owns DAR changes. Record required reconciliations and the next user
     implementation-task approval gate.
   - Validation: documentary cross-check of spec, both plans, ADP-M1 evidence
-    and frozen DAR-M1 design. Provisional ADP-M2 must be reviewed with no known
-    semantic or authority gap before DAR-M2 source work starts; unresolved gaps
-    block that exit. Do not present provisional mapping as final conformance,
+    and the D1.2 candidate design. DAR D1.3 accepts the mapping or reopens an
+    affected design decision. No known contract-semantic or authority gap may
+    remain before DAR-M1 closes and DAR-M2 source work starts. Unresolved
+    runtime feasibility/qualification blockers do not by themselves block the
+    mapping when the profile is explicitly unavailable or unresolved. Do not
+    present provisional mapping as final conformance,
     runtime qualification, implemented exports or feature completion.
 
 ## Handoff boundaries
@@ -213,7 +229,7 @@ gates. AC-009's TDD requirement applies to that later implementation; no
 RED/GREEN result is claimed here. Runtime qualification and release remain
 separate later gates.
 
-## Review-to-readiness record — 2026-12-01
+## Initial review-to-readiness record — 2026-12-01
 
 - Council used the `system-design` triad (Ada, Feynman, Torvalds) in independent
   first passes followed by a challenge round. All agreed T1.1–T1.6 investigate
@@ -224,7 +240,8 @@ separate later gates.
   lists otherwise keep discovery documentary and implementation gated. No
   requirements, acceptance criteria, or contract scope changed, so the approved
   spec remains unchanged. The coordinated plan remains approved for task-list
-  creation; this task list is proposed and awaits user approval before execution.
+  creation; at that review this list awaited user approval. Approval and
+  execution state are recorded below.
 - Review was documentary only. No tests, installations, runtime execution,
   qualification, or implementation were performed.
 
@@ -232,3 +249,40 @@ separate later gates.
 
 The user approved this discovery/design task list. Implementation tasks and
 source changes remain gated on a later reconciled task list and approval.
+
+## ADP-M1 execution record — 2026-12-01
+
+T1.1–T1.6 produced six immutable-source profile records, and T1.7 reviewed them
+in [`profile-feasibility.md`](profile-feasibility.md). All six remain
+unresolved; candidate runtime revisions are not selected or qualified. Runtime
+convergence, host object/material identity, media bounds, cancellation/cleanup,
+and d1 evidence mapping remain assigned blockers. No install, import, model or
+processor execution, download, inference, test, qualification, or source change
+occurred. At this record, T2.1–T2.3 awaited the dated DAR D1.2 provisional
+design freeze; that design is now available and ADP-M2 is unblocked.
+
+## Post-discovery review-to-readiness — 2026-12-01
+
+Council's system-design triad (Ada, Feynman, Torvalds) reviewed the executed
+ADP-M1 records and remaining task sequence. It agreed the six records establish
+source-backed facts but do not qualify runtimes. Ponytail found stale approval
+wording and a possible dead-end where unresolved runtime feasibility could be
+mistaken for a mapping semantic gap. The plan and T2.1–T2.3 now distinguish the
+D1.2 provisional design freeze, the later DAR-M1 mapping review, and profile
+availability/qualification blockers from generic contract or authority gaps.
+All six profiles remain unresolved, and any contract-semantic gap still blocks
+the checkpoint and returns to DAR. No approved target modality or acceptance
+criterion changed; implementation remains separately gated.
+
+## ADP-M2 provisional mapping checkpoint — 2026-12-01
+
+T2.1 and T2.2 map all six profiles to the candidate public types in the DAR
+D1.2 design record. The six-row matrix and the DAR owner's D1.3 review are in
+[the coordinated plan](plan.md).
+All known answer meanings are represented or explicitly unavailable where source
+part identity, timestamp, audio interval, or combination support cannot be
+proven. T2.3 records no generic contract-semantic or authority gap requiring
+reopening D1.2. All profiles remain unresolved and unavailable pending host,
+runtime, media-bound, and cooperative lifecycle evidence. The review is not
+final AC-008 conformance evidence or runtime qualification. No source, tests,
+installation, or model execution occurred.
