@@ -29,10 +29,12 @@
   the [plan](plan.md). It maps each
   row to implemented package-root contracts, validators, lifecycle behavior,
   and tests, finds no generic semantic or authority gap, and leaves all six
-  profiles unresolved/unavailable pending ADP-M4 evidence. DAR verification:
-  focused contract/compatibility suite — 354 passed; full suite — 3058 passed,
-  3 skipped, 7 deselected; Ruff, docs build, package build, and diff checks
-  passed. This worktree check does not provide an immutable package pin.
+  profiles unresolved/unavailable pending ADP-M4 evidence. DAR verification
+  on the upstream-based candidate: focused contract/compatibility suite — 369
+  passed; full suite — 3196 passed, 1 skipped, 7 deselected; Ruff, docs,
+  package build, and diff checks passed. Candidate wheel identity and digest
+  are recorded in the plan; GitHub publication and adapter installation/pinning
+  remain gated.
 
 - Spec: FR-001–010; AC-001–009.
 - Plan: ADP-M2 final mapping recheck; DAR-M5 dependency.

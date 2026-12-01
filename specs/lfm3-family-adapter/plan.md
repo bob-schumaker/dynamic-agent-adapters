@@ -252,7 +252,8 @@ No generic contract-semantic gap is identified by this provisional mapping.
 
 DAR owner rechecked the six rows against the implemented public exports,
 validators, lifecycle façade, and contract tests in the sibling runner
-worktree. The API is exported by the `dynamic_agent_runner` package root and
+candidate based on upstream `develop` at `8d14fb79`. The API is exported by
+the `dynamic_agent_runner` package root and
 covered by the public-only interoperability fixture and focused contract and
 execution tests: exact `ModelCapabilityVariant` rows;
 `ModelGenerationRequest`/`ModelGenerationResult` and
@@ -272,13 +273,16 @@ closed typed answers; source-part evidence; material-bound calibration;
 | d1-2B | Answer mappings include choice, score, abstention, text/date extraction, numeric estimate with inclusive or quantile interval, option selection, ordinal rating, probability, and spatial values. Evidence binds to exact request parts; video evidence can be represented but is omitted when the source returns none. | Preserve independent vs normalized probabilities, units, bounds, calibration material, presence/localization confidence, count/lower-bound and P(count≥k). No unsupported media evidence is invented. |
 | d1-Omni-2B | The same typed decision/evidence contract supports text/JSON, image and audio inputs with exact question/result order and material-bound calibration. | Video and unsupported audio interval evidence remain excluded. Ambiguous source-part association rejects. Runtime/host evidence remains unavailable. |
 
-Contract evidence at recheck: DAR focused suite **357 passed**, full suite
-**3061 passed, 3 skipped, 7 deselected**, Ruff and `git diff --check` passed;
-docs and `poetry build` succeeded. No generic contract-semantic or authority
-gap remains in the six mappings. Runtime/media/host facts remain qualification
-blockers, so all six profiles stay unresolved and unavailable. This is a
-worktree witness; immutable package identity and adapter installation are
-separate DAR-M5 and ADP-M3.1 gates.
+Contract evidence at recheck: DAR focused suite **369 passed**, full suite
+**3196 passed, 1 skipped, 7 deselected**, Ruff and `git diff --check` passed;
+docs and wheel build succeeded. The immutable candidate package is
+`dynamic-agent-runner` 0.1.21 from source revision
+`abffd295b2842793996bdb84d8271d702dfdd975`, wheel SHA-256
+`04ff72983c0e56b5c6591e5315db0d6e75eecd5cf369da89562e1312a5cd61a6`.
+No generic contract-semantic or authority gap remains in the six mappings.
+Runtime/media/host facts remain qualification blockers, so all six profiles
+stay unresolved and unavailable. The candidate commit and package are local;
+GitHub publication and ADP-M3.1 installation/pinning remain pending.
 
 #### DAR-M1 D1.3 mapping review — 2026-12-01
 
