@@ -79,7 +79,7 @@ def test_smoke_rejects_scope_without_approval_receipt(
 def test_smoke_verifies_materials_then_runs_one_adapter_decision(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from dynamic_agent_runner.workflow_host.jevstyle_decision_adapter import (
+    from dynamic_agent_adapters.decision_adapters.jevstyle_decision_adapter import (
         JEVSTYLE_V3_GGUF_PROFILE,
     )
 
