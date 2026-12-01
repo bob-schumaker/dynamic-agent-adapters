@@ -4,8 +4,9 @@
 
 - Mode: guided; ADP-M1 and provisional ADP-M2 complete; DAR D1.4
   reconciliation next (2026-12-01).
-- Proposed discovery/design tasks:
-  [`tasks.md`](tasks.md); approved for execution, 2026-12-01.
+- Discovery/design tasks: [`tasks.md`](tasks.md); approved and completed.
+- Proposed implementation tasks: [`implementation-tasks.md`](implementation-tasks.md);
+  awaiting user approval.
 - The user approved the [adapter specification](spec.md) and the coordinated
   DAR contract specification for planning on 2026-12-01, then approved this
   discovery/design task list for execution. This plan does not authorize runtime
