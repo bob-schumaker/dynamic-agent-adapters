@@ -1,5 +1,7 @@
 # Dynamic Agent Adapters
 
+Source repository: [bob-schumaker/dynamic-agent-adapters](https://github.com/bob-schumaker/dynamic-agent-adapters).
+
 Model and provider adapters built on Dynamic Agent Runner's public contracts.
 DAR owns execution policy, material verification, limits, and lifecycle controls.
 
@@ -26,9 +28,12 @@ declared Sphinx dependency.
 
 ## Compatibility and releases
 
-Version 0.1.0 targets released DAR `>=0.1.29,<0.2.0`. While that contract is
-in flux, CI tests the adapter wheel against the active DAR `develop` source
-branch; that source checkout is not a released-version compatibility claim.
+Version 0.1.0 declares DAR `>=0.1.29,<0.2.0`, but the lower bound is not
+verified against a released artifact. Checked DAR tags through 0.1.29 lack
+some current adapter contract modules. CI builds and tests against a wheel from
+the active DAR `develop` source; that is development integration evidence, not
+a released-version compatibility claim. Use local wheels until the compatible
+DAR release and clean install are available.
 
 Adapter-specific optional dependencies and supported runtime versions are
 documented with each adapter. Ordinary tests use fake model/provider boundaries.
@@ -104,7 +109,9 @@ release compatibility matrix.
 `create_mlx_async_external_adapter` in `dynamic_agent_adapters.native_external`
 wrap host-created native adapters through DAR's external-adapter facade. The
 MLX wrappers use DAR's public metadata and health helpers and require DAR
-`>=0.1.29,<0.2.0`; released DAR 0.1.28 does not contain those helpers.
+`>=0.1.29,<0.2.0`; those helpers are present in current DAR source but are not
+verified in the checked release tags. The declared-index compatibility floor
+remains open under the repository-split packaging gate.
 
 ## Qwen3 MLX tool codec
 
