@@ -8,12 +8,11 @@ verification, generation limits, and host lifecycle.
 Compatibility
 -------------
 
-Package version 0.1.0 declares DAR >=0.1.29,<0.2.0 and Python >=3.13,
-<3.14.1 or >3.14.1,<3.15. Checked DAR tags through 0.1.29 lack some adapter
-contract modules, so this is not yet a verified released-version range. CI
-uses a wheel built from active DAR source; declared-index install verification
-waits for a compatible DAR artifact. Tests use fake model and provider
-boundaries.
+Package version 0.1.0 requires DAR >=0.3.0,<0.4.0 and Python >=3.13,
+<3.14.1 or >3.14.1,<3.15. DAR 0.3.0 is the next minor release after 0.2.1
+and includes the host contracts consumed here. CI uses a wheel built from
+active DAR source; declared-index install verification remains under
+T005b-index. Tests use fake model and provider boundaries.
 See the repository's ``MIGRATION.md`` for import moves and the release boundary.
 
 Development
@@ -50,9 +49,9 @@ Native external wrappers
 
 The adapter package provides external protocol wrappers for host-created Apple
 Foundation Models, llama.cpp, and sync/async MLX adapters. The MLX wrappers use
-DAR's public metadata and health helpers. Those helpers are present in current
-DAR source but are not verified in the checked release tags. DAR continues to
-own native runtime execution and local material policy.
+DAR's public metadata and health helpers, included in the required DAR 0.3.0
+contract. DAR continues to own native runtime execution and local material
+policy.
 
 Qwen3 MLX adapter
 -----------------

@@ -2,12 +2,11 @@
 
 ## Install with DAR
 
-Adapter 0.1.x currently declares Dynamic Agent Runner
-`>=0.1.29,<0.2.0` on Python 3.13 and 3.14. That range is not verified against
-a released DAR artifact: checked tags through 0.1.29 lack some required
-contract modules. During development, validate with the sibling wheels built
-from the current DAR and adapter sources. A released install command belongs
-here after the compatible DAR package and declared-index checks are complete.
+Adapter 0.1.x requires Dynamic Agent Runner `>=0.3.0,<0.4.0` on Python 3.13
+and 3.14. DAR 0.3.0 is the next minor release after 0.2.1 and carries the
+breaking removal of moved adapter paths. During development, validate with the
+sibling wheels built from current DAR and adapter sources. Declared-index
+installation remains pending T005b-index.
 
 Optional provider dependencies remain opt-in. For Qwen3 MLX, install
 `dynamic-agent-adapters[mlx]` on a supported Apple Silicon environment.
@@ -36,8 +35,8 @@ DAR's public execution facade; do not depend on private DAR runtime modules.
 This is a versioned import move. T014 removed the former adapter modules and
 exports from current DAR source after the repository-split acceptance and
 destination checks passed. Historical DAR releases may still contain the old
-paths; use only a DAR release verified against the adapter's declared
-contracts. There is no adapter-to-DAR compatibility shim.
+paths; use DAR 0.3.0 or newer within the declared 0.x range. There is no
+adapter-to-DAR compatibility shim.
 
 Qwen3 tests use fake model components. The manual model-interface matrix is
 opt-in; this guide does not claim live model qualification.

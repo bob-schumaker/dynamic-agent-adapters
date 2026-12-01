@@ -28,12 +28,13 @@ declared Sphinx dependency.
 
 ## Compatibility and releases
 
-Version 0.1.0 declares DAR `>=0.1.29,<0.2.0`, but the lower bound is not
-verified against a released artifact. Checked DAR tags through 0.1.29 lack
-some current adapter contract modules. CI builds and tests against a wheel from
-the active DAR `develop` source; that is development integration evidence, not
-a released-version compatibility claim. Use local wheels until the compatible
-DAR release and clean install are available.
+Version 0.1.0 requires DAR `>=0.3.0,<0.4.0`. DAR 0.3.0 is the next minor
+release after 0.2.1 and carries the breaking removal of the moved adapter
+entry points plus the host contracts this package consumes. CI builds and tests
+against a wheel from the active DAR `develop` source; that is development
+integration evidence, not a published-release claim. The local 0.3.0 validation
+wheel passed the full adapter suite. Declared-index verification remains under
+T005b-index.
 
 Adapter-specific optional dependencies and supported runtime versions are
 documented with each adapter. Ordinary tests use fake model/provider boundaries.
@@ -109,9 +110,9 @@ release compatibility matrix.
 `create_mlx_async_external_adapter` in `dynamic_agent_adapters.native_external`
 wrap host-created native adapters through DAR's external-adapter facade. The
 MLX wrappers use DAR's public metadata and health helpers and require DAR
-`>=0.1.29,<0.2.0`; those helpers are present in current DAR source but are not
-verified in the checked release tags. The declared-index compatibility floor
-remains open under the repository-split packaging gate.
+`>=0.3.0,<0.4.0`; those helpers are part of the 0.3.0 source contract. The
+declared-index compatibility floor remains open under the repository-split
+packaging gate.
 
 ## Qwen3 MLX tool codec
 
