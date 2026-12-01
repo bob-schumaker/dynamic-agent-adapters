@@ -2,7 +2,8 @@
 
 ## Status and authority
 
-- State: proposal; awaiting user approval. No implementation is authorized yet.
+- State: approved for execution (2026-12-01); ADP-M2.1 and ADP-M3 are gated
+  on DAR milestones.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
   adapter implementation. ADP-M4 live qualification is separately gated and
   is not authorized by this list.
@@ -23,6 +24,15 @@
 ## Pre-M5 mapping checkpoint
 
 ### ADP-M2.1 — Recheck all six profiles against implemented DAR contracts
+
+- Status: complete (2026-12-01). The final six-profile witness is recorded in
+  the [plan](plan.md). It maps each
+  row to implemented package-root contracts, validators, lifecycle behavior,
+  and tests, finds no generic semantic or authority gap, and leaves all six
+  profiles unresolved/unavailable pending ADP-M4 evidence. DAR verification:
+  focused contract/compatibility suite — 354 passed; full suite — 3058 passed,
+  3 skipped, 7 deselected; Ruff, docs build, package build, and diff checks
+  passed. This worktree check does not provide an immutable package pin.
 
 - Spec: FR-001–010; AC-001–009.
 - Plan: ADP-M2 final mapping recheck; DAR-M5 dependency.
@@ -60,9 +70,9 @@ by its own dependency above:
    authority mismatch with the DAR owner and update approved artifacts before
    implementation. Profile-specific runtime/media/cooperative-lifecycle
    unknowns remain availability blockers, not reasons to invent support.
-4. The user approves this implementation task list. Each code behavior then
-   follows focused RED/GREEN/REFACTOR: record the intended failure, observe
-   it, implement the minimum behavior, and record the passing result.
+4. The user approved this implementation task list on 2026-12-01. Each code
+   behavior follows focused RED/GREEN/REFACTOR: record the intended failure,
+   observe it, implement the minimum behavior, and record the passing result.
 
 Refresh the dependency only with the repository's verified Poetry 2.5.2
 workflow once the immutable DAR revision exists; discover the exact command
@@ -252,3 +262,8 @@ the exact test IDs in the implementation evidence. CI's installed-wheel path and
 existing adapter regressions remain required. Live-model commands are
 intentionally absent; ADP-M4 must define them from separately reviewed runtime
 and host evidence.
+
+## Approval
+
+The user approved this list on 2026-12-01. ADP-M2.1 and ADP-M3 remain gated
+on the DAR dependencies above; ADP-M4 qualification is not authorized.

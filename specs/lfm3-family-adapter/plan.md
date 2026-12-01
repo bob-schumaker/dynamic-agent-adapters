@@ -248,6 +248,38 @@ while Audio/Omni/d1 evidence does not yet establish the required host behavior.
 A profile whose host cannot evidence the approved lifecycle remains unavailable.
 No generic contract-semantic gap is identified by this provisional mapping.
 
+#### Final ADP-M2.1 contract witness — 2026-12-01
+
+DAR owner rechecked the six rows against the implemented public exports,
+validators, lifecycle façade, and contract tests in the sibling runner
+worktree. The API is exported by the `dynamic_agent_runner` package root and
+covered by the public-only interoperability fixture and focused contract and
+execution tests: exact `ModelCapabilityVariant` rows;
+`ModelGenerationRequest`/`ModelGenerationResult` and
+`ModelGenerationAdapterProtocol`; `ModelDecisionRequest`/`ModelDecisionResult`
+and `ModelDecisionAdapterProtocol`; `ModelInputPart` and opaque
+`ModelMediaInputReference`; `ModelOutputPublisher` and
+`ModelMediaOutputHandle`; question answer kinds, options, units, and bounds;
+closed typed answers; source-part evidence; material-bound calibration;
+`ModelAdapterExecutionContext`; and the generation/decision execution façade.
+
+| Profile group | Implemented DAR mapping witness | Remaining disposition |
+| --- | --- | --- |
+| LFM3-1.7B | One exact text→text generation variant; bounded request parameters and text output; cooperative signal and late-result suppression. | Runtime/material identity, dependency/license fit, and host cleanup evidence remain ADP-M4 availability blockers. |
+| LFM3-VL-2B | Separate text, text+image, and text+video input rows can map to text output; media references bind to invocation and carry receiver-supplied pixel/duration/frame metrics checked against declared bounds. | Combined image+video is not implied. Preserve source-supported 100 ms video precision. Decoder/runtime/host evidence remains unavailable. |
+| LFM3-Audio-2B | Exact generation rows can publish text and/or audio; output format is declared in the exact variant, media handles carry bounded bytes/sample count/duration, and publication is atomic. | No streaming/interleaving. Runtime, processor/codec identity, and host cancellation/cleanup evidence remain unavailable. |
+| LFM3-Omni-2B | Same generation and receiver-media contracts support only individually declared text/image/video/audio combinations and final text/audio outputs. | No inferred Cartesian product or millisecond frame-provenance claim. Runtime/media/host evidence remains unavailable. |
+| d1-2B | Answer mappings include choice, score, abstention, text/date extraction, numeric estimate with inclusive or quantile interval, option selection, ordinal rating, probability, and spatial values. Evidence binds to exact request parts; video evidence can be represented but is omitted when the source returns none. | Preserve independent vs normalized probabilities, units, bounds, calibration material, presence/localization confidence, count/lower-bound and P(count≥k). No unsupported media evidence is invented. |
+| d1-Omni-2B | The same typed decision/evidence contract supports text/JSON, image and audio inputs with exact question/result order and material-bound calibration. | Video and unsupported audio interval evidence remain excluded. Ambiguous source-part association rejects. Runtime/host evidence remains unavailable. |
+
+Contract evidence at recheck: DAR focused suite **357 passed**, full suite
+**3061 passed, 3 skipped, 7 deselected**, Ruff and `git diff --check` passed;
+docs and `poetry build` succeeded. No generic contract-semantic or authority
+gap remains in the six mappings. Runtime/media/host facts remain qualification
+blockers, so all six profiles stay unresolved and unavailable. This is a
+worktree witness; immutable package identity and adapter installation are
+separate DAR-M5 and ADP-M3.1 gates.
+
 #### DAR-M1 D1.3 mapping review — 2026-12-01
 
 DAR owner review: **provisionally accepted for DAR-M1 design exit**, subject to
