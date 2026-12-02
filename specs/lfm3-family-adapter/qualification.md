@@ -249,6 +249,36 @@ The processor requires sampled frame indices and a positive source fps; the
 adapter now forwards those values and confirms their timestamps are within the
 DAR-supported 100 ms precision.
 
+### Cooperative cancellation — text and VL profiles — 2026-12-02
+
+Text and VL generation now pass a framework-neutral Transformers stopping
+criterion that checks the invocation context between generated tokens. When
+the host signals cancellation or the deadline expires, the criterion asks
+generation to stop and the adapter re-raises the context error before
+normalizing or returning a result. This does not interrupt a model forward pass
+already in progress, and the host retains its loaded model.
+
+The opt-in probe supports cancellation after context-check counts appropriate
+to the input path. The isolated Python 3.13 environment had local
+`dynamic-agent-runner` 0.3.0 from source revision `b71d2347` installed for
+host-contract imports; the hash-locked model dependencies were reapplied
+afterward. Exact offline host commands on MPS/BF16 were:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --cancel-after-checks 3
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --cancel-after-checks 5
+```
+
+Both exact cached checkpoint revisions ran with Torch `2.15.0` and Transformers
+`5.23.0`. Each probe observed cancellation after one generated token, before
+adapter result normalization, and confirmed the host model remained bound.
+The VL run used the default synthetic image input. These probes show a live
+cooperative stop for text and image-text generation, not deadline timing,
+late-result suppression after a non-cooperative runtime returns, publication
+rollback, or cleanup behavior for all six profiles. M4.3 remains in progress.
+Normal uncancelled runs were repeated after adding the stopping criterion and
+still returned `OK`, `Red`, and the expected synthetic red-video description.
+
 Omni also declares image+audio and video+audio variants without a text part.
 The adapter previously rejected those rows and passed timestamp/frame
 *dictionaries* into Transformers, which expects frame arrays plus

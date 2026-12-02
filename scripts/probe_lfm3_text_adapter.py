@@ -22,6 +22,7 @@ from transformers import (
     AutoProcessor,
 )
 from dynamic_agent_runner import (
+    ModelAdapterContractError,
     ModelAdapterLimits,
     ModelGenerationRequest,
     ModelInputPart,
@@ -44,8 +45,52 @@ _SNAPSHOTS = {
 }
 
 
+def _run_and_report(adapter, request, context, model, captured, profile_id, revision):
+    try:
+        result = adapter._generate_profile_call(request, context)
+    except ModelAdapterContractError as error:
+        if context.cancel_after_checks is None or "cancellation" not in str(error):
+            raise
+        if captured.get("generated_tokens") != 1:
+            raise SystemExit(
+                "cooperative cancellation generated "
+                f"{captured.get('generated_tokens', 'an unknown number of')} "
+                f"tokens before the stop check completed ({captured})"
+            ) from error
+        print(
+            {
+                "profile": profile_id,
+                "checkpoint_revision": revision,
+                "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
+                "device": str(model.device),
+                "dtype": str(next(model.parameters()).dtype),
+                "cancelled": True,
+                "generated_tokens_before_stop": captured["generated_tokens"],
+                "context_checks": context.check_count,
+                "host_model_retained": model is adapter._model,
+            }
+        )
+        return
+    if context.cancel_after_checks is not None:
+        raise SystemExit("requested cancellation did not occur")
+    print(
+        {
+            "profile": profile_id,
+            "checkpoint_revision": revision,
+            "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
+            "device": str(model.device),
+            "dtype": str(next(model.parameters()).dtype),
+            "output": result.text,
+        }
+    )
+
+
 class _ProbeContext:
     effective_limits = ModelAdapterLimits(max_output_tokens=24)
+
+    def __init__(self, cancel_after_checks: int | None = None) -> None:
+        self.cancel_after_checks = cancel_after_checks
+        self.check_count = 0
 
     class _Resolver:
         def resolve(self, _reference: ModelMediaInputReference) -> bytes:
@@ -54,13 +99,26 @@ class _ProbeContext:
     input_resolver = _Resolver()
 
     def raise_if_cancelled(self) -> None:
-        return None
+        self.check_count += 1
+        if (
+            self.cancel_after_checks is not None
+            and self.check_count >= self.cancel_after_checks
+        ):
+            raise ModelAdapterContractError("synthetic probe cancellation")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=tuple(_SNAPSHOTS))
     parser.add_argument("--video", action="store_true", help="probe the VL video row")
+    parser.add_argument(
+        "--cancel-after-checks",
+        type=int,
+        help=(
+            "cancel during generation after this many context checks "
+            "(use 3 for text or 5 for image/video)"
+        ),
+    )
     args = parser.parse_args()
     if args.video and args.profile != "lfm3-vl-2b":
         parser.error("--video is supported only for lfm3-vl-2b")
@@ -97,6 +155,25 @@ def main() -> None:
     ).to("mps")
 
     profile = get_lfm3_profile(args.profile)
+    captured = {}
+    original_generate = model.generate
+
+    def recording_generate(**kwargs):
+        captured["generate_called"] = True
+        output = original_generate(**kwargs)
+        sequences = getattr(output, "sequences", output)
+        input_ids = kwargs.get("input_ids")
+        sequence_shape = getattr(sequences, "shape", None)
+        input_shape = getattr(input_ids, "shape", None)
+        captured["sequence_shape"] = sequence_shape
+        captured["input_shape"] = input_shape
+        if sequence_shape is not None and input_shape is not None:
+            captured["generated_tokens"] = int(
+                sequence_shape[-1] - input_shape[-1]
+            )
+        return output
+
+    model.generate = recording_generate
     bindings = {
         "profile": profile,
         "model": model,
@@ -157,16 +234,15 @@ def main() -> None:
     torch.manual_seed(0)
     # This host probe exercises translation without changing the profile's
     # release-gated availability flag.
-    result = adapter._generate_profile_call(request, _ProbeContext())
-    print(
-        {
-            "profile": args.profile,
-            "checkpoint_revision": revision,
-            "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
-            "device": str(model.device),
-            "dtype": str(next(model.parameters()).dtype),
-            "output": result.text,
-        }
+    context = _ProbeContext(args.cancel_after_checks)
+    _run_and_report(
+        adapter,
+        request,
+        context,
+        model,
+        captured,
+        args.profile,
+        revision,
     )
 
 

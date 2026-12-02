@@ -32,6 +32,32 @@ _GENERATION_PROFILES = frozenset(
 )
 
 
+class _CancellationStoppingCriteria:
+    """Poll the host cancellation/deadline signal between text tokens.
+
+    This duck-types the Transformers stopping-criteria protocol so the base
+    adapter does not import a framework. The checker's exception is deferred
+    until ``generate`` returns, allowing the runtime to stop at its next
+    cooperative generation boundary.
+    """
+
+    def __init__(self, context: Any) -> None:
+        self._context = context
+        self._error: Exception | None = None
+
+    def __call__(self, *_args: Any, **_kwargs: Any) -> bool:
+        try:
+            self._context.raise_if_cancelled()
+        except Exception as error:
+            self._error = error
+            return True
+        return False
+
+    def raise_if_cancelled(self) -> None:
+        if self._error is not None:
+            raise self._error
+
+
 class LFM3GenerationAdapter:
     """Map one exact profile's admitted parts to a preloaded processor/model.
 
@@ -209,6 +235,16 @@ class LFM3GenerationAdapter:
                 }[mode],
                 return_dict_in_generate=True,
             )
+        if self.profile.profile_id in {"lfm3-1.7b", "lfm3-vl-2b"}:
+            cancellation_criteria = _CancellationStoppingCriteria(context)
+            try:
+                return self._model.generate(
+                    **inputs,
+                    max_new_tokens=max_new_tokens,
+                    stopping_criteria=[cancellation_criteria],
+                )
+            finally:
+                cancellation_criteria.raise_if_cancelled()
         return self._model.generate(**inputs, max_new_tokens=max_new_tokens)
 
     def _normalize_result(

@@ -477,6 +477,15 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     remote inference.
 - [ ] M4.3 [qualification] Verify cooperative lifecycle and publication
   behavior for every profile.
+  - Status: in progress. LFM3-1.7B and LFM3-VL-2B now stop exact local
+    Transformers 5.23.0/MPS/BF16 inference cooperatively after one generated
+    token when the invocation context signals cancellation; the host model
+    remains bound and no adapter result is returned. The text/VL adapter polls
+    via a generation stopping criterion and does not interrupt an in-flight
+    forward pass. Evidence and exact offline commands are in
+    `qualification.md`. Deadline timing, post-return late-result suppression,
+    publisher rollback, and lifecycle qualification for Audio, Omni, d1-2B,
+    and d1-Omni remain open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.

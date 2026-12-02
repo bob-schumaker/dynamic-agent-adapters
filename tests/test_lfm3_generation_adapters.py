@@ -625,6 +625,30 @@ def test_cancellation_after_processor_preparation_prevents_model_dispatch():
     assert not model.calls
 
 
+@pytest.mark.parametrize("profile_id", ["lfm3-1.7b", "lfm3-vl-2b"])
+def test_text_generation_polls_cancellation_between_generation_steps(profile_id):
+    context = FakeContext()
+
+    class CooperativelyStoppingModel(FakeModel):
+        def generate(self, **kwargs):
+            self.calls.append(kwargs)
+            context.cancelled = True
+            should_stop = kwargs["stopping_criteria"][0](None, None)
+            assert should_stop is True
+            return None
+
+    model = CooperativelyStoppingModel()
+    target = adapter(profile_id, model=model)
+
+    with pytest.raises(ModelAdapterContractError, match="cancelled"):
+        target._generate_profile_call(
+            request(profile_id, (), "text"), context
+        )
+
+    assert len(model.calls) == 1
+    assert model.calls[0]["max_new_tokens"] == context.effective_limits.max_output_tokens
+
+
 def test_text_result_normalization_preserves_only_final_text():
     target = adapter("lfm3-1.7b")
     result = target._normalize_result(
