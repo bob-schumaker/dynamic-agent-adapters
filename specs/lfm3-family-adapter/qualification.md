@@ -44,6 +44,22 @@ multiplication completed with result sum 64. This confirms host GPU access, not
 LFM3 compatibility or model qualification. The isolated smoke environment does
 not include NumPy and is not a profile dependency lock.
 
+## Candidate runtime package preflight — 2026-12-01
+
+Using only the isolated `/private/tmp/adp-m4-torch-2.15` environment, the
+candidate Transformers distributions `5.20.2`, `5.23.0`, and the exact
+`5.26.0.dev0` source revision `b14a23de89c5278fa4ae80bc356e6820de3a11e0`
+were installed in turn. Each imported with PyTorch `2.15.0`; `AutoModel` and
+`AutoProcessor` imported, and a 4×4 MPS matrix multiplication completed with
+result sum 64 outside the sandbox. The development candidate was installed
+from its pinned Git commit. No repository dependency files were changed.
+
+This checks candidate package installation/import and host MPS access only. It
+does not qualify any checkpoint, model class, processor, media decoder, codec,
+model fit, dependency lock, cancellation, cleanup, or publication behavior.
+The pinned candidate versions remain candidates pending per-profile execution
+against the admitted exact local materials.
+
 ## Per-profile qualification status
 
 | Profile | Pinned checkpoint revision | Runtime candidate | Local material | Qualification |
