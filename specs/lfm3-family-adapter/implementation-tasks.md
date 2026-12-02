@@ -459,9 +459,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
   modality cases against its exact local material.
   - Status: in progress. Controlled A/B probes isolated LFM3-1.7B incoherent
     text and repeated VL output to Transformers 5.26.0.dev0. Under 5.23.0,
-    the 1.7B adapter returns the expected `42` for a simple arithmetic prompt,
-    and VL returns `Red` for a synthetic red-image prompt; VL video also
-    returns the expected synthetic description. These are smoke cases, not
+    the 1.7B adapter returns the expected arithmetic value `42` for two
+    prompts and `Paris` for a factual prompt; one number-only prompt included
+    extra explanation. VL returns the matching `Red`, `Blue`, and
+    `Green` answers for synthetic solid-color images, with the blue/green cases
+    also passing through DAR's receiver-owned image resolver; VL video also
+    returns the expected synthetic description. These remain smoke cases, not
     broad semantic acceptance. Omni image+audio and
     video+audio media-only rows now pass through processor/model translation
     with partial red-scene descriptions. The probes are reproducible offline

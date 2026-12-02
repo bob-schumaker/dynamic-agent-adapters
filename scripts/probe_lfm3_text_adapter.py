@@ -54,6 +54,11 @@ _SNAPSHOTS = {
         "23387beda43c60310348e83e25f78f33c3140d3a",
     ),
 }
+_IMAGE_COLORS = {
+    "red": (255, 0, 0),
+    "green": (0, 255, 0),
+    "blue": (0, 0, 255),
+}
 
 
 def _memory_report() -> dict[str, int]:
@@ -198,7 +203,9 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
             owner=issuer_id, max_retained_bytes=1_000_000
         )
         media_bytes = BytesIO()
-        Image.new("RGB", (64, 64), (255, 0, 0)).save(media_bytes, format="PNG")
+        Image.new("RGB", (64, 64), _IMAGE_COLORS[args.image_color]).save(
+            media_bytes, format="PNG"
+        )
         input_reference = input_service.prepare(
             descriptor=descriptor,
             issuer_id=issuer_id,
@@ -355,6 +362,12 @@ def _parse_args():
         help="use the VL text-to-text row instead of its default image row",
     )
     parser.add_argument(
+        "--image-color",
+        choices=tuple(_IMAGE_COLORS),
+        default="red",
+        help="solid synthetic color for the VL image row",
+    )
+    parser.add_argument(
         "--dar-facade",
         action="store_true",
         help="route the text-only variant through DAR with qualification caps",
@@ -377,6 +390,8 @@ def _parse_args():
         parser.error("--video is supported only for lfm3-vl-2b")
     if args.video and args.text_only:
         parser.error("--video and --text-only are mutually exclusive")
+    if args.image_color != "red" and (args.profile != "lfm3-vl-2b" or args.video or args.text_only):
+        parser.error("--image-color applies only to the VL image row")
     if args.dar_facade and args.cancel_after_checks is not None:
         parser.error("the DAR façade probe supports post-return cancellation only")
     if args.dar_facade and args.video:
@@ -501,9 +516,11 @@ def main() -> None:
                 pixel_count=4096,
             )
             bindings["media_decoder"] = lambda _reference, _data: Image.new(
-                "RGB", (64, 64), (255, 0, 0)
+                "RGB", (64, 64), _IMAGE_COLORS[args.image_color]
             )
-            text = args.prompt or "What color is this image? Answer with one word."
+            text = args.prompt or (
+                "Is this image mostly red, blue, or green? Answer with one color."
+            )
         request = ModelGenerationRequest(
             profile.descriptor.identity,
             (
