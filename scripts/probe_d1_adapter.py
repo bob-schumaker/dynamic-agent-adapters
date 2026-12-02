@@ -126,6 +126,7 @@ class _SystemOneHostRuntime:
             raise ModelAdapterContractError("d1 engine is not bound to the host model")
         self.model = model
         self.engine = engine
+        self.last_raw_result = None
 
     def decide(self, request: ModelDecisionRequest, *, context: Any) -> dict[str, Any]:
         context.raise_if_cancelled()
@@ -179,6 +180,7 @@ class _SystemOneHostRuntime:
                 )
             )
         raw = self.engine.system_one(state, questions, media=media or None)
+        self.last_raw_result = raw
         context.model_returned = True
         if context.cancel_after_model_return:
             context.cancelled = True
@@ -560,6 +562,7 @@ def main() -> None:
             f"scores={locals().get('scores', None)!r}, "
             f"probability={answer.measure.value if answer.kind == 'probability' else None!r}, "
             f"numeric_estimate={answer.value if answer.kind == 'numeric_estimate' else None!r}, "
+            f"raw_host_result={runtime.last_raw_result!r}, "
             f"available={profile.available!r}"
         )
     print(
