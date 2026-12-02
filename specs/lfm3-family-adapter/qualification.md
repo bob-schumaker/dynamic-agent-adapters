@@ -1247,6 +1247,38 @@ PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/pr
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text --numeric-upper-bound 1000 --numeric-step 10
 ```
 
+### d1-Omni additional typed-answer probes — 2026-12-02
+
+The exact pinned d1-Omni adapter was exercised with the existing synthetic
+text fixtures on host MPS/BF16 through the unpublished DAR candidate wheel.
+Date extraction returned `2026-12-02`, raw text `2026-12-02`, found
+probability `0.9980543082`, and source span `state[14:24]`. Independent
+selection returned `backup` and `encrypt`. Ordinal rating returned `2.0`
+(`High`) with distribution `0.0208328140`, `0.0806250811`, and
+`0.8985421049` for Low/Medium/High. The `[0, 100]` numeric grid returned
+`42.0 bolts`. These outputs were mapped by the adapter; the host model remained
+bound and profile availability stayed false.
+
+The matching spatial probe did **not** meet its expected localization bound.
+For a 64×64 image with the synthetic rectangle at `(16, 8)` through `(47, 39)`,
+SystemOne returned `{top: 0.103, bottom: 0.586, left: 0.260, right: 0.483}`.
+The adapter maps this to `(x=0.260, y=0.103, width=0.223, height=0.483)`;
+the width falls outside the probe's ±0.2 tolerance around the expected 0.5.
+The raw model box already has the narrow width, so this is a model
+localization miss, not adapter coordinate translation. d1-2B passed the same
+fixture; spatial localization is not yet qualified for d1-Omni. Both profiles
+remain unavailable.
+
+Exact offline commands from the group-workspace root:
+
+```bash
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --extract-date
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --spatial-image
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --select-options
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --ordinal-rating
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --numeric-text
+```
+
 ## Denied capability boundary probe — 2026-12-02
 
 The opt-in probe `scripts/probe_denied_capabilities.py` enumerated the

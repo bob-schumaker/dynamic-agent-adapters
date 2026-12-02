@@ -489,10 +489,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     frame-clock forwarding, and decoder waveform lists rejected by the pinned
     processor. Audio and Omni standalone and combined text+audio output both
     pass through the real adapter and codec, staging finite 24 kHz waveforms
-    through an in-memory probe publisher. Both d1 adapters now pass synthetic text `noul`,
-    text+image choice and spatial localization, text/date extraction,
-    independent option selection, ordinal rating, and numeric-estimate
-    requests through exact locally
+    through an in-memory probe publisher. Both d1 adapters now pass synthetic
+    text `noul`, text+image choice, text/date extraction, independent option
+    selection, ordinal rating, and bounded numeric-estimate requests through
+    exact locally
     loaded checkpoints, host-prepared SystemOne engines, and the adapter
     mapper. A separate no-weight adapter-boundary probe enumerates undeclared
     input-modality/output-mode pairs for all six profiles and rejects each
@@ -516,7 +516,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     of three beeps. Every declared modality/output variant now has at least one
     exact adapter invocation. Missing and invalid audio output formats are
     rejected for every declared audio-output mode before host dispatch.
-    Malformed request shapes, other d1 answer kinds, and complete semantic/
+    d1-2B passes the synthetic spatial rectangle probe; d1-Omni returns an
+    under-width rectangle outside the probe tolerance, so spatial localization
+    remains unqualified for that profile. Malformed request shapes, other d1
+    answer kinds, and complete semantic/
     bounds cases remain open. The 1.7B and VL probes now record successful
     single-inference MPS fit, but fit at
     larger bounds and sustained-load evidence remain open.
