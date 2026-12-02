@@ -109,6 +109,12 @@ source text preserved. These are single synthetic cases; broader date
 semantics and malformed-request behavior remain unqualified. See the detailed
 [qualification record](qualification.md#d1-parsed-date-extraction-through-dar--2026-12-02).
 
+The stricter spatial edge check passes for d1-2B but fails for d1-Omni on the
+same synthetic rectangle: Omni's predicted right edge is `0.490` versus
+expected `0.750`. Its spatial localization remains unqualified; the former
+component-wise tolerance was too permissive.
+See the exact [façade evidence](qualification.md#d1-spatial-edge-validation-through-dar--2026-12-02).
+
 Checkpoint and runtime candidate evidence is detailed in
 [`profile-feasibility.md`](profile-feasibility.md) and the six linked profile
 records in `profile-feasibility/profiles/`. Candidate runtime versions are

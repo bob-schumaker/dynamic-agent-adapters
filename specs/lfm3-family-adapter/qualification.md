@@ -1553,12 +1553,11 @@ model localization miss, not adapter coordinate translation. A follow-up with
 an explicit full-box and normalized-coordinate instruction returned
 `{top: 0.075, bottom: 0.680, left: 0.161, right: 0.490}`, mapping to
 `(x=0.161, y=0.075, width=0.329, height=0.605)`. All four dimensions are
-within the existing ±0.2 tolerance. This establishes one passing d1-Omni
-spatial case and shows prompt sensitivity; broader spatial cases remain
-unqualified. The updated `--spatial-image` probe passed on the pinned MPS/BF16
-runtime, retained the host model, and kept profile availability false. d1-2B
-also passed the same fixture. Both profiles remain unavailable pending the
-full qualification and release gates.
+within the old component-wise ±0.2 tolerance. That criterion did not check the
+derived right and bottom edges and was too permissive: it accepted a box whose
+right edge was `0.490` when the expected edge was `0.750`. The stricter
+façade-level edge recheck below supersedes that earlier pass. Prompt sensitivity
+and broader spatial cases remain unqualified.
 
 Exact offline commands from the group-workspace root:
 
@@ -1568,6 +1567,28 @@ PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/sr
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --select-options
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --ordinal-rating
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --numeric-text
+```
+
+### d1 spatial edge validation through DAR — 2026-12-02
+
+The spatial acceptance check was tightened from independent `x`, `y`, width,
+and height tolerances to compare all four normalized edges with absolute
+tolerance `0.1`. For the expected box `(left=0.25, top=0.125, right=0.75,
+bottom=0.625)`, d1-2B returned edges `(0.238, 0.128, 0.749, 0.641)` and passed
+through the DAR façade. d1-Omni returned `(0.161, 0.075, 0.490, 0.680)` and
+failed: its right edge misses by `0.260`. The earlier independent-dimension
+check had incorrectly accepted this Omni result because its width error was
+within `0.2`; the raw host result confirms the miss occurs in model localization,
+not DAR normalization. Both calls loaded the exact local checkpoint and pinned
+calibration; DAR revoked the image handle, retained the host model, and kept
+profile availability false. The d1-Omni spatial case remains unqualified and
+blocks its availability decision.
+
+Exact offline MPS/BF16 façade commands from the adapter repository root:
+
+```bash
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --spatial-image --dar-facade
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --spatial-image --dar-facade
 ```
 
 ### d1-Omni broad numeric-range probes — 2026-12-02

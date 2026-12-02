@@ -538,10 +538,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     but the same state returns `10` on `[0, 1000]`/step 10 and `7.874` on
     `[0, 1000]`/step 2; the adapter preserves both raw values. The broad-range
     semantic miss remains open.
-    d1-2B and d1-Omni pass the synthetic spatial rectangle probe with an
-    explicit normalized full-box instruction; d1-Omni's terse-instruction
-    result was under-width, showing prompt sensitivity. Broader spatial
-    localization remains unqualified for d1-Omni. Both profiles now also pass
+    d1-2B passes the synthetic spatial rectangle through DAR when all four
+    normalized edges are checked within 0.1. d1-Omni fails this stricter check:
+    its right edge is 0.490 instead of 0.750 despite an explicit normalized
+    full-box instruction; the earlier component-wise ±0.2 check was too loose.
+    Broader spatial localization remains unqualified for d1-Omni. Both profiles
+    now also pass
     a synthetic missing-date extraction through the DAR façade, returning
     `parse_state="missing"`, no value, no evidence, and zero found probability;
     calibration identity was verified. Both also pass one explicitly invalid

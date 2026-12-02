@@ -737,14 +737,22 @@ def _validate_answer(args, answer, state_text: str, expected_digest: str):
     if args.spatial_image:
         regions = answer.regions if answer.kind == "spatial" else ()
         box = regions[0].box if len(regions) == 1 else None
+        observed_edges = (
+            (box.x, box.y, box.x + box.width, box.y + box.height)
+            if box is not None
+            else ()
+        )
+        expected_edges = (0.25, 0.125, 0.75, 0.625)
         passed = (
             answer.kind == "spatial"
             and box is not None
             and box.part_id == "image"
-            and abs(box.x - 0.25) <= 0.2
-            and abs(box.y - 0.125) <= 0.2
-            and abs(box.width - 0.5) <= 0.2
-            and abs(box.height - 0.5) <= 0.2
+            and all(
+                abs(observed - expected) <= 0.1
+                for observed, expected in zip(
+                    observed_edges, expected_edges, strict=True
+                )
+            )
         )
     elif any((args.image, args.video)):
         calibration_digest = (
