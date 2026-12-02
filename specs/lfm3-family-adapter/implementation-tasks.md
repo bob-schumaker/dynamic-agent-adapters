@@ -499,8 +499,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     thinking-disabled template returns the expected color. The recheck found
     and fixed a direct-probe resolver fixture that supplied image bytes to the video
     decoder; the exact video probe now passes. Omni image+audio and
-    video+audio media-only rows now pass through processor/model translation
-    with partial red-scene descriptions. The probes are reproducible offline
+    video+audio rows, both with and without text, now pass through
+    processor/model translation with visual scene descriptions. These combined
+    probes use silent synthetic audio and do not establish audiovisual
+    integration semantics. The probes are reproducible offline
     scripts and their results are in `qualification.md`. They exposed and
     fixed stale 5.26 runtime identity, thinking-template defaults, CPU tensors
     reaching an MPS model, unsupported media-only input mapping, missing video

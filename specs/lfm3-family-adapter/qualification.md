@@ -1319,19 +1319,33 @@ PYTHONPATH="$PWD/src" /Users/roschuma/Personal/dynamic-agents/.venv/bin/pytest -
 All three tests passed. These are synthetic facade tests; they do not establish
 atomic publication/rollback for each real LFM3 host path.
 
-Omni also declares image+audio and video+audio variants without a text part.
-The adapter previously rejected those rows and passed timestamp/frame
+Omni declares image+audio and video+audio rows both with and without text. The
+adapter previously rejected the media-only rows and passed timestamp/frame
 *dictionaries* into Transformers, which expects frame arrays plus
-`video_metadata`. Its input mapper now admits only the two declared media-only
-combinations and supplies the source clock metadata. The decoder must return a
+`video_metadata`. Its input mapper now admits only the four declared
+combinations and supplies source clock metadata. The decoder must return a
 1-D NumPy float32 waveform because the pinned processor rejects Python lists.
-The recorded invocations used the isolated `/private/tmp/adp-m4-tf-5.20.2`
-Python with the same `PYTHONPATH`, dynamic-module cache, and offline settings:
+The first two invocations below exercise media-only inputs; the latter two
+exercise the corresponding text+media rows. All use the exact local checkpoint
+and the isolated `/private/tmp/adp-m4-tf-5.20.2` runtime:
 
 ```bash
 PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py image-audio
 PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py video-audio
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py text-image-audio
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py text-video-audio
 ```
+
+Both new text+media rows completed through the direct adapter path on
+MPS/BF16. The image+audio row returned a brief red-image description; the
+video+audio row described a solid red scene.
+The synthetic audio waveform in these combination probes is silent, so these
+outputs verify input mapping and invocation for the declared combinations,
+not audio understanding or audiovisual semantic integration. Transformers
+reported that `temperature` and `top_k` generation flags may be ignored and
+that `causal_conv1d` fell back to its slower reference implementation; the
+inferences still completed. The Omni profile remains unavailable pending full
+semantic and bound qualification.
 
 The LFM3-Audio text-to-audio adapter path also generated finite final PCM:
 

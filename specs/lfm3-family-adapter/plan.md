@@ -72,7 +72,10 @@ does not satisfy or replace runtime qualification evidence.
   processors, moved BF16 model weights to MPS, and loaded both generation
   codecs on CPU. d1 requires AutoConfig-first processor registration. Exact
   adapter probes now cover LFM3-1.7B text, VL text/image/video, Audio and Omni
-  audio input and audio output, d1-2B text/JSON/image/video choices and text
+  audio input and audio output, plus Omni image+audio/video+audio rows with
+  and without text. The combined rows return visual descriptions from fixtures
+  with silent audio and do not establish audiovisual understanding. d1-2B
+  text/JSON/image/video choices and text
   spans, and d1-Omni text/JSON/image/audio typed answers. Controlled A/B probes isolated
   incoherent LFM3-1.7B text and repeated VL image output to Transformers
   5.26.0.dev0; both direct answers pass under 5.23.0. Audio and Omni also
