@@ -483,6 +483,15 @@ under the 65,536-byte total input cap, returned `The red car is parked.`,
 revoked the receiver handle, retained the host model, and left availability
 false:
 
+Both runs emitted Transformers warnings about `temperature` and `top_k`.
+Inspection of each pinned checkpoint's `generation_config.json` showed
+`do_sample=false` with deterministic text-generation values (`temperature=0`,
+`top_k=1`); the adapter itself supplies only the admitted `max_new_tokens`
+bound. The warnings therefore come from checkpoint generation settings that
+Transformers ignores in non-sampling mode, not from adapter overrides. Both
+runs also used the runtime's correct but slower reference PyTorch convolution
+path because optional `causal_conv1d` was absent.
+
 | Profile | Process high-water RSS | MPS current | MPS driver | MPS recommended max |
 | --- | ---: | ---: | ---: | ---: |
 | LFM3-Audio-2B | 818,249,728 | 3,962,497,536 | 4,357,685,248 | 30,150,672,384 |
