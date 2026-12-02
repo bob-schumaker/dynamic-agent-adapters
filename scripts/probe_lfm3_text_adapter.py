@@ -7,7 +7,10 @@ host MPS access. Only the two text-generation profiles are accepted here.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import os
+from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -22,7 +25,10 @@ from transformers import (
     AutoProcessor,
 )
 from dynamic_agent_runner import (
+    ModelAdapterBinding,
     ModelAdapterContractError,
+    ModelAdapterExecutionError,
+    ModelAdapterExecutionFacade,
     ModelAdapterLimits,
     ModelGenerationRequest,
     ModelInputPart,
@@ -95,6 +101,110 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
     )
 
 
+class _FacadeCancellation:
+    cancelled = False
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+    def raise_if_cancelled(self) -> None:
+        if self.cancelled:
+            raise ModelAdapterContractError("synthetic probe cancellation")
+
+
+class _QualificationAdapter:
+    def __init__(self, adapter, cancellation, cancel_after_return: bool) -> None:
+        self.adapter = adapter
+        self.cancellation = cancellation
+        self.cancel_after_return = cancel_after_return
+
+    def generate(self, request, *, context):
+        result = self.adapter._generate_profile_call(request, context)
+        if self.cancel_after_return:
+            self.cancellation.cancel()
+        return result
+
+
+def _run_through_dar_facade(adapter, request, model, profile, revision, args, captured):
+    variant = next(
+        row for row in profile.descriptor.profile.variants
+        if row.input_modalities == frozenset({ModelModality.TEXT})
+        and row.output_mode == "text"
+    )
+    limits = ModelAdapterLimits(
+        max_input_bytes=16_384,
+        max_input_parts=4,
+        max_output_tokens=24,
+        max_output_bytes=16_384,
+        max_result_bytes=16_384,
+    )
+    bounded_variant = replace(variant, limits=limits)
+    bounded_profile = replace(
+        profile.descriptor.profile,
+        variants=tuple(
+            bounded_variant if row is variant else row
+            for row in profile.descriptor.profile.variants
+        ),
+    )
+    descriptor = replace(profile.descriptor, profile=bounded_profile)
+    cancellation = _FacadeCancellation()
+    binding = ModelAdapterBinding(
+        descriptor=descriptor,
+        adapter=_QualificationAdapter(
+            adapter, cancellation, args.cancel_after_model_return
+        ),
+    )
+    try:
+        result = asyncio.run(
+            ModelAdapterExecutionFacade().execute_generation(
+                binding,
+                request,
+                issuer_id="lfm3-qualification-probe",
+                invocation_id=f"{args.profile}-text-facade",
+                now=datetime.now(UTC),
+                cancellation=cancellation,
+            )
+        )
+    except ModelAdapterExecutionError as error:
+        if not args.cancel_after_model_return or "cancelled" not in str(error):
+            raise
+        if captured.get("generated_tokens", 0) <= 0:
+            raise SystemExit("late cancellation occurred without generated tokens") from error
+        print(
+            {
+                "profile": args.profile,
+                "checkpoint_revision": revision,
+                "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
+                "device": str(model.device),
+                "dtype": str(next(model.parameters()).dtype),
+                "cancelled_after_adapter_return": True,
+                "adapter_result_suppressed": True,
+                "generated_tokens_before_stop": captured["generated_tokens"],
+                "host_model_retained": model is adapter._model,
+                "qualification_caps": {
+                    "output_tokens": limits.max_output_tokens,
+                    "output_bytes": limits.max_output_bytes,
+                },
+                "profile_available": profile.available,
+            }
+        )
+        return
+    if args.cancel_after_model_return:
+        raise SystemExit("requested post-return cancellation did not occur")
+    print(
+        {
+            "profile": args.profile,
+            "checkpoint_revision": revision,
+            "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
+            "device": str(model.device),
+            "dtype": str(next(model.parameters()).dtype),
+            "output": result.text,
+            "dar_facade": True,
+            "profile_available": profile.available,
+        }
+    )
+
+
 class _ProbeContext:
     effective_limits = ModelAdapterLimits(max_output_tokens=24)
 
@@ -125,10 +235,20 @@ class _ProbeContext:
             raise ModelAdapterContractError("synthetic probe cancellation")
 
 
-def main() -> None:
+def _parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=tuple(_SNAPSHOTS))
     parser.add_argument("--video", action="store_true", help="probe the VL video row")
+    parser.add_argument(
+        "--text-only",
+        action="store_true",
+        help="use the VL text-to-text row instead of its default image row",
+    )
+    parser.add_argument(
+        "--dar-facade",
+        action="store_true",
+        help="route the text-only variant through DAR with qualification caps",
+    )
     parser.add_argument(
         "--cancel-after-checks",
         type=int,
@@ -145,9 +265,19 @@ def main() -> None:
     args = parser.parse_args()
     if args.video and args.profile != "lfm3-vl-2b":
         parser.error("--video is supported only for lfm3-vl-2b")
+    if args.video and args.text_only:
+        parser.error("--video and --text-only are mutually exclusive")
+    if args.dar_facade and args.cancel_after_checks is not None:
+        parser.error("the DAR façade probe supports post-return cancellation only")
+    if args.dar_facade and args.profile == "lfm3-vl-2b" and not args.text_only:
+        parser.error("the DAR façade probe requires --text-only for the VL profile")
     if args.cancel_after_checks is not None and args.cancel_after_model_return:
         parser.error("choose either token-level or post-return cancellation")
+    return args
 
+
+def main() -> None:
+    args = _parse_args()
     model_id, revision = _SNAPSHOTS[args.profile]
     repo_cache_name = "models--" + model_id.replace("/", "--")
     snapshot = (
@@ -200,7 +330,7 @@ def main() -> None:
             captured["generated_tokens"] = int(
                 sequence_shape[-1] - input_shape[-1]
             )
-        if context.cancel_after_generation_return:
+        if context.cancel_after_generation_return and not args.dar_facade:
             context.cancelled = True
         return output
 
@@ -216,6 +346,12 @@ def main() -> None:
         "processor_revision": profile.revision,
     }
     if args.profile == "lfm3-1.7b":
+        request = ModelGenerationRequest(
+            profile.descriptor.identity,
+            (ModelInputPart("prompt", "text", text="Reply with the single word OK."),),
+            "text",
+        )
+    elif args.text_only:
         request = ModelGenerationRequest(
             profile.descriptor.identity,
             (ModelInputPart("prompt", "text", text="Reply with the single word OK."),),
@@ -265,15 +401,20 @@ def main() -> None:
     torch.manual_seed(0)
     # This host probe exercises translation without changing the profile's
     # release-gated availability flag.
-    _run_and_report(
-        adapter,
-        request,
-        context,
-        model,
-        captured,
-        args.profile,
-        revision,
-    )
+    if args.dar_facade:
+        _run_through_dar_facade(
+            adapter, request, model, profile, revision, args, captured
+        )
+    else:
+        _run_and_report(
+            adapter,
+            request,
+            context,
+            model,
+            captured,
+            args.profile,
+            revision,
+        )
 
 
 if __name__ == "__main__":

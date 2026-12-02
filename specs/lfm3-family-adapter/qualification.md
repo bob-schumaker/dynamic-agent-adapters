@@ -31,8 +31,10 @@
   four LFM3 profiles and suppresses late d1 results for both decision profiles.
   Audio and Omni cancellation is observed in text and audio-output modes;
   d1 cancellation and synthetic deadline expiry are observed after the
-  synchronous host call. Deadline timing, publication rollback, and cleanup
-  evidence remain pending.
+  synchronous host call. Exact text/VL results also suppress through DAR's
+  façade after adapter return; Audio/Omni audio outputs publish through DAR,
+  and post-stage cancellation discards them. Deadline timing, post-commit race
+  semantics, and broader cleanup evidence remain pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -489,6 +491,27 @@ also repeated after adding the stopping criterion and still returned `OK`,
 cover deadline timing, output publication rollback, or lifecycle behavior for
 all six profiles. M4.3 remains in progress.
 
+### DAR façade late-result suppression — text and VL — 2026-12-02
+
+The text-only rows for LFM3-1.7B and LFM3-VL were run through
+`ModelAdapterExecutionFacade`. A qualification-only wrapper called the exact
+adapter profile method, then signaled cancellation after its normalized result
+returned to DAR. Both generated two tokens, had the late result suppressed by
+the façade, and retained the host model. The VL case selected the text-to-text
+row. A cloned descriptor declared temporary input/output caps of 16,384 bytes,
+4 input parts, 24 output tokens, and 16,384 output/result bytes; these are
+qualification caps, not production profile bounds. Exact offline MPS/BF16
+commands were:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --cancel-after-model-return
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --text-only --dar-facade --cancel-after-model-return
+```
+
+This confirms late-result suppression through the DAR façade for both
+text-generation profiles. It does not cover VL media-handle admission under a
+production material binding or establish profile availability.
+
 ### Late deadline suppression — d1 profiles — 2026-12-02
 
 The d1 host probe also expires a synthetic deadline after the synchronous
@@ -543,6 +566,37 @@ with Torch `2.15.0`, Transformers `5.20.2`, MPS, and BF16. The probe uses a
 small in-memory publisher stub; it verifies adapter generation, codec decode,
 and normalization, not DAR-owned publication or rollback.
 
+### DAR audio publication and post-stage cancellation — Audio and Omni — 2026-12-02
+
+The exact Audio and Omni adapters were also routed through
+`ModelAdapterExecutionFacade` and `ModelOutputHandleService`. A qualification-
+only wrapper calls the adapter's exact profile method because its public
+`generate()` gate correctly rejects the still-unavailable profile. The probe
+uses a cloned descriptor row with explicit temporary caps: 16 KiB input,
+4 parts, 24 output tokens, 2,000,000 output/result bytes, 500,000 audio
+samples, and 20,000 ms audio. These caps exercise the DAR lifecycle; they are
+not production profile bounds or availability evidence.
+
+The Audio audio-only result published and resolved as 184,320 bytes, 46,080
+samples, and 1,920 ms. The Omni text+audio result published and resolved as
+99,840 bytes, 24,960 samples, and 1,040 ms, preserving the text
+`The quick brown fox jumps over the lazy dog.` After staging, cancellation
+caused both the Audio text+audio path and Omni audio-only path to fail closed;
+their staged handles were unavailable afterward and the host models remained
+loaded. Exact offline MPS/BF16 commands were:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --dar-facade --output-mode audio
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --dar-facade --output-mode text+audio --cancel-after-stage
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --dar-facade --output-mode text+audio
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --dar-facade --output-mode audio --cancel-after-stage
+```
+
+This verifies receiver-owned publication and rollback after stage for both
+audio-capable profiles. It does not prove final publication races after the
+atomic commit, broader runtime cleanup, production bounds, or profile
+availability.
+
 Both Omni probes ran offline with Torch `2.15.0`, Transformers `5.20.2`, MPS,
 and BF16. The image+audio output began `The image is a solid, uniform field of bright red...`;
 the video+audio output began `The image is a solid, uniform red color...`. Both
@@ -550,10 +604,11 @@ reached the 24-token cap, so these outputs are partial semantic probes. No
 text prompt was supplied in either case. The initial video attempt exposed the
 frame-clock mismatch; the first audio attempt exposed list-vs-NumPy mismatch.
 
-All host probes above use synthetic input and invoke the adapter translation
-without changing the profile's release-gated availability flag. They do not
-establish remaining modality combinations, resource bounds, full semantic
-acceptance, DAR facade lifecycle, or availability.
+All host probes above use synthetic input and leave the profile's
+release-gated availability flag false. The Audio/Omni output checks exercise
+DAR publication under test-only bounds; they do not establish remaining
+modality combinations, production resource bounds, full semantic acceptance,
+broader lifecycle evidence, or availability.
 
 ## Entry prerequisites
 

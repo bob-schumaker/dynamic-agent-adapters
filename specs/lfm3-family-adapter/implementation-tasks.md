@@ -509,8 +509,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     in `qualification.md`. Three focused DAR façade tests pass for staged-audio
     discard on cancellation, late-result suppression, and redacted cleanup
     failures; they use synthetic adapters and do not establish rollback for
-    each real LFM3 host path. Deadline timing, cancellation during final audio
-    publication, and broader host cleanup evidence remain open.
+    text/VL host paths. Exact Audio and Omni adapters also publish through the
+    DAR façade under qualification-only caps; cancellation after staging
+    discards the output on both profiles. Deadline timing, post-commit race
+    semantics, and broader host cleanup evidence remain open. Exact LFM3-1.7B
+    and VL text-only rows also suppress a late result through the DAR façade
+    after adapter return; VL media-handle admission remains outside that probe.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.
