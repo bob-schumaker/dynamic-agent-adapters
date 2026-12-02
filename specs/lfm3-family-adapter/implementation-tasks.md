@@ -176,8 +176,9 @@ under ADP-M3.1; do not guess or substitute a revision.
 - Status: implementation present; exact rows, audio/video validation,
   processor/codec identity, audio normalization/publication shape, and
   unavailable-profile checks pass in the generation tests. DAR output media
-  type matches the declared format. ADP-M4 qualification and AC-009 evidence
-  remain open.
+  type matches the declared format. Added strict positive-integer audio frame
+  length validation with test-first evidence below. ADP-M4 qualification and
+  historical AC-009 evidence remain open.
 
 - Depends on: ADP-M3.2.
 - Spec: FR-003/004/006/007/009; AC-002/004/005/006/009.
@@ -302,8 +303,8 @@ remain unavailable pending their separate qualification evidence.
 ## Latest implementation validation — 2026-12-01
 
 - Focused LFM3 profile/generation/decision plus installed DAR export tests:
-  71 passed.
-- Full adapter regression suite: 308 passed.
+  78 passed (including the new malformed audio length tests).
+- Full adapter regression suite: 315 passed.
 - Ruff, repository scaffold check, docs source generation, and strict Sphinx
   build passed. `poetry build` produced sdist and wheel.
 - The installed wheel imports the public LFM3 adapters without importing
@@ -315,6 +316,20 @@ remain unavailable pending their separate qualification evidence.
   lifecycle execution through an available LFM3 profile is intentionally
   blocked while all six profiles remain unavailable. ADP-M4 is separately
   gated and no runtime was loaded or qualified.
+
+### New behavior RED/GREEN record
+
+- Behavior: reject malformed audio frame lengths without truncation or raw
+  conversion/index errors, before codec dispatch.
+- RED: `env -u VIRTUAL_ENV poetry run python -m pytest -q
+  tests/test_lfm3_generation_adapters.py -k 'malformed_frame_lengths or
+  empty_frame_length'` — 5 failed, 2 passed. Fractional, boolean, nonnumeric,
+  NaN, and empty values reached codec dispatch or leaked conversion/index
+  errors; zero and negative values were already rejected.
+- GREEN: the same focused command — 7 passed. Ruff on the touched source and
+  test files passed.
+- This record satisfies test-first sequencing for this new behavior only; it
+  does not backfill the earlier AC-009 evidence gap.
 
 ## ADP-M3 exit gate
 

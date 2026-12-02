@@ -510,3 +510,20 @@ def test_audio_result_normalization_stages_bounded_final_pcm():
     staged = context.output_publisher.staged[0]
     assert staged["content"] == b"\x00\x00\x80>\x00\x00\x80\xbe"
     assert staged["duration_ms"] == 1
+
+
+@pytest.mark.parametrize("frame_count", [1.5, True, "invalid", float("nan"), 0, -1])
+def test_audio_result_rejects_malformed_frame_lengths_before_codec_dispatch(frame_count):
+    target = adapter("lfm3-audio-2b")
+    raw = type("Raw", (), {"audio_codes": [[[1, 2]]], "audio_lengths": [frame_count]})()
+
+    with pytest.raises(ModelAdapterContractError, match="audio"):
+        target._publish_audio(raw, FakeContext())
+
+
+def test_audio_result_rejects_empty_frame_length_before_codec_dispatch():
+    target = adapter("lfm3-audio-2b")
+    raw = type("Raw", (), {"audio_codes": [[[1, 2]]], "audio_lengths": []})()
+
+    with pytest.raises(ModelAdapterContractError, match="audio"):
+        target._publish_audio(raw, FakeContext())

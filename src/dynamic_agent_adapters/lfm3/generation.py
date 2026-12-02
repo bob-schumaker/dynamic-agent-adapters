@@ -230,8 +230,13 @@ class LFM3GenerationAdapter:
         lengths = getattr(raw, "audio_lengths", None)
         if codes is None or lengths is None or self._codec is None:
             raise ModelAdapterContractError("LFM3 generated audio is malformed")
-        frame_count = int(_first_scalar(lengths))
-        if frame_count <= 0:
+        try:
+            frame_count = _first_scalar(lengths)
+        except (IndexError, TypeError, ValueError, OverflowError) as exc:
+            raise ModelAdapterContractError(
+                "LFM3 generated audio is malformed"
+            ) from exc
+        if type(frame_count) is not int or frame_count <= 0:
             raise ModelAdapterContractError("LFM3 generated audio is malformed")
         decoded = self._codec.decode(
             _slice_frames(codes, frame_count), return_dict=True
