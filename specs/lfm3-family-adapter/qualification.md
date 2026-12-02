@@ -13,8 +13,11 @@
   and source-manifest digests are recorded below.
 - M4.2 is in progress: controlled A/B probes isolated the LFM3-1.7B and VL
   output failures to Transformers `5.26.0.dev0`; both now pass through the
-  actual adapter translation on `5.23.0` with MPS/BF16. Broader modality,
-  bounds, semantic, and lifecycle cases are still pending.
+  actual adapter translation on `5.23.0` with MPS/BF16. Both d1 adapters now
+  pass real text `noul`, text+image choice, and typed text-extraction requests
+  through the host-prepared SystemOne runtime, mapping to calibrated DAR
+  probabilities/score vectors and source-bound text evidence. Broader
+  modality, bounds, semantic, and lifecycle cases are still pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -192,8 +195,48 @@ the pinned card example) returned a count of 3 and speech probability 0.0661.
 These initial probes cover basic execution and typed result shapes; they do not
 establish the full profile modality matrix, calibration, bounds, or semantic
 acceptance. Broader LFM3-1.7B/VL generation and image/video cases, video cases
-for other profiles, d1 calibration validation, cooperative cancellation,
-cleanup, and publication checks remain.
+for other profiles, additional d1 calibration/answer semantics, cooperative
+cancellation, cleanup, and publication checks remain.
+
+## d1 adapter host-runtime path — 2026-12-02
+
+The d1 probe exercises decision adapter translation with the exact local
+snapshots for text-only, text+image, and typed text-extraction requests. The
+host loads the model from its pinned directory, forces the checkpoint's lazy
+`SystemOne` engine to initialize before adapter invocation, verifies
+`engine.model is model`, loads the checkpoint processor before image inference,
+hashes the local calibration file against the profile material identity, and
+binds the preloaded engine through a host-owned `decide` wrapper. Actual
+`noul` responses map to `ModelProbabilityAnswer`; image `choice` responses map
+to calibrated `ModelScoreVectorAnswer`; text reads map to
+`ModelTextExtractionAnswer` with the exact source-part span. The private
+qualification path does not change public profile availability.
+
+Using the isolated `/private/tmp/adp-m4-tf-5.23.0` Python with the same offline
+flags and temporary dynamic-module cache, the exact invocations were:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --image
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --image
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --extract-text
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --extract-text
+```
+
+Both ran with Torch `2.15.0`, Transformers `5.23.0`, MPS and BF16. The
+synthetic refund request yielded calibrated probability `0.9980965038` for
+d1-2B and `0.9481011801` for d1-Omni-2B. Synthetic red-image choice requests
+yielded red/blue score vectors `0.9996285764/0.0003714236` and
+`0.9806571276/0.0193428724`, respectively. Calibration digests matched the
+pinned materials (`e5344644…d884d69` and `182270f6…faf1772`); all six probes
+reported `profile_available: false` with the host model retained. Both typed
+text extractions returned `Ada Lovelace` and mapped the exact half-open span
+`[30, 42)` to request part `state`; the codepoint slice equals the returned
+value. This proves text Noul, image choice, and text-span host binding and
+mapping for both profiles. It does not cover d1-2B video, d1-Omni audio,
+spatial evidence, other answer kinds, limits, or cancellation/cleanup; those
+remain open.
 
 ## LFM3 text-generation runtime A/B — 2026-12-01
 

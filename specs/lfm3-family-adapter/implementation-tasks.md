@@ -461,9 +461,13 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     frame-clock forwarding, and decoder waveform lists rejected by the pinned
     processor. Audio text-to-audio also passes through the real adapter and
     codec, yielding 46,080 samples/1,920 ms at 24 kHz through an in-memory
-    probe publisher. Earlier raw probes cover d1 decisions, but d1 adapter
-    paths, complete semantic/bounds cases, remaining combinations, and
-    calibration evidence remain.
+    probe publisher. Both d1 adapters now pass synthetic text `noul`,
+    text+image choice, and text-extraction requests through exact locally
+    loaded checkpoints, host-prepared SystemOne engines, and the adapter
+    mapper. Calibration digests match the pinned material; typed extraction
+    spans map to the exact source part and character range. d1-2B video,
+    d1-Omni audio, other evidence types, complete semantic/bounds cases, and
+    remaining combinations are open.
   - Spec: FR-002–007; AC-001–005/007.
   - Plan: ADP-M4 per-profile evidence and profile feasibility records.
   - Depends on: M4.1.

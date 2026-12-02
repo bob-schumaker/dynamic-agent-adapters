@@ -329,6 +329,31 @@ def test_unavailable_d1_adapter_fails_in_dar_facade_before_host_dispatch() -> No
     assert runtime.calls == 0
 
 
+def test_d1_qualification_path_maps_host_answer_without_changing_availability():
+    profile = get_lfm3_profile("d1-2b")
+
+    class HostRuntime:
+        def decide(self, request, *, context):
+            return {"answers": {"q": {"type": "noul", "noul": 0.7}}}
+
+    class Context:
+        def raise_if_cancelled(self):
+            return None
+
+    adapter = _host_adapter(profile, HostRuntime())
+    result = adapter._decide_profile_call(
+        _request(frozenset({"probability"})), context=Context()
+    )
+
+    assert not profile.available
+    assert result.answers[0].kind == "probability"
+    assert result.answers[0].measure.value == 0.7
+    assert (
+        result.answers[0].measure.calibration_basis.digest
+        == profile.descriptor.materials[0].digest
+    )
+
+
 @pytest.mark.parametrize(
     ("field", "wrong"),
     [

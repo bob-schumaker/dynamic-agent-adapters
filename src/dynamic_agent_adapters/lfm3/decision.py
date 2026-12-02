@@ -115,10 +115,24 @@ class LFM3DecisionAdapter:
             revision=self._profile.revision,
             runtime_id=self._profile.runtime_candidate,
         )
+        return self._decide_profile_call(request, context=context, runtime=runtime)
+
+    def _decide_profile_call(
+        self,
+        request: ModelDecisionRequest,
+        *,
+        context: object,
+        runtime: object | None = None,
+    ):
+        """Exercise host-to-DAR translation without opening profile admission."""
+        if not isinstance(request, ModelDecisionRequest) or request.identity != self.identity:
+            raise ValueError("d1 request identity mismatch")
         _validate_capability(self._profile, request)
         _check_cancelled(context)
-        # Availability is checked before looking up or invoking host runtime code.
-        raw = runtime.decide(request, context=context)
+        # Public ``decide`` checks profile availability before reaching this
+        # host-binding path. Qualification probes may call it directly.
+        host_runtime = self._runtime if runtime is None else runtime
+        raw = host_runtime.decide(request, context=context)
         if inspect.isawaitable(raw):
             async def map_result():
                 resolved = await raw
