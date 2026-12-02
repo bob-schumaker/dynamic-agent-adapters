@@ -467,7 +467,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     mapper. Calibration digests match the pinned material; typed extraction
     spans map to the exact source part and character range. d1-2B video,
     d1-Omni audio, other evidence types, complete semantic/bounds cases, and
-    remaining combinations are open.
+    remaining combinations are open. LFM3-Audio and Omni text+audio input now
+    both execute through the exact local adapter path using a generated 440 Hz
+    tone; their outputs and exact commands are recorded in `qualification.md`.
+    The Audio description did not match the pure tone, and Omni's result is only
+    approximate, so this is invocation evidence rather than semantic acceptance.
   - Spec: FR-002–007; AC-001–005/007.
   - Plan: ADP-M4 per-profile evidence and profile feasibility records.
   - Depends on: M4.1.

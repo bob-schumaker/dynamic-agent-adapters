@@ -124,6 +124,29 @@ evidence is recorded below.
 | `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Present; 42 files verified | Text `noul` returned 0.9955; red image `choice` returned `red` with 0.9993 confidence; model MPS/BF16 |
 | `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Present; 47 files verified | Synthetic audio decision counted 3 beeps and returned speech probability 0.0661; model MPS/BF16; no codec is declared for this decision checkpoint |
 
+## Audio-input adapter paths — 2026-12-02
+
+The LFM3-Audio and Omni generation adapters were invoked with their exact
+pinned snapshots using a generated one-second, mono, 16 kHz 440 Hz sine wave.
+The host resolved the synthetic WAV reference and decoded it to the waveform
+mapping expected by the pinned processors. Both calls ran offline with Torch
+`2.15.0`, Transformers `5.20.2`, MPS, and BF16; each retained the host-owned
+model and left profile availability false.
+
+From the adapter repository root, the exact commands were:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b
+```
+
+Audio returned `A low, guttural, non-verbal vocalization.` for the pure tone;
+Omni returned `A musical instrument with a high, sustained note.` These
+observations establish that both real adapter paths accept resolved audio and
+produce final text. They do not establish semantic acceptance for the
+synthetic tone, full audio bounds, other modality combinations, or lifecycle
+behavior, so M4.2 and M4.3 remain open.
+
 ## Model loading and first inference probes — 2026-12-01
 
 Each profile was loaded in a fresh process with the snapshot directory as the
