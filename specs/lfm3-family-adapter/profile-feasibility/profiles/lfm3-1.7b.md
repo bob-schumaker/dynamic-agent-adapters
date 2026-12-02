@@ -105,6 +105,17 @@ cleanup boundaries. Static evidence supports a candidate invocation route;
 none of these unresolved items is a qualification result. T1.7 should carry
 this row forward as unresolved; later runtime work needs separate approval.
 
+## ADP-M4 runtime diagnostic addendum — 2026-12-01
+
+The initial Transformers `5.26.0.dev0` candidate loaded the exact model but
+failed an MPS text-generation probe. With identical prompt, chat-template
+flags, seed, BF16 weights, sampling parameters, PyTorch 2.15.0 and MPS device,
+`5.26.0.dev0` generated incoherent text while Transformers `5.23.0` returned
+`OK` for the direct-answer prompt. `5.23.0` is the active runtime candidate;
+the reproducible A/B output is in the [qualification record](../../qualification.md).
+The exact internal Transformers regression remains unidentified. This smoke
+case does not qualify the complete semantic, limits, or lifecycle requirements.
+
 ## Sources
 
 All checkpoint links below pin `1da06bec6a819da10b54c67e5c90972b46d81871`;

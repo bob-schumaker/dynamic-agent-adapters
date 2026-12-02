@@ -389,6 +389,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     Each model, processor, and any required codec was loaded together in the
     same process from its pinned local snapshot; exact classes, revisions, and
     devices are recorded. The d1-Omni decision profile correctly has no codec.
+    The 5.26.0.dev0 lock failed controlled generation probes for LFM3 and VL;
+    the already-hashed 5.23.0 lock is now the active candidate for those two
+    profiles and passed identical direct-answer probes.
   - Spec: FR-003/007; AC-005/007/008.
   - Plan: ADP-M4 per-profile evidence.
   - Depends on: M4.0.
@@ -404,9 +407,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     behavior.
 - [ ] M4.2 [qualification] Exercise each profile's declared synthetic
   modality cases against its exact local material.
-  - Status: in progress. LFM3-1.7B produced incoherent text even under the
-    checkpoint's sampling settings; VL image output remains incomplete under a
-    short token cap. Audio and Omni produced text and final audio; Omni also
+  - Status: in progress. Controlled A/B probes isolated LFM3-1.7B incoherent
+    text and repeated VL output to Transformers 5.26.0.dev0; both exact
+    direct-answer probes pass under 5.23.0. Audio and Omni produced text and
+    final audio; Omni also
     described the synthetic video color change. d1-2B returned text and image
     typed decisions; d1-Omni counted three audio beeps and returned a typed
     speech probability. Complete semantic/bounds cases, remaining modality

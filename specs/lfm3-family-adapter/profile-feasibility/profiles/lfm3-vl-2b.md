@@ -178,6 +178,17 @@ Unsupported combinations must be rejected by the eventual contract rather than
 silently dropped by generic processor parameters. Carry these blockers into
 T1.7; no runtime qualification is implied.
 
+## ADP-M4 runtime diagnostic addendum — 2026-12-01
+
+The initial Transformers `5.26.0.dev0` candidate loaded the pinned VL model and
+processor but produced repeated `Red` tokens for a synthetic red image. Under
+the same prompt, image, chat-template flags, seed, BF16 weights, sampling
+parameters, PyTorch 2.15.0 and MPS device, Transformers `5.23.0` returned the
+direct answer `Red`. `5.23.0` is now the active runtime candidate; controlled
+A/B outputs are in the [qualification record](../../qualification.md). The
+exact internal Transformers regression remains unidentified. Broader image,
+video, bounds, and lifecycle cases remain unqualified.
+
 ## Sources and documentary validation
 
 All checkpoint links pin `23387beda43c60310348e83e25f78f33c3140d3a`;

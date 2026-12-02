@@ -11,9 +11,10 @@
   offline from the pinned local snapshots and moved to MPS in BF16; required
   generation codecs were associated and loaded on CPU in BF16. Runtime locks
   and source-manifest digests are recorded below.
-- M4.2 is in progress: initial synthetic text, image, audio, and typed d1
-  cases have run. Omni speech and video cases also ran. Complete
-  bounds/semantic acceptance and remaining profile combinations are pending.
+- M4.2 is in progress: controlled A/B probes isolated the LFM3-1.7B and VL
+  output failures to Transformers `5.26.0.dev0`; both direct-answer probes pass
+  under `5.23.0`. Broader modality, bounds, semantic, and lifecycle cases
+  are still pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -91,7 +92,7 @@ With `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, and a temporary dynamic
 module cache, `AutoProcessor.from_pretrained(..., trust_remote_code=True,
 local_files_only=True)` was exercised against the six exact local snapshots:
 
-| Profile | Transformers candidate | Processor probe |
+| Profile | Initial Transformers probe | Processor probe |
 | --- | --- | --- |
 | `lfm3-1.7b` | `5.26.0.dev0` | Loaded `TokenizersBackend`; no codec. |
 | `lfm3-vl-2b` | `5.26.0.dev0` | Loaded `Lfm3VlProcessor`; no codec. |
@@ -111,10 +112,10 @@ evidence is recorded below.
 
 ## Per-profile qualification status
 
-| Profile | Pinned checkpoint revision | Runtime candidate | Local material | Qualification |
+| Profile | Pinned checkpoint revision | Active runtime candidate | Local material | Qualification |
 | --- | --- | --- | --- | --- |
-| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0` | Present; 24 files verified | Model and processor loaded on MPS in BF16; with card sampling settings, synthetic text answer was incoherent; semantic acceptance failed pending diagnosis |
-| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.26.0.dev0` | Present; 19 files verified | Model and processor loaded on MPS in BF16; 64×64 synthetic image case produced `RedRedRedRedRed` under a 5-token cap; semantic case incomplete |
+| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Present; 24 files verified | Direct-answer A/B: `OK` in 2 tokens on 5.23; incoherent 24-token output on 5.26. Broader semantic acceptance remains |
+| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Present; 19 files verified | Direct-answer A/B: synthetic red image returned `Red` in 2 tokens on 5.23; repeated `Red` for 24 tokens on 5.26. Broader image/video acceptance remains |
 | `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Present; 30 files verified | Text-only mode returned `OK`; TTS produced 12 code frames/23,040-sample finite 24 kHz waveform; 16 kHz tone input produced text; model MPS/BF16, codec CPU/BF16 |
 | `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Present; 29 files verified | Text-only mode named Golden Gate Bridge; TTS decoded 14 frames/26,880-sample finite 24 kHz waveform; four synthetic video frames correctly reported red-to-blue change; model MPS/BF16, codec CPU/BF16 |
 | `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Present; 42 files verified | Text `noul` returned 0.9955; red image `choice` returned `red` with 0.9993 confidence; model MPS/BF16 |
@@ -160,12 +161,13 @@ The first synthetic text case for LFM3-1.7B used greedy decoding and returned
 five tokens under a five-token cap (`OK? If a chance`). A retry with the
 checkpoint card's sampling values (`temperature=0.1`, `top_k=50`,
 `repetition_penalty=1.1`) and a 64-token cap returned incoherent text
-(`The random###### STSays 18,Question...`). This is a profile qualification
-failure pending diagnosis; its model loads correctly but text quality and
-normalization are not accepted. The synthetic image/text probe used a
-64×64 solid-red PIL image with the VL checkpoint and returned five repeated
-`Red` tokens under a five-token cap. This likewise does not establish the
-profile's semantic acceptance case. Audio text-only mode used the pinned
+(`The random###### STSays 18,Question...`). The controlled A/B section below
+diagnosed this as a 5.26.0.dev0 compatibility failure; 5.23.0 passes the same
+direct-answer probe. The initial synthetic image/text probe used a 64×64
+solid-red PIL image with the VL checkpoint and returned five repeated `Red`
+tokens under a five-token cap. The controlled A/B section likewise identifies
+5.26.0.dev0 as the cause and records the 5.23.0 direct-answer pass. These are
+basic probes, not full profile acceptance. Audio text-only mode used the pinned
 chat-template assistant prefill `<think></think>` and generated `OK` in three
 tokens; an earlier attempt without this prefill emitted a tool-call structure.
 That prefill is part of the recorded host recipe. Omni text-only mode returned
@@ -189,9 +191,30 @@ synthetic 4-second, 16 kHz sample (three 880 Hz beeps in quiet noise, following
 the pinned card example) returned a count of 3 and speech probability 0.0661.
 These initial probes cover basic execution and typed result shapes; they do not
 establish the full profile modality matrix, calibration, bounds, or semantic
-acceptance. Complete LFM3-1.7B/VL semantic-generation cases, video cases for
-other profiles, d1 calibration validation, cooperative cancellation, cleanup,
-and publication checks remain.
+acceptance. Broader LFM3-1.7B/VL generation and image/video cases, video cases
+for other profiles, d1 calibration validation, cooperative cancellation,
+cleanup, and publication checks remain.
+
+## LFM3 text-generation runtime A/B — 2026-12-01
+
+The incoherent 1.7B output and the VL image output were reproduced with
+identical checkpoint snapshots, Python 3.13.18, PyTorch 2.15.0, TorchVision
+0.29.1, Apple M3 Pro MPS, BF16 weights, seed 0, prompt, chat-template flags,
+and sampling parameters. The only changed variable was the Transformers lock:
+
+| Profile and exact synthetic prompt | Transformers `5.26.0.dev0` | Transformers `5.23.0` |
+| --- | --- | --- |
+| LFM3-1.7B: `Reply with the single word OK.`; `enable_thinking=False`; 24-token cap | 24 tokens: `OK? If a chance in its only when you##############` | 2 tokens: `OK` |
+| LFM3-VL: 64×64 solid-red PIL image; `What color is this image? Answer with one word.`; `enable_thinking=False`; 24-token cap | 24 repeated `Red` tokens | 2 tokens: `Red` |
+
+This isolates the observed issue to a compatibility regression in the
+`5.26.0.dev0` runtime candidate for these checkpoint implementations on MPS;
+the prompts and processor/image path are not the cause. The two checkpoint
+implementations share the LFM3 text decoder, so that path is the likely common
+area, but the specific Transformers internal change has not been isolated.
+`5.23.0` is now the active runtime candidate for both profiles, using the
+already-hashed `transformers-5.23.0.txt` lock. Keep the 5.26 lock as recorded
+failure evidence; do not use it for these two profiles.
 
 ## Entry prerequisites
 

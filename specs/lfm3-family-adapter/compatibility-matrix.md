@@ -3,12 +3,11 @@
 ## Status
 
 This matrix records fake-backed contract support and unresolved runtime
-qualification separately. All six profiles remain unavailable. No checkpoint
-weights or model code were loaded, and no profile has passed ADP-M4 runtime
-qualification. User approval of ADP-M4 was recorded on 2026-12-01. Current
-host preflight and per-profile prerequisites are recorded in
-[`qualification.md`](qualification.md); the exact local checkpoint snapshots
-and host license confirmation are still needed before qualification can start.
+qualification separately. All six profiles remain unavailable. ADP-M4 is
+underway: the six exact local checkpoints were admitted and host license
+acceptance confirmed; initial runtime and modality probes are recorded in
+[`qualification.md`](qualification.md). No profile has passed the complete
+runtime/lifecycle release gate.
 
 The adapter distribution consumes DAR 0.1.21 at immutable source revision
 [`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/f4a1836c3665e6bd487c01b29c9e7713d2c4621d).
@@ -25,8 +24,8 @@ tests; no LFM3 runtime or weights were loaded.
 
 | Profile | Checkpoint revision | Candidate runtime | Contract-level inputs and outputs | Current disposition |
 | --- | --- | --- | --- | --- |
-| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0` | Text → final text | Unavailable; host runtime, tokenizer/template identity, limits, and cooperative cancellation evidence unresolved |
-| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.26.0.dev0` | Text → text; text+image → text; text+video → text | Unavailable; processor/runtime binding, media decoder identity, effective limits, and host lifecycle evidence unresolved. Video timestamps are limited to source-supported 100 ms precision. |
+| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Text → final text | Unavailable; basic text passes under this runtime; full semantic/bounds and host lifecycle evidence remain. `5.26.0.dev0` failed controlled generation probes. |
+| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Text → text; text+image → text; text+video → text | Unavailable; basic image answer passes under this runtime; full processor/media bounds and host lifecycle evidence remain. `5.26.0.dev0` failed controlled generation probes. Video timestamps are limited to source-supported 100 ms precision. |
 | `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Text → text/audio/text+audio; text+audio → text | Unavailable; decoder/codec identity, sample layout handling, runtime, limits, and host lifecycle evidence unresolved. Known media shape: mono float waveform at 16 kHz input and mono float at 24 kHz output. |
 | `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Explicit source-backed input sets: text; text+image; text+video; text+audio; image+audio; video+audio; text+image+audio; text+video+audio. Final text/audio modes only where the profile variant declares them. | Unavailable; processor/codec/runtime binding, media limits, and host lifecycle evidence unresolved. Image+video and combinations with both image and video are not declared. No streaming or interleaved-output support is claimed. |
 | `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Text/JSON state, optionally image or video → typed answers | Unavailable; profile descriptor pins [the revision's `calibration.json`](https://huggingface.co/LiquidAI/d1-2B/blob/a6bce774e6dde338dcc3036ceb5d91f78bf4c19e/calibration.json), SHA-256 `e534464458f485d800fe6cc896ac241590bbc8cd54f5af08f7b3064b0d884d69`. Host-loaded association, runtime, bounds, and lifecycle evidence remain unresolved. No video evidence is returned unless the source supplies it. |
