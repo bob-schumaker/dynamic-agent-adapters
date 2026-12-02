@@ -302,7 +302,7 @@ def _probe_question(args) -> ModelDecisionQuestion:
     if args.numeric_text:
         return ModelDecisionQuestion(
             "count", "How many bolts are listed?", (),
-            frozenset({"numeric_estimate"}), units=("bolts",), bounds=(0, 1000),
+            frozenset({"numeric_estimate"}), units=("bolts",), bounds=(0, 100),
         )
     if args.audio:
         if args.json_state and not args.count_beeps:

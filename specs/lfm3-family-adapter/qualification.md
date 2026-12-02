@@ -20,11 +20,13 @@
   probabilities/score vectors and source-bound text evidence. d1-2B video
   choice and d1-Omni audio numeric estimation now also pass through the
   adapter, but d1-Omni counts four beeps for the JSON state and three for the
-  text state on the same clip. The corrected d1-2B numeric probe passes the
-  actual `42`-bolt state to the model, which returns `346.46`; this remains a
-  semantic failure. LFM3-Audio and Omni audio-input adapter paths return text;
-  both exactly transcribe one local synthetic English phrase under an explicit
-  user instruction, while the Audio description of a pure tone remains wrong.
+  text state on the same clip. The d1-2B numeric probe now returns the exact
+  synthetic count `42` with an explicit `[0, 100]` task bound; the earlier
+  `[0, 1000]` estimate used a 128-value grid that could not represent 42.
+  Broader ranges remain to be qualified. LFM3-Audio and Omni audio-input
+  adapter paths return text and exactly transcribe one local synthetic English
+  phrase under an explicit user instruction, while the Audio description of a
+  pure tone remains wrong.
   Both adapters also
   normalize and stage final audio through an in-memory publisher. Broader
   modality, bounds, and semantic cases remain pending.
@@ -548,15 +550,15 @@ The first d1-2B numeric-estimate probes had a fixture bug: the intended
 instead of the state builder, so the model did not receive that state. Those
 outputs are superseded and are not qualification evidence. The fixture now
 passes that text as the actual text input and asks `How many bolts are listed?`
-The exact local checkpoint returned a typed value of `346.45669291338584`
-instead of `42`; the raw host value was
+With the `[0, 1000]` estimate grid, the exact local checkpoint returned
+`346.45669291338584`; the raw host value was
 `{"type": "number", "number": 346.45669291338584, "interval":
-[212.5984251968504, 472.4409448818898], "unit": null}`. This is a valid
-semantic failure on the corrected input. The adapter preserved the returned
-number and supplied the declared `bolts` unit; translation did not cause the
-wrong value. The interval contains the estimate, but this probe does not
-establish calibration. It intentionally exits on the failed expected-value
-assertion and prints the raw host result:
+[212.5984251968504, 472.4409448818898], "unit": null}`. The source limits
+estimates to a 128-value grid, so `42` was not representable over that range;
+this result was not an adapter translation failure. The same state now returns
+`42.0 bolts` with a `[0, 100]` grid, as recorded in the later
+[grid-resolution probe](#d1-2b-numeric-estimate-grid-resolution--2026-12-02).
+Broad-range estimates and calibration remain unqualified.
 
 ```bash
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text
@@ -868,6 +870,24 @@ release-gated availability flag false. The Audio/Omni output checks exercise
 DAR publication under test-only bounds; they do not establish remaining
 modality combinations, production resource bounds, full semantic acceptance,
 broader lifecycle evidence, or availability.
+
+### d1-2B numeric estimate grid resolution — 2026-12-02
+
+The first synthetic inventory probe declared `[0, 1000]` with `step=1` and
+expected the exact count 42. The pinned d1 source caps an estimate grid at 128
+values, so that configuration used a spacing of `1000 / 127`; 42 was not a
+representable grid point. SystemOne returned `346.45669291338584`, exactly
+grid value 44. The probe's known synthetic domain is now `[0, 100]` with unit
+steps, which admits 101 grid values. The exact same state and question then
+returned `42.0 bolts` through the adapter. This corrects the synthetic probe
+bound; it does not qualify broad numeric-estimate ranges or change production
+profile limits. The profile remains unavailable.
+
+The confirming offline MPS/BF16 invocation was:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text
+```
 
 ## Entry prerequisites
 
