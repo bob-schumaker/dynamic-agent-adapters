@@ -4,15 +4,17 @@
 
 - Mode: implementation; ADP-M1, ADP-M2, and fake-backed ADP-M3.1–3.7
   implementation/validation complete. AC-009 is closed by owner; ADP-M4
-  runtime qualification remains separately gated (2026-12-01).
+  was approved on 2026-12-01; qualification is pending local materials and
+  license confirmation.
 - Discovery/design tasks: [`tasks.md`](tasks.md); approved and completed.
 - Implementation tasks: [`implementation-tasks.md`](implementation-tasks.md);
   approved and fake-backed scope complete.
 - The user approved the [adapter specification](spec.md) and the coordinated
   DAR contract specification for planning on 2026-12-01, then approved this
   discovery/design task list for execution. Fake-backed ADP-M3 implementation
-  is authorized; ADP-M4 live runtime qualification and release are separately
-  gated.
+  and ADP-M4 qualification are authorized. ADP-M4 preflight findings are in
+  [`qualification.md`](qualification.md); profile availability and release
+  remain gated on independent passing evidence.
 - Upstream authority:
   [DAR contract spec](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/spec.md)
   and [coordinated DAR plan](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/plan.md).
@@ -130,9 +132,9 @@ Expected touch points after task approval:
   compatible DAR pin and narrowly optional, reproducible runtime requirements.
 - `README.md` and `docs/files/index.rst` for binding examples and capability
   limits; generated `docs/source/` follows the repository docs build.
-- Feature-local compatibility/qualification and validation records. Their exact
-  filenames and any opt-in harness are chosen during task breakdown; no new
-  harness or artifact is implied to exist today.
+- Feature-local records: [`compatibility-matrix.md`](compatibility-matrix.md)
+  and [`qualification.md`](qualification.md). The opt-in command is selected
+  only after the admitted local material and host binding are identified.
 
 Reuse current import/distribution tests as patterns. Existing external, native,
 Qwen3, and decision adapter behavior remains unchanged. Do not copy their old
@@ -372,6 +374,10 @@ Owner: adapter maintainer and qualified host/runtime owner. Dependencies:
 ADP-M3 fake conformance and all regression gates green; exact admitted model and
 processor materials and eligible hardware available; separately initiated local
 qualification for each profile. Ordinary pytest/CI must remain fake-only.
+
+The user approved ADP-M4 on 2026-12-01. Preflight found the required model
+snapshots and runtime packages absent from the configured local environment;
+qualification has not started. See [`qualification.md`](qualification.md).
 
 For each profile, record checkpoint ID/revision/material digest, processor and
 executable-code revisions, runtime version and reproducible dependency lock,

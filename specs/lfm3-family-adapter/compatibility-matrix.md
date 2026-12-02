@@ -5,7 +5,10 @@
 This matrix records fake-backed contract support and unresolved runtime
 qualification separately. All six profiles remain unavailable. No checkpoint
 weights or model code were loaded, and no profile has passed ADP-M4 runtime
-qualification.
+qualification. User approval of ADP-M4 was recorded on 2026-12-01. Current
+host preflight and per-profile prerequisites are recorded in
+[`qualification.md`](qualification.md); the exact local checkpoint snapshots
+and host license confirmation are still needed before qualification can start.
 
 The adapter distribution consumes DAR 0.1.21 at immutable source revision
 [`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/f4a1836c3665e6bd487c01b29c9e7713d2c4621d).

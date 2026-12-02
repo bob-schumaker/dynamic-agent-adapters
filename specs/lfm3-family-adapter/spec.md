@@ -6,8 +6,9 @@
 - Mode: guided
 - Artifact type: proposed adapter feature specification
 - Status: Approved; fake-backed implementation and validation complete.
-  AC-009 is closed by owner and does not block ADP-M3 exit. ADP-M4 runtime
-  qualification remains separately gated (2026-12-01).
+  AC-009 is closed by owner and does not block ADP-M3 exit. ADP-M4 was
+  approved on 2026-12-01; qualification is pending local materials and
+  license confirmation.
 - Owner: dynamic-agent-adapters model-family boundary
 - Date: 2026-11-30
 - DAR dependency: `dynamic-agent-runner` spec

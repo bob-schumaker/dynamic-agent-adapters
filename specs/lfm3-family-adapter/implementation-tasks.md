@@ -4,10 +4,11 @@
 
 - State: ADP-M2.1/ADP-M3.1 and fake-backed ADP-M3.2–3.7 implementation and
   verification are complete. AC-009 is closed by owner and no longer blocks
-  ADP-M3 exit. ADP-M4 remains separately gated.
+  ADP-M3 exit. ADP-M4 was separately approved on 2026-12-01; its preflight is
+  recorded in [`qualification.md`](qualification.md).
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
-  adapter implementation. ADP-M4 live qualification is separately gated and
-  is not authorized by this list.
+  adapter implementation. ADP-M4 is outside this list and was separately
+  approved on 2026-12-01; see [`qualification.md`](qualification.md).
 - Inputs: approved [spec](spec.md), [plan](plan.md), discovery/design
   [tasks](tasks.md), and the committed DAR plan at
   `../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/plan.md`.
