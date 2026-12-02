@@ -638,8 +638,19 @@ failures are redacted. The command and result were:
 PYTHONPATH="$PWD/src" /Users/roschuma/Personal/dynamic-agents/.venv/bin/pytest -q tests/test_model_adapter_execution.py::test_generation_facade_discards_staged_audio_after_cancellation tests/test_model_adapter_execution.py::test_generation_facade_redacts_cleanup_failures tests/test_model_adapter_execution.py::test_generation_facade_suppresses_cancelled_or_expired_results
 ```
 
-All three tests passed. This verifies the DAR façade with synthetic adapters;
-it does not establish atomic publication/rollback for each real LFM3 host path.
+All three tests passed. A follow-up regression test at runner revision
+`2e8b0fb3` signals cancellation immediately after atomic publication; the
+facade returns the completed result and the committed handle remains readable.
+Its companion pre-publication cancellation test confirms staged output is
+discarded. The exact focused command and result were:
+
+```bash
+PYTHONPATH="$PWD/src" /Users/roschuma/Personal/dynamic-agents/.venv/bin/pytest -q tests/test_model_adapter_execution.py::test_generation_facade_keeps_atomic_publication_when_cancelled_after_commit tests/test_model_adapter_execution.py::test_generation_facade_discards_staged_audio_after_cancellation
+```
+
+Both tests passed. These are synthetic facade tests; they do not establish
+atomic publication/rollback for each real LFM3 host path. Cancellation in the
+window between the final context check and promotion remains unqualified.
 
 Omni also declares image+audio and video+audio variants without a text part.
 The adapter previously rejected those rows and passed timestamp/frame

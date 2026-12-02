@@ -92,8 +92,11 @@ does not satisfy or replace runtime qualification evidence.
   caps. One-run token-boundary and post-stage rollback timings are recorded
   for the four generation profiles, and post-return suppression timing for
   the two decision profiles; none is a latency guarantee.
-  Deadline/tail timing, post-commit race semantics, and broader cleanup
-  evidence remain incomplete; all six profiles remain unavailable pending M4.4.
+  The runner now defines cancellation after atomic output promotion as too late
+  to reverse the completed result; cancellation between the final context
+  check and promotion remains unqualified. Deadline/tail timing and broader
+  cleanup evidence remain incomplete; all six profiles remain unavailable
+  pending M4.4.
 
 ## Scope and ownership
 
