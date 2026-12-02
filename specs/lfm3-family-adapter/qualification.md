@@ -233,6 +233,35 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --dar-facade --prompt 'Is this image mostly red, blue, or green? Answer with one color.'
 ```
 
+### Targeted 1.7B/VL issue recheck — 2026-12-02
+
+Fresh host-MPS reruns on the pinned snapshots and Transformers `5.23.0`
+reproduced the 1.7B number-only formatting miss: the exact adapter output was
+`19 + 23 = 42\n\n42`. The adapter returns the decoded continuation unchanged;
+no prompt-prefix or continuation-slicing defect was found. The checkpoint's
+recommended general sampling settings had previously produced the same
+output, so this remains a model-semantic qualification miss rather than an
+adapter normalization fix. VL returned exactly `Red`, `Blue`, and `Green` for
+the corresponding synthetic images, consistent with the earlier finding that
+repeated output was specific to the tested Transformers `5.26.0.dev0` runtime.
+
+The same recheck found that the probe's direct-call resolver always returned
+image fixture bytes, causing `--video` to fail before model dispatch with
+`synthetic video input changed`. The resolver now selects the synthetic video
+payload for video references. After the fix, the same command returned the
+expected red-scene description on MPS/BF16. This was a qualification-harness
+bug; the earlier recorded successful video run remains valid. The focused
+adapter normalization/template tests passed (4 passed, 59 deselected), and the
+direct video probe passed after the resolver fix. These smoke results do not
+close M4.2 or change profile availability.
+
+The video probe used Torch `2.15.0`, Transformers `5.23.0`, and the exact
+local VL snapshot:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video
+```
+
 ## Canonical host-limit façade rerun — 2026-12-02
 
 The VL text/image and video façade commands above were rerun after rebuilding

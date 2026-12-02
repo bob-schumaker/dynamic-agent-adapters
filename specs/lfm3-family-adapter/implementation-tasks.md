@@ -472,11 +472,15 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     prompts and `Paris` for a factual prompt; one number-only prompt included
     extra explanation, and a diagnostic replay with the checkpoint card's
     recommended general sampling settings returned the same text. This
-    formatting case remains a semantic miss. VL returns the matching `Red`,
+    formatting case remains a semantic miss. A 2026-12-02 host-MPS recheck
+    reproduced that output and confirmed that continuation slicing preserves
+    it unchanged. VL returns the matching `Red`,
     `Blue`, and `Green` answers for synthetic solid-color images, with the
     blue/green cases also passing through DAR's receiver-owned image resolver;
     VL video also returns the expected synthetic description. These remain
-    smoke cases, not broad semantic acceptance. Omni image+audio and
+    smoke cases, not broad semantic acceptance. The recheck found and fixed a
+    direct-probe resolver fixture that supplied image bytes to the video
+    decoder; the exact video probe now passes. Omni image+audio and
     video+audio media-only rows now pass through processor/model translation
     with partial red-scene descriptions. The probes are reproducible offline
     scripts and their results are in `qualification.md`. They exposed and

@@ -358,7 +358,9 @@ class _ProbeContext:
         self.cancelled_at: float | None = None
 
     class _Resolver:
-        def resolve(self, _reference: ModelMediaInputReference) -> bytes:
+        def resolve(self, reference: ModelMediaInputReference) -> bytes:
+            if reference.modality is ModelModality.VIDEO:
+                return b"synthetic-video-payload"
             return b"synthetic image payload"
 
     input_resolver = _Resolver()
