@@ -9,9 +9,14 @@ acceptance confirmed; initial runtime and modality probes are recorded in
 [`qualification.md`](qualification.md). No profile has passed the complete
 runtime/lifecycle release gate.
 
-The adapter distribution consumes DAR 0.1.21 at immutable source revision
+The adapter package manifest currently consumes DAR 0.1.21 at immutable source revision
 [`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/f4a1836c3665e6bd487c01b29c9e7713d2c4621d).
-DAR contract and package evidence is recorded in the [implementation plan](plan.md).
+The new canonical host-limit qualification probes used a locally built DAR
+0.3.0 wheel from runner commit `eabc9c30`. The adapter package's declared
+dependency and lock therefore do not yet prove compatibility with the runner
+version used for those probes. Align and verify the consumable upstream pin
+before release; DAR contract and package evidence is recorded in the
+[implementation plan](plan.md).
 
 Fake-backed lifecycle coverage through DAR's installed public facade now
 includes invocation-scoped image resolution/revocation, final audio publication,

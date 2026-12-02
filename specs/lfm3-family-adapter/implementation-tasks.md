@@ -588,17 +588,20 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     or deadline cleanup during inference. Post-return synthetic cancellation
     suppresses each completed adapter result and revokes the same input handle;
     these one-run probes do not measure cancellation response during generation.
-    Runner commit `0d76b335` corrected host effective-limit fallback. The
-    façade probe scripts now use canonical descriptors and pass qualification
-    caps as host `effective_limits`. On 2026-12-02, rebuilt the isolated DAR
-    0.3.0 wheel from runner revision `50a1890e` and reran the 1.7B text and VL
-    text/image/video façade calls on MPS/BF16. All passed admission and
-    invocation with the canonical descriptors; both VL receiver-owned media
-    handles were revoked, and both profiles remained unavailable. The initial
-    rerun against the stale same-version wheel failed before dispatch because
-    it lacked the host-limit fallback; rebuilding the wheel resolved that environment
-    mismatch. This closes the canonical host-limit façade rerun item for these
-    two rows only.
+    Runner commit `0d76b335` corrected host effective-limit fallback for
+    admission; `eabc9c30` also binds those effective limits into output staging.
+    On 2026-12-02, rebuilt the isolated DAR 0.3.0 wheel from `eabc9c30` and
+    reran canonical-descriptor MPS/BF16 façade probes for 1.7B text, VL
+    text/image/video, and Audio/Omni `audio` and `text+audio` output. The
+    Audio/Omni input probes imported current runner source directly. All passed
+    under qualification-only host caps. VL and audio-input media handles were
+    revoked; generated audio bytes were read back and verified. All six
+    profiles remain unavailable. An earlier stale
+    same-version wheel lacked the admission fix, and the first current-source
+    audio-output probe exposed the missing publisher-limit propagation; both
+    environment and runner defects are now addressed. This closes canonical
+    host-limit façade evidence for the four generation profiles, not M4.2/M4.3
+    as a whole.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.

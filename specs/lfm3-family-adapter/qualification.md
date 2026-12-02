@@ -1072,18 +1072,49 @@ behavior. Exact command and output:
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" poetry run python scripts/probe_denied_capabilities.py
 ```
 
-## Host effective-limit intersection follow-up — 2026-12-02
+## Canonical host-effective-limit qualification — 2026-12-02
 
-Runner commit `0d76b335` now lets host effective limits supply a field omitted
-by a profile while preserving the minimum when both profile and host specify
-it. The earlier recorded DAR façade probes used cloned descriptors with
-temporary qualification caps, so those historical runs did not verify this
-host-limit path. The text/VL, Audio-input, and audio-output probe scripts now
-bind the canonical profile descriptors and pass their temporary caps through
-`effective_limits`. They have not been rerun: the current environment reports
-PyTorch MPS unavailable. Re-run the probes on the MPS host before treating
-their prior façade outputs as evidence for canonical-descriptor limit
-intersection. All six profiles remain unavailable.
+Runner commit `0d76b335` allows host effective limits to supply fields omitted
+by a profile while preserving the minimum where both specify a value. Runner
+commit `eabc9c30` extends that intersection to scoped output staging. Before
+the latter fix, a façade call could pass admission and model generation but
+fail while staging audio because the publisher read only the profile's
+unspecified output bounds. A temporary diagnostic exposed the redacted cause
+as `ModelOutputHandleError: model output exceeds declared limits`; direct
+adapter generation succeeded. The runner now binds the intersected effective
+limits to the invocation-scoped publisher.
+
+The isolated Transformers `5.23.0` and `5.20.2` environments used a DAR
+0.3.0 wheel rebuilt from `eabc9c30` for text/VL and audio-output probes; the
+Audio/Omni input commands import the current runner source directly. Canonical
+descriptor façade probes passed on the pinned local checkpoints with Torch
+`2.15.0`, all on MPS/BF16. The 1.7B text row, VL text/image/video rows,
+Audio/Omni audio-input rows, and Audio/Omni `audio` and `text+audio` output
+rows passed under qualification-only host caps. VL image/video and Audio/Omni
+input handles were revoked; all profiles remained unavailable. Every audio
+output was published and read back with verified byte count:
+
+| Profile | Output mode | Bytes | Samples | Duration | Text |
+| --- | --- | ---: | ---: | ---: | --- |
+| LFM3-Audio-2B | `audio` | 184,320 | 46,080 | 1,920 ms | — |
+| LFM3-Audio-2B | `text+audio` | 99,840 | 24,960 | 1,040 ms | `The quick brown fox jumps over the lazy dog.` |
+| LFM3-Omni-2B | `audio` | 184,320 | 46,080 | 1,920 ms | — |
+| LFM3-Omni-2B | `text+audio` | 99,840 | 24,960 | 1,040 ms | `The quick brown fox jumps over the lazy dog.` |
+
+The Audio/Omni output caps were 2,000,000 bytes, 500,000 samples, and
+20,000 ms. These probes verify canonical host-bound admission, staging,
+publication, and readback for these rows. They do not select production
+limits, establish maximum-bound or sustained-load fit, or close the broader
+M4.2/M4.3 evidence requirements. All six profiles remain unavailable.
+
+Exact Audio/Omni output commands from the adapter repository root:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --dar-facade
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --dar-facade
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --output-mode text+audio --dar-facade
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode text+audio --dar-facade
+```
 
 ## Entry prerequisites
 
