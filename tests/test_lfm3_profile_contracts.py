@@ -113,6 +113,12 @@ def test_runtime_and_calibration_material_identities_are_pinned() -> None:
         "d1-2b": "e534464458f485d800fe6cc896ac241590bbc8cd54f5af08f7b3064b0d884d69",
         "d1-omni-2b": "182270f679ee9b8ead5d2d3f37ea5f297839126baaced22e4cd57d48cfaf1772",
     }
+    expected_weights = {
+        "lfm3-1.7b": "afc5313fabef0a3f4be1bd39fe569cb53f491e20df3e92ff3ea11d0c546899a3",
+        "lfm3-vl-2b": "b803268e6ab5d9d6ddbe01c0836423cb3ed111b9d4c495b401cd079018e60cde",
+        "lfm3-audio-2b": "953d3ab17a5812ade08691f17308c53b24325dd4568d692887da3d5412a61538",
+        "lfm3-omni-2b": "2f752eb7fce92ebb0ec85a824e49cec756564a42734ac31e59da608cae20a48f",
+    }
     for profile_id, runtime in expected_runtime.items():
         profile = get_lfm3_profile(profile_id)
         assert profile.runtime_candidate == runtime
@@ -122,6 +128,11 @@ def test_runtime_and_calibration_material_identities_are_pinned() -> None:
             assert len(materials) == 1
             assert materials[0].role == "calibration"
             assert materials[0].digest == expected_calibration[profile_id]
+            assert materials[0].revision == profile.revision
+        elif profile_id in expected_weights:
+            assert len(materials) == 1
+            assert materials[0].role == "weights"
+            assert materials[0].digest == expected_weights[profile_id]
             assert materials[0].revision == profile.revision
         else:
             assert materials == ()

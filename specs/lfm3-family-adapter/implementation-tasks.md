@@ -450,9 +450,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
 - [ ] M4.2 [qualification] Exercise each profile's declared synthetic
   modality cases against its exact local material.
   - Status: in progress. Controlled A/B probes isolated LFM3-1.7B incoherent
-    text and repeated VL output to Transformers 5.26.0.dev0. Both affected
-    profiles pass their basic text/image adapter cases under 5.23.0; VL video
-    also returns the expected synthetic description. Omni image+audio and
+    text and repeated VL output to Transformers 5.26.0.dev0. Under 5.23.0,
+    the 1.7B adapter returns the expected `42` for a simple arithmetic prompt,
+    and VL returns `Red` for a synthetic red-image prompt; VL video also
+    returns the expected synthetic description. These are smoke cases, not
+    broad semantic acceptance. Omni image+audio and
     video+audio media-only rows now pass through processor/model translation
     with partial red-scene descriptions. The probes are reproducible offline
     scripts and their results are in `qualification.md`. They exposed and
@@ -513,8 +515,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     DAR façade under qualification-only caps; cancellation after staging
     discards the output on both profiles. Deadline timing, post-commit race
     semantics, and broader host cleanup evidence remain open. Exact LFM3-1.7B
-    and VL text-only rows also suppress a late result through the DAR façade
-    after adapter return; VL media-handle admission remains outside that probe.
+    and VL image rows also suppress a late result through the DAR façade
+    after adapter return. The VL image input uses a material-bound receiver
+    handle that is revoked after cancellation. Video handle binding and
+    production-bound qualification remain open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.

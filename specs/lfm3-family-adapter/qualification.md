@@ -134,12 +134,31 @@ evidence is recorded below.
 
 | Profile | Pinned checkpoint revision | Active runtime candidate | Local material | Qualification |
 | --- | --- | --- | --- | --- |
-| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Present; 24 files verified | Direct-answer A/B: `OK` in 2 tokens on 5.23; incoherent 24-token output on 5.26. Broader semantic acceptance remains |
-| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Present; 19 files verified | Direct-answer A/B: synthetic red image returned `Red` in 2 tokens on 5.23; repeated `Red` for 24 tokens on 5.26. Broader image/video acceptance remains |
+| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Present; 24 files verified | Direct-answer A/B: `OK` in 2 tokens on 5.23; simple arithmetic returned `19 + 23 = 42` on 5.23; incoherent 24-token output on 5.26. Broader semantic acceptance remains |
+| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Present; 19 files verified | Synthetic red-image color probe returned `Red` on 5.23; repeated `Red` for 24 tokens on 5.26. Broader image/video acceptance remains |
 | `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Present; 30 files verified | Text-only mode returned `OK`; TTS produced 12 code frames/23,040-sample finite 24 kHz waveform; 16 kHz tone input produced text; model MPS/BF16, codec CPU/BF16 |
 | `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Present; 29 files verified | Text-only mode named Golden Gate Bridge; TTS decoded 14 frames/26,880-sample finite 24 kHz waveform; four synthetic video frames correctly reported red-to-blue change; model MPS/BF16, codec CPU/BF16 |
 | `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Present; 42 files verified | Text `noul` returned 0.9955; red image `choice` returned `red` with 0.9993 confidence; model MPS/BF16 |
 | `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Present; 47 files verified | Synthetic audio decision counted 3 beeps and returned speech probability 0.0661; model MPS/BF16; no codec is declared for this decision checkpoint |
+
+## LFM3-1.7B and VL semantic probes — 2026-12-02
+
+The text-adapter qualification script now accepts a prompt override so that
+runtime triage can use a minimal semantic case without changing the adapter or
+the profile's release-gated availability. On the pinned local snapshots with
+Torch `2.15.0`, Transformers `5.23.0`, MPS, and BF16, the exact adapter
+returned `19 + 23 = 42` for 1.7B and `Red` for the synthetic red VL image.
+Both results match the expected answer. Commands:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --prompt 'What is 19 plus 23? Answer with only the number.'
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --prompt 'Is this image mostly red, blue, or green? Answer with one color.'
+```
+
+These checks show that the earlier incoherent/repeated output is specific to
+the tested `5.26.0.dev0` runtime candidate, not reproduced on `5.23.0` for
+these inputs. They are narrow smoke cases only; broader semantic acceptance,
+resource bounds, model fit, and release criteria remain open.
 
 ## Audio-input adapter paths — 2026-12-02
 
@@ -255,6 +274,25 @@ reported deprecation notices for `torch_dtype`/`past_key_values` in the
 checkpoint source and, for Audio/Omni, that `temperature` and `top_k` generation
 flags may be ignored. These notices need resolution or documented disposition
 before release.
+
+The four generation profiles now declare a `weights` material identity used
+to bind DAR media handles to the exact cached model bundle. The material digest
+is SHA-256 over compact UTF-8 JSON containing sorted `(relative path,
+per-file SHA-256)` pairs for all `.safetensors` and `.bin` files in the exact
+snapshot; Audio and Omni include their bundled `audio_tokenizer` weights.
+Individual file sizes and SHA-256 values, followed by the aggregate profile
+material digest, are:
+
+| Profile | Snapshot weight files | Weight material digest |
+| --- | --- | --- |
+| `lfm3-1.7b` | `model.safetensors` (3,457,635,448 bytes; `135922caef64e81e52af88ede8b7c3ddaa9d6da220a9737fb3065275dbfb4330`) | `afc5313fabef0a3f4be1bd39fe569cb53f491e20df3e92ff3ea11d0c546899a3` |
+| `lfm3-vl-2b` | `model.safetensors` (3,836,417,920 bytes; `a9bb8b1c159c9d6c3007bc1c7ad8018b599f759d97da2701714e37426283e131`) | `b803268e6ab5d9d6ddbe01c0836423cb3ed111b9d4c495b401cd079018e60cde` |
+| `lfm3-audio-2b` | `audio_tokenizer/model.safetensors` (147,143,540 bytes; `45984a872fdcf0b94cd0ec68822bbf26f0c6fcb580cfaba0f7fa3ee60355137f`); `model.safetensors` (4,004,729,320 bytes; `9abe5e402f163296e0988f94ad67f65dab61c723e260fea9374109b3775e28f7`) | `953d3ab17a5812ade08691f17308c53b24325dd4568d692887da3d5412a61538` |
+| `lfm3-omni-2b` | `audio_tokenizer/model.safetensors` (147,143,540 bytes; `45984a872fdcf0b94cd0ec68822bbf26f0c6fcb580cfaba0f7fa3ee60355137f`); `model.safetensors` (4,333,941,640 bytes; `76c0ec2c3e27832fb19f886d5eb0afe37f03c5c32c4a796a7ce08cef119d2763`) | `2f752eb7fce92ebb0ec85a824e49cec756564a42734ac31e59da608cae20a48f` |
+
+Each `weights` material uses the profile's exact checkpoint commit as its
+revision. These hashes identify cached weight files; they do not independently
+attest arbitrary already-loaded host objects.
 
 | Lock | SHA-256 |
 | --- | --- |
@@ -491,26 +529,29 @@ also repeated after adding the stopping criterion and still returned `OK`,
 cover deadline timing, output publication rollback, or lifecycle behavior for
 all six profiles. M4.3 remains in progress.
 
-### DAR façade late-result suppression — text and VL — 2026-12-02
+### DAR façade late-result suppression and media revocation — text and VL — 2026-12-02
 
-The text-only rows for LFM3-1.7B and LFM3-VL were run through
+The text row for LFM3-1.7B and the image row for LFM3-VL were run through
 `ModelAdapterExecutionFacade`. A qualification-only wrapper called the exact
 adapter profile method, then signaled cancellation after its normalized result
 returned to DAR. Both generated two tokens, had the late result suppressed by
-the façade, and retained the host model. The VL case selected the text-to-text
-row. A cloned descriptor declared temporary input/output caps of 16,384 bytes,
-4 input parts, 24 output tokens, and 16,384 output/result bytes; these are
-qualification caps, not production profile bounds. Exact offline MPS/BF16
-commands were:
+the façade, and retained the host model. The VL image handle was issued by
+`ModelInputHandleService` with the profile's pinned `weights` material; the
+facade revoked it after cancellation. A cloned descriptor declared temporary
+caps of 16,384 input bytes, 4 parts, 4,096 image pixels, 24 output tokens,
+and 16,384 output/result bytes. These are qualification caps, not production
+profile bounds. Exact offline MPS/BF16 commands were:
 
 ```bash
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --cancel-after-model-return
-PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --text-only --dar-facade --cancel-after-model-return
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --dar-facade --cancel-after-model-return
 ```
 
-This confirms late-result suppression through the DAR façade for both
-text-generation profiles. It does not cover VL media-handle admission under a
-production material binding or establish profile availability.
+Both outputs reported `adapter_result_suppressed: true`, two generated tokens,
+and a retained host model. The VL output also reported `input_media_revoked:
+true`. This confirms image-handle material binding for the exact VL profile
+under qualification caps; video handle binding, production bounds, and profile
+availability remain open.
 
 ### Late deadline suppression — d1 profiles — 2026-12-02
 

@@ -9,8 +9,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+from io import BytesIO
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -31,6 +32,7 @@ from dynamic_agent_runner import (
     ModelAdapterExecutionFacade,
     ModelAdapterLimits,
     ModelGenerationRequest,
+    ModelInputHandleService,
     ModelInputPart,
     ModelMediaInputReference,
     ModelModality,
@@ -126,14 +128,19 @@ class _QualificationAdapter:
 
 
 def _run_through_dar_facade(adapter, request, model, profile, revision, args, captured):
+    modalities = frozenset(
+        ModelModality.TEXT if part.kind == "text" else part.media.modality
+        for part in request.input_parts
+    )
     variant = next(
         row for row in profile.descriptor.profile.variants
-        if row.input_modalities == frozenset({ModelModality.TEXT})
+        if row.input_modalities == modalities
         and row.output_mode == "text"
     )
     limits = ModelAdapterLimits(
         max_input_bytes=16_384,
         max_input_parts=4,
+        max_image_pixels=4096,
         max_output_tokens=24,
         max_output_bytes=16_384,
         max_result_bytes=16_384,
@@ -147,21 +154,62 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
         ),
     )
     descriptor = replace(profile.descriptor, profile=bounded_profile)
+    invocation_id = f"{args.profile}-text-facade"
+    issuer_id = "lfm3-qualification-probe"
+    material = None
+    input_service = None
+    input_reference = None
+    media_parts = tuple(part for part in request.input_parts if part.kind == "media")
+    if media_parts:
+        if len(media_parts) != 1 or media_parts[0].media.modality is not ModelModality.IMAGE:
+            raise SystemExit("DAR façade media probe supports one image input")
+        material = next(
+            item for item in descriptor.materials if item.role == "weights"
+        )
+        now = datetime.now(UTC)
+        input_service = ModelInputHandleService(
+            owner=issuer_id, max_retained_bytes=1_000_000
+        )
+        media_bytes = BytesIO()
+        Image.new("RGB", (64, 64), (255, 0, 0)).save(media_bytes, format="PNG")
+        input_reference = input_service.prepare(
+            descriptor=descriptor,
+            issuer_id=issuer_id,
+            invocation_id=invocation_id,
+            part_id=media_parts[0].part_id,
+            material=material,
+            modality=ModelModality.IMAGE,
+            media_type="image/png",
+            content=media_bytes.getvalue(),
+            pixel_count=4096,
+            expires_at=now + timedelta(minutes=5),
+            now=now,
+        )
+        request = replace(
+            request,
+            input_parts=tuple(
+                replace(part, media=input_reference)
+                if part.kind == "media"
+                else part
+                for part in request.input_parts
+            ),
+        )
     cancellation = _FacadeCancellation()
     binding = ModelAdapterBinding(
         descriptor=descriptor,
         adapter=_QualificationAdapter(
             adapter, cancellation, args.cancel_after_model_return
         ),
+        material=material,
     )
     try:
         result = asyncio.run(
-            ModelAdapterExecutionFacade().execute_generation(
+            ModelAdapterExecutionFacade(input_handles=input_service).execute_generation(
                 binding,
                 request,
-                issuer_id="lfm3-qualification-probe",
-                invocation_id=f"{args.profile}-text-facade",
-                now=datetime.now(UTC),
+                issuer_id=issuer_id,
+                invocation_id=invocation_id,
+                now=now if input_service is not None else datetime.now(UTC),
                 cancellation=cancellation,
             )
         )
@@ -170,6 +218,12 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
             raise
         if captured.get("generated_tokens", 0) <= 0:
             raise SystemExit("late cancellation occurred without generated tokens") from error
+        if (
+            input_service is not None
+            and input_reference is not None
+            and input_reference.reference_id in input_service._records
+        ):
+            raise SystemExit("cancelled media input remained in receiver storage") from error
         print(
             {
                 "profile": args.profile,
@@ -185,12 +239,20 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
                     "output_tokens": limits.max_output_tokens,
                     "output_bytes": limits.max_output_bytes,
                 },
+                "input_media_revoked": input_reference is None
+                or input_reference.reference_id not in input_service._records,
                 "profile_available": profile.available,
             }
         )
         return
     if args.cancel_after_model_return:
         raise SystemExit("requested post-return cancellation did not occur")
+    if (
+        input_service is not None
+        and input_reference is not None
+        and input_reference.reference_id in input_service._records
+    ):
+        raise SystemExit("media input remained in receiver storage")
     print(
         {
             "profile": args.profile,
@@ -200,6 +262,8 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
             "dtype": str(next(model.parameters()).dtype),
             "output": result.text,
             "dar_facade": True,
+            "input_media_revoked": input_reference is None
+            or input_reference.reference_id not in input_service._records,
             "profile_available": profile.available,
         }
     )
@@ -240,6 +304,10 @@ def _parse_args():
     parser.add_argument("profile", choices=tuple(_SNAPSHOTS))
     parser.add_argument("--video", action="store_true", help="probe the VL video row")
     parser.add_argument(
+        "--prompt",
+        help="override the synthetic prompt for semantic qualification",
+    )
+    parser.add_argument(
         "--text-only",
         action="store_true",
         help="use the VL text-to-text row instead of its default image row",
@@ -269,8 +337,8 @@ def _parse_args():
         parser.error("--video and --text-only are mutually exclusive")
     if args.dar_facade and args.cancel_after_checks is not None:
         parser.error("the DAR façade probe supports post-return cancellation only")
-    if args.dar_facade and args.profile == "lfm3-vl-2b" and not args.text_only:
-        parser.error("the DAR façade probe requires --text-only for the VL profile")
+    if args.dar_facade and args.video:
+        parser.error("the DAR façade probe supports the VL image row, not video")
     if args.cancel_after_checks is not None and args.cancel_after_model_return:
         parser.error("choose either token-level or post-return cancellation")
     return args
@@ -348,13 +416,19 @@ def main() -> None:
     if args.profile == "lfm3-1.7b":
         request = ModelGenerationRequest(
             profile.descriptor.identity,
-            (ModelInputPart("prompt", "text", text="Reply with the single word OK."),),
+            (ModelInputPart(
+                "prompt", "text",
+                text=args.prompt or "Reply with the single word OK.",
+            ),),
             "text",
         )
     elif args.text_only:
         request = ModelGenerationRequest(
             profile.descriptor.identity,
-            (ModelInputPart("prompt", "text", text="Reply with the single word OK."),),
+            (ModelInputPart(
+                "prompt", "text",
+                text=args.prompt or "Reply with the single word OK.",
+            ),),
             "text",
         )
     else:
@@ -374,7 +448,7 @@ def main() -> None:
                 }
 
             bindings["media_decoder"] = decode_video
-            text = "Describe the video."
+            text = args.prompt or "Describe the video."
         else:
             media_ref = ModelMediaInputReference(
                 "synthetic-image",
@@ -387,7 +461,7 @@ def main() -> None:
             bindings["media_decoder"] = lambda _reference, _data: Image.new(
                 "RGB", (64, 64), (255, 0, 0)
             )
-            text = "What color is this image? Answer with one word."
+            text = args.prompt or "What color is this image? Answer with one word."
         request = ModelGenerationRequest(
             profile.descriptor.identity,
             (

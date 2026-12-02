@@ -54,6 +54,36 @@ _CALIBRATION_MATERIALS = {
         ),
     ),
 }
+_WEIGHTS_MATERIALS = {
+    "lfm3-1.7b": (
+        ModelMaterialIdentity(
+            role="weights",
+            revision="1da06bec6a819da10b54c67e5c90972b46d81871",
+            digest="afc5313fabef0a3f4be1bd39fe569cb53f491e20df3e92ff3ea11d0c546899a3",
+        ),
+    ),
+    "lfm3-vl-2b": (
+        ModelMaterialIdentity(
+            role="weights",
+            revision="23387beda43c60310348e83e25f78f33c3140d3a",
+            digest="b803268e6ab5d9d6ddbe01c0836423cb3ed111b9d4c495b401cd079018e60cde",
+        ),
+    ),
+    "lfm3-audio-2b": (
+        ModelMaterialIdentity(
+            role="weights",
+            revision="2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1",
+            digest="953d3ab17a5812ade08691f17308c53b24325dd4568d692887da3d5412a61538",
+        ),
+    ),
+    "lfm3-omni-2b": (
+        ModelMaterialIdentity(
+            role="weights",
+            revision="c01718a568e53ae936e6b5e1ff5ab2de7d7f388b",
+            digest="2f752eb7fce92ebb0ec85a824e49cec756564a42734ac31e59da608cae20a48f",
+        ),
+    ),
+}
 
 
 def _variant(operation: ModelOperation, inputs: set[ModelModality], output: str,
@@ -142,7 +172,10 @@ def _make_profile(profile_id: str, model_id: str, revision: str,
         profile=ModelCapabilityProfile(
             permitted_uses=frozenset({"workflow"}), variants=variants,
         ),
-        materials=_CALIBRATION_MATERIALS.get(profile_id, ()),
+        materials=(
+            _CALIBRATION_MATERIALS.get(profile_id, ())
+            + _WEIGHTS_MATERIALS.get(profile_id, ())
+        ),
         contract_version="0.1.21",
     )
     return LFM3Profile(profile_id, model_id, revision, runtime, descriptor)
