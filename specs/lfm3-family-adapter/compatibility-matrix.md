@@ -11,12 +11,17 @@ runtime/lifecycle release gate.
 
 The adapter package manifest currently consumes DAR 0.1.21 at immutable source revision
 [`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/f4a1836c3665e6bd487c01b29c9e7713d2c4621d).
-The new canonical host-limit qualification probes used a locally built DAR
-0.3.0 wheel from runner commit `eabc9c30`. The adapter package's declared
-dependency and lock therefore do not yet prove compatibility with the runner
-version used for those probes. Align and verify the consumable upstream pin
-before release; DAR contract and package evidence is recorded in the
-[implementation plan](plan.md).
+The canonical host-limit probes initially used a locally built DAR 0.3.0 wheel
+from runner commit `eabc9c30`. A later compatibility candidate was assembled
+on top of the published 0.1.21 branch, built as a wheel, and passed 39 runner
+execution tests, 331 adapter tests, and representative host MPS/BF16 façade
+probes for LFM3 text, VL video, Audio audio publication, and Omni text+audio
+publication. Its commit and wheel digest are recorded in the
+[qualification record](qualification.md).
+That candidate is local and unpublished; `pyproject.toml`, `poetry.lock`, and
+CI still pin the published base revision. M4.4 remains open until the exact
+candidate revision is consumable from the declared GitHub source and the
+adapter lock is validated against it.
 
 Fake-backed lifecycle coverage through DAR's installed public facade now
 includes invocation-scoped image resolution/revocation, final audio publication,

@@ -628,6 +628,14 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     failed or indeterminate cleanup keeps that profile unavailable.
 - [ ] M4.4 [release gate] Reconcile the compatibility matrix and record each
   profile's availability decision.
+  - Status: in progress. A local candidate based on the published DAR 0.1.21
+    branch includes the focused host-limit fallback and staged-output fixes.
+    Its wheel passed 39 runner execution tests, 331 adapter tests, and
+    representative canonical MPS/BF16 façade probes for text, VL video, Audio
+    audio output, and Omni text+audio output. The candidate remains unpublished;
+    the adapter lock still names the published base revision. Exact commit,
+    digest, probe outputs, and limitations are in `qualification.md` and the
+    [compatibility matrix](compatibility-matrix.md).
   - Spec: AC-001/005/007/008.
   - Plan: ADP-M4 exit/evidence.
   - Depends on: M4.0–M4.3.

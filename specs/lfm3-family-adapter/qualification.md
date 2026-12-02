@@ -262,6 +262,57 @@ local VL snapshot:
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video
 ```
 
+### DAR candidate wheel compatibility rerun — 2026-12-02
+
+To test the package compatibility gap, a local branch was created from the
+published DAR candidate at `f4a1836c3665e6bd487c01b29c9e7713d2c4621d` and
+cherry-picked the focused host-limit changes. The candidate commit is
+`a2ec024c6ecde50e1a52c2f8ae514c6c138f292e`; its built
+`dynamic-agent-runner==0.1.21` wheel has SHA-256
+`5f70f5db39544d88b256d8f486276074c38b73f9b0d3b80be929fb547925f608`.
+The local Git bundle is `/private/tmp/dar-multimodal-host-limits-candidate.bundle`,
+SHA-256 `81ca18c64610547bbcec54b226e8fa429e5d58684d01f63bbda07802f4bf1cb3`.
+This branch and wheel are local and unpublished. The adapter still pins the
+published base revision.
+
+The candidate passed 39 runner execution tests from source and again after the
+wheel was installed into an isolated target. The full adapter fake-backed
+suite passed 331 tests with that wheel imported from the isolated target.
+Canonical MPS/BF16 façade probes using the same installed wheel also passed:
+LFM3-1.7B returned its arithmetic continuation (including the known duplicate
+answer formatting miss); VL video returned the expected red-scene description
+and revoked its input handle; Audio published and read back 184,320 bytes
+(46,080 samples, 1,920 ms); Omni text+audio published and read back 99,840
+bytes (24,960 samples, 1,040 ms) with the expected transcript. The qualification
+caps were 2,000,000 audio bytes, 500,000 samples, and 20,000 ms; profiles
+remained unavailable throughout.
+
+Representative exact commands from the adapter repository root (the isolated
+wheel site precedes adapter source on `PYTHONPATH`):
+
+```bash
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --prompt 'What is 19 plus 23? Answer with only the number.'
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video --dar-facade
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --dar-facade
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode text+audio --dar-facade
+```
+
+This demonstrates local wheel compatibility for representative host-limit and
+publication paths. It does not make the unpublished revision installable from
+the declared GitHub source and does not close M4.4.
+
+The local candidate was formed by cherry-picking runner commits `0d76b335`,
+`50a1890e`, and `eabc9c30` onto the published candidate. Reproducible package
+checks (the first three commands run from the adapter repository root and the
+last from the local candidate checkout) were:
+
+```bash
+env -u VIRTUAL_ENV PYTHONPATH=/private/tmp/dar-candidate-audit/src poetry run python -m pytest /private/tmp/dar-candidate-audit/tests/test_model_adapter_execution.py -q
+env -u VIRTUAL_ENV PYTHONPATH=/private/tmp/dar-candidate-wheel-site poetry run python -m pytest /private/tmp/dar-candidate-audit/tests/test_model_adapter_execution.py -q
+env -u VIRTUAL_ENV PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" poetry run python -m pytest -q
+env -u VIRTUAL_ENV poetry build --format wheel
+```
+
 ## Canonical host-limit façade rerun — 2026-12-02
 
 The VL text/image and video façade commands above were rerun after rebuilding

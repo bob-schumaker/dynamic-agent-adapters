@@ -455,6 +455,19 @@ Failed/unavailable profiles remain explicitly unavailable with no fallback.
 A partial availability release needs an explicit scope/release decision; it
 cannot satisfy this feature's six-profile acceptance gate.
 
+#### DAR package compatibility candidate — 2026-12-02
+
+The published `dar-multimodal-candidate` head remains
+`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`. A local branch based on that head
+cherry-picked the focused effective-host-limit and output-staging fixes. It
+builds as DAR 0.1.21 at
+`a2ec024c6ecde50e1a52c2f8ae514c6c138f292e`, wheel SHA-256
+`5f70f5db39544d88b256d8f486276074c38b73f9b0d3b80be929fb547925f608`.
+The wheel passed 39 runner execution tests, 331 adapter tests, and
+representative real-host façade probes; see the [qualification record](qualification.md).
+The candidate is unpublished and the adapter pin is unchanged, so the
+consumable-source requirement and M4.4 remain open.
+
 ## TDD and validation strategy
 
 TDD was specified by AC-009. The owner closed AC-009 on 2026-12-01: some
