@@ -19,9 +19,11 @@
   through the host-prepared SystemOne runtime, mapping to calibrated DAR
   probabilities/score vectors and source-bound text evidence. d1-2B video
   choice and d1-Omni audio numeric estimation now also pass through the
-  adapter, but d1-Omni counts four beeps for the JSON state and three for the
-  text state on the same clip. The d1-2B numeric probe now returns the exact
-  synthetic count `42` with an explicit `[0, 100]` task bound; the earlier
+  adapter. With identical state content and the same audio, d1-Omni counts
+  four beeps when the state is a JSON object and three when it is plain text;
+  state-representation sensitivity remains open. The d1-2B numeric probe now
+  returns the exact synthetic count `42` with an explicit `[0, 100]` task
+  bound; the earlier
   `[0, 1000]` estimate used a 128-value grid that could not represent 42.
   Broader ranges remain to be qualified. LFM3-Audio and Omni audio-input
   adapter paths return text and exactly transcribe one local synthetic English
@@ -511,12 +513,15 @@ vectors `0.9995727006/0.0004272994` (d1-2B) and
 `0.9815976773/0.0184023227` (d1-Omni); JSON+video choice returned
 `0.9984925396/0.0015074604` for d1-2B. JSON+audio speech-presence `noul`
 returned `0.0998849670` for d1-Omni, below the synthetic speech threshold.
-However, on the same three-beep recording, JSON+audio numeric estimation
-returned `4.0` where the text+audio probe returned `3.0`. Count stability
-across state formats remains an unresolved semantic case. The reproducing
-command (which intentionally exits with a failed semantic assertion) is:
+The numeric-count probe was repeated with the same state content in both
+representations: `The user attached an audio recording.` Text+audio returned
+`3.0`; the JSON object `{"request":"The user attached an audio recording."}`
+plus audio returned `4.0`. The mismatch therefore persists when the natural
+language content is held constant; representation sensitivity remains an
+unresolved semantic case. Exact paired commands are:
 
 ```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --json-state --audio --count-beeps
 ```
 

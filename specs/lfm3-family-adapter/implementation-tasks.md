@@ -480,9 +480,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     mapper. Both profiles also pass JSON-state `noul` through their host-bound
     SystemOne paths. Their JSON+image cases return calibrated red/blue choices;
     d1-2B JSON+video returns the expected red choice and d1-Omni JSON+audio
-    returns the expected low speech probability. However, d1-Omni counts four
-    beeps from the JSON-state variant where the same recording with text state
-    yields three; state-format semantic stability remains open. The d1-2B
+    returns the expected low speech probability. d1-Omni returns four beeps
+    from a JSON-state input and three from text state even when their natural
+    language content and audio are identical; state-representation stability
+    remains open. The d1-2B
     numeric probe now returns synthetic count `42` under an explicit `[0, 100]`
     bound. Its prior `[0, 1000]`/step-1 fixture exceeded the pinned model's
     128-value estimate grid, making 42 unrepresentable; broader ranges remain

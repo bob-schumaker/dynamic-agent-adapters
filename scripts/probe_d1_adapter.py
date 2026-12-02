@@ -330,11 +330,7 @@ def _state_text(args) -> str:
     if args.video:
         return "Please classify the dominant color in this video."
     if args.audio:
-        return (
-            "The user attached an audio recording."
-            if args.json_state
-            else "Count the beeps in this recording."
-        )
+        return "The user attached an audio recording."
     if args.image:
         return "Please classify the dominant color in this image."
     if args.extract_text:
