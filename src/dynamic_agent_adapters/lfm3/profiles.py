@@ -83,6 +83,20 @@ _WEIGHTS_MATERIALS = {
             digest="2f752eb7fce92ebb0ec85a824e49cec756564a42734ac31e59da608cae20a48f",
         ),
     ),
+    "d1-2b": (
+        ModelMaterialIdentity(
+            role="weights",
+            revision="a6bce774e6dde338dcc3036ceb5d91f78bf4c19e",
+            digest="0c82af4f0534d55a89215321e769c7cfc1155889e8d0a98e5f94decee539fff1",
+        ),
+    ),
+    "d1-omni-2b": (
+        ModelMaterialIdentity(
+            role="weights",
+            revision="51918b53052eacfd24062f99f13556c3c56fcf63",
+            digest="c911f2a6cd9ab872682975c2ec4d51e30af7f8465fe000c4140deae6dfe4e653",
+        ),
+    ),
 }
 
 

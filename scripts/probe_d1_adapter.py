@@ -13,9 +13,12 @@ import tempfile
 import time
 import wave
 import json
+import asyncio
+from dataclasses import replace
 from threading import Timer
 from io import BytesIO
 from hashlib import sha256
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -28,10 +31,16 @@ from PIL import Image, ImageDraw
 from transformers import AutoConfig, AutoModel, AutoProcessor
 
 from dynamic_agent_runner import (
+    ModelAdapterBinding,
     ModelAdapterContractError,
+    ModelAdapterExecutionError,
+    ModelAdapterExecutionFacade,
+    ModelAdapterLimits,
     ModelDecisionQuestion,
     ModelDecisionRequest,
+    ModelDecisionResult,
     ModelInputPart,
+    ModelInputHandleService,
     ModelMediaInputReference,
     ModelModality,
 )
@@ -48,6 +57,19 @@ _SNAPSHOTS = {
         "51918b53052eacfd24062f99f13556c3c56fcf63",
     ),
 }
+
+_FACADE_LIMITS = ModelAdapterLimits(
+    max_input_bytes=262_144,
+    max_input_parts=4,
+    max_image_pixels=4_096,
+    max_audio_duration_ms=4_000,
+    max_audio_items=1,
+    max_video_duration_ms=1_000,
+    max_video_frames=4,
+    max_decision_questions=1,
+    max_options_per_question=4,
+    max_result_bytes=16_384,
+)
 
 
 class _ProbeContext:
@@ -157,10 +179,13 @@ class _SystemOneHostRuntime:
         self.model = model
         self.engine = engine
         self.last_raw_result = None
+        self.model_returned = False
         self.numeric_step = numeric_step
         self.deadline_after_ms = deadline_after_ms
 
-    def decide(self, request: ModelDecisionRequest, *, context: Any) -> dict[str, Any]:
+    def decide(  # noqa: C901 - host-runtime request translation stays source-visible.
+        self, request: ModelDecisionRequest, *, context: Any
+    ) -> dict[str, Any]:
         context.raise_if_cancelled()
         state_parts = tuple(
             part for part in request.input_parts if part.kind in {"text", "json"}
@@ -244,19 +269,178 @@ class _SystemOneHostRuntime:
         try:
             raw = self.engine.system_one(state, questions, media=media or None)
         finally:
-            context.model_returned = True
+            self.model_returned = True
+            if hasattr(context, "model_returned"):
+                context.model_returned = True
             if deadline_timer is not None:
                 deadline_timer.cancel()
         self.last_raw_result = raw
-        if context.cancel_after_model_return or context.expire_deadline_after_model_return:
+        cancel_after_return = getattr(context, "cancel_after_model_return", False)
+        expire_after_return = getattr(
+            context, "expire_deadline_after_model_return", False
+        )
+        if cancel_after_return or expire_after_return:
             context.mark_terminal_signal()
-        if context.cancel_after_model_return:
+        if cancel_after_return:
             context.cancelled = True
-        elif context.expire_deadline_after_model_return:
+        elif expire_after_return:
             context.deadline_expired = True
         else:
             context.raise_if_cancelled()
         return raw
+
+
+class _FacadeCancellation:
+    cancelled = False
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+    def raise_if_cancelled(self) -> None:
+        if self.cancelled:
+            raise ModelAdapterContractError("qualification probe cancelled")
+
+
+class _QualificationDecisionAdapter:
+    def __init__(self, adapter: LFM3DecisionAdapter) -> None:
+        self.adapter = adapter
+        self.identity = adapter.identity
+
+    def decide(self, request: ModelDecisionRequest, *, context: Any):
+        return self.adapter._decide_profile_call(request, context=context)
+
+
+def _verify_loaded_calibration(
+    snapshot: Path, model: Any, engine: Any, expected_digest: str
+) -> str:
+    calibration_path = snapshot / "calibration.json"
+    digest = sha256(calibration_path.read_bytes()).hexdigest()
+    if digest != expected_digest:
+        raise SystemExit("local calibration material does not match the profile")
+    if Path(model.name_or_path).resolve() != snapshot.resolve():
+        raise SystemExit("host model is not bound to the pinned local snapshot")
+    loaded = engine.calibration
+    if loaded is None:
+        raise SystemExit("SystemOne did not load calibration from the checkpoint")
+    expected = json.loads(calibration_path.read_text(encoding="utf-8"))
+    observed = {
+        "temperatures": loaded.temperatures,
+        "default": loaded.default,
+        "counts": loaded.counts,
+        "tables": loaded.tables,
+    }
+    normalized_expected = {
+        "temperatures": expected["temperatures"],
+        "default": expected.get("default", 1.0),
+        "counts": expected.get("counts", {}),
+        "tables": expected.get("tables", {}),
+    }
+    if observed != normalized_expected:
+        raise SystemExit("loaded SystemOne calibration differs from pinned material")
+    return digest
+
+
+def _run_through_dar_facade(
+    adapter: LFM3DecisionAdapter,
+    request: ModelDecisionRequest,
+    media_payload: bytes | None,
+    model: Any,
+    profile: Any,
+    revision: str,
+    runtime: _SystemOneHostRuntime,
+) -> ModelDecisionResult:
+    issuer_id = "d1-qualification-probe"
+    invocation_id = f"{profile.profile_id}-decision-facade"
+    now = datetime.now(UTC)
+    input_service = ModelInputHandleService(
+        owner=issuer_id, max_retained_bytes=1_000_000
+    )
+    media_parts = tuple(part for part in request.input_parts if part.kind == "media")
+    input_reference = None
+    material = None
+    if media_parts:
+        if len(media_parts) != 1 or media_payload is None:
+            raise SystemExit("DAR façade probe requires one bound synthetic media part")
+        source = media_parts[0].media
+        material = next(
+            item for item in profile.descriptor.materials if item.role == "weights"
+        )
+        input_reference = input_service.prepare(
+            descriptor=profile.descriptor,
+            issuer_id=issuer_id,
+            invocation_id=invocation_id,
+            part_id=media_parts[0].part_id,
+            material=material,
+            modality=source.modality,
+            media_type=source.media_type,
+            content=media_payload,
+            pixel_count=source.pixel_count,
+            duration_ms=source.duration_ms,
+            frame_count=source.frame_count,
+            expires_at=now + timedelta(minutes=5),
+            now=now,
+        )
+        request = replace(
+            request,
+            input_parts=tuple(
+                replace(part, media=input_reference)
+                if part.kind == "media"
+                else part
+                for part in request.input_parts
+            ),
+        )
+
+    cancellation = _FacadeCancellation()
+    binding = ModelAdapterBinding(
+        descriptor=profile.descriptor,
+        adapter=_QualificationDecisionAdapter(adapter),
+        material=material,
+    )
+    try:
+        result = asyncio.run(
+            ModelAdapterExecutionFacade(input_handles=input_service).execute_decision(
+                binding,
+                request,
+                issuer_id=issuer_id,
+                invocation_id=invocation_id,
+                now=now,
+                cancellation=cancellation,
+                effective_limits=_FACADE_LIMITS,
+            )
+        )
+    except ModelAdapterExecutionError as error:
+        raise SystemExit(
+            "DAR façade rejected the synthetic d1 invocation: "
+            f"{error}; model_retained={model is runtime.engine.model}; "
+            f"profile_available={profile.available}"
+        ) from error
+    if (
+        input_reference is not None
+        and input_reference.reference_id in input_service._records
+    ):
+        raise SystemExit("receiver-owned input media remained after façade return")
+    print(
+        {
+            "profile": profile.profile_id,
+            "checkpoint_revision": revision,
+            "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
+            "device": str(model.device),
+            "dtype": str(next(model.parameters()).dtype),
+            "dar_facade": True,
+            "qualification_caps": {
+                name: getattr(_FACADE_LIMITS, name)
+                for name in _FACADE_LIMITS.__dataclass_fields__
+                if getattr(_FACADE_LIMITS, name) is not None
+            },
+            "input_media_revoked": input_reference is None
+            or input_reference.reference_id not in input_service._records,
+            "calibration_digest": adapter.calibration_digest,
+            "loaded_calibration_verified": True,
+            "host_model_retained": model is runtime.engine.model,
+            "profile_available": profile.available,
+        }
+    )
+    return result
 
 
 def _synthetic_media(image: bool, video: bool, audio: bool, spatial_image: bool = False):
@@ -640,7 +824,7 @@ def _run_adapter(adapter, request, context, args, profile, revision, model, runt
     return result
 
 
-def main() -> None:
+def main() -> None:  # noqa: C901 - manual model probe setup and dispatch.
     import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -707,8 +891,21 @@ def main() -> None:
         action="store_true",
         help="probe typed ordinal rating",
     )
+    parser.add_argument(
+        "--dar-facade",
+        action="store_true",
+        help="run one bounded decision through DAR admission and media lifecycle",
+    )
     args = parser.parse_args()
     _validate_probe_mode(args, parser)
+    if args.dar_facade and any(
+        (
+            args.cancel_after_model_return,
+            args.expire_deadline_after_model_return,
+            args.deadline_after_ms is not None,
+        )
+    ):
+        parser.error("--dar-facade currently covers successful bounded calls only")
     if args.numeric_upper_bound <= 0 or args.numeric_step <= 0:
         parser.error("numeric estimate upper bound and step must be positive")
     if (args.numeric_upper_bound != 100 or args.numeric_step != 1) and not args.numeric_text:
@@ -725,10 +922,7 @@ def main() -> None:
         raise SystemExit(f"pinned local snapshot is missing: {model_id}@{revision}")
 
     profile = get_lfm3_profile(args.profile)
-    calibration_path = snapshot / "calibration.json"
-    calibration_digest = sha256(calibration_path.read_bytes()).hexdigest()
-    if calibration_digest != profile.descriptor.materials[0].digest:
-        raise SystemExit("local calibration material does not match the profile")
+    calibration_digest = profile.descriptor.materials[0].digest
 
     config = AutoConfig.from_pretrained(
         snapshot, trust_remote_code=True, local_files_only=True
@@ -751,13 +945,16 @@ def main() -> None:
     # Force the checkpoint facade's lazy engine construction under host control
     # before exposing the preloaded runtime to the adapter.
     engine = model.engine
+    calibration_digest = _verify_loaded_calibration(
+        snapshot, model, engine, calibration_digest
+    )
     if processor is not None:
         engine.processor = processor
     runtime = _SystemOneHostRuntime(
         model,
         engine,
         numeric_step=args.numeric_step,
-        deadline_after_ms=args.deadline_after_ms,
+        deadline_after_ms=None if args.dar_facade else args.deadline_after_ms,
     )
     adapter = LFM3DecisionAdapter(
         profile,
@@ -789,9 +986,20 @@ def main() -> None:
         cancel_after_model_return=args.cancel_after_model_return,
         expire_deadline_after_model_return=args.expire_deadline_after_model_return,
     )
-    result = _run_adapter(
-        adapter, request, context, args, profile, revision, model, runtime
-    )
+    if args.dar_facade:
+        result = _run_through_dar_facade(
+            adapter,
+            request,
+            media_payload,
+            model,
+            profile,
+            revision,
+            runtime,
+        )
+    else:
+        result = _run_adapter(
+            adapter, request, context, args, profile, revision, model, runtime
+        )
     if result is None:
         return
     answer = result.answers[0]
@@ -825,6 +1033,8 @@ def main() -> None:
             else None,
             "calibration_digest": calibration_digest,
             "pinned_calibration_material": expected_digest,
+            "loaded_calibration_verified": True,
+            "dar_facade": args.dar_facade,
             "numeric_estimate": answer.value
             if answer.kind == "numeric_estimate"
             else None,

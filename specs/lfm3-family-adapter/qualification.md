@@ -629,6 +629,51 @@ Each `weights` material uses the profile's exact checkpoint commit as its
 revision. These hashes identify cached weight files; they do not independently
 attest arbitrary already-loaded host objects.
 
+The two d1 decision profiles also declare `weights` material identities so
+receiver-owned media handles can be bound to the exact model bundle. The
+manifest uses the same compact JSON and sorted `(relative path, per-file
+SHA-256)` encoding described above; each pinned d1 snapshot contains one model
+weight file:
+
+| Profile | Snapshot weight file | Weight material digest |
+| --- | --- | --- |
+| `d1-2b` | `model.safetensors` (3,836,417,920 bytes; `b5e573687315e82ea80f4f7dd8d76b5cec3b6ee97e3509fd0493cfebb203719f`) | `0c82af4f0534d55a89215321e769c7cfc1155889e8d0a98e5f94decee539fff1` |
+| `d1-omni-2b` | `model.safetensors` (4,333,941,640 bytes; `1553fff04c54377ff527d2016fc479425ef60a0b3bc7a2e61d32f80a75c32aaf`) | `c911f2a6cd9ab872682975c2ec4d51e30af7f8465fe000c4140deae6dfe4e653` |
+
+These digests were recomputed from the exact local cached snapshots on
+2026-12-02. The d1 qualification probe now has an opt-in `--dar-facade` path
+that supplies those material identities to DAR, sends the typed decision
+through façade admission, and checks receiver-owned media revocation. A
+fake-backed smoke check passed for text, image resolution/revocation, and
+pre-dispatch rejection of an oversized text request; successful calls reached
+the fake host and the rejected request did not dispatch. The active sandbox's
+isolated Transformers environment reports MPS unavailable, but the authorized
+host probe environment has MPS access. Exact checkpoint calls through the DAR
+façade passed on MPS/BF16 for d1-2B text, image, and video, and d1-Omni
+text+audio. The wrapper verified loaded calibration equality against the exact
+local `calibration.json`; media calls used receiver-created handles bound to
+the pinned weights digest and reported revocation after completion. The
+4-second d1-Omni WAV exceeded the initial 65,536-byte probe cap before dispatch;
+increasing the qualification cap to 262,144 bytes admitted the fixture. This
+is probe evidence under temporary caps, not production-bound or broad semantic
+qualification. Exact commands and outputs:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --image --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --video --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --dar-facade
+```
+
+The text `noul` probe returned calibrated probability `0.9980965038`; d1-2B
+image and video returned red/blue score vectors `0.9996285764/0.0003714236`
+and `0.9986585363/0.0013414637`, respectively. The d1-Omni three-beep audio
+probe returned numeric estimate `3.0 beeps`. Each reported
+`loaded_calibration_verified: true`, retained the host model, and kept profile
+availability false. Both media handles were revoked. The calls establish
+representative invocation and façade lifecycle only; the other declared d1
+modality and answer rows, broad semantics, and production bounds remain open.
+
 | Lock | SHA-256 |
 | --- | --- |
 | `transformers-5.20.2.txt` | `b045b99b0ee12e9f368b9707b64857e07034ec8b20f00f0150de894220c56ae7` |
@@ -1460,6 +1505,8 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 5. Change no profile to available unless its independent qualification passes
    and the release decision is recorded.
 
-The selected-row opt-in host probes are recorded above. Remaining profile
-modality, bound, lifecycle, and release-gate evidence is still outstanding.
-Never use a remote-loading path as a fallback.
+The selected-row opt-in host probes are recorded above. Remaining work is
+M4.2 semantic, modality, and bound qualification plus M4.4 profile availability
+decisions. M4.3 lifecycle evidence is recorded within the approved host-owned
+runtime boundary; formal closure follows M4.2 per the task dependency. Never
+use a remote-loading path as a fallback.
