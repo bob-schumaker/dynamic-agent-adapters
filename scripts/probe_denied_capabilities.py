@@ -93,7 +93,7 @@ def _modality_subsets(
     )
 
 
-def _generation_profile(profile_id: str) -> dict:
+def _generation_profile(profile_id: str) -> dict:  # noqa: C901 - matrix execution/report boundary.
     profile = get_lfm3_profile(profile_id)
     host = _NeverCalled()
     adapter = LFM3GenerationAdapter(
@@ -154,6 +154,30 @@ def _generation_profile(profile_id: str) -> dict:
             )
         if host.calls or context.checks:
             raise AssertionError(f"{profile_id} dispatched before capability rejection")
+    format_cases = 0
+    for variant in profile.descriptor.profile.variants:
+        if not variant.output_formats:
+            continue
+        for invalid_format in (None, "application/octet-stream"):
+            request = ModelGenerationRequest(
+                profile.descriptor.identity,
+                _input_parts(variant.input_modalities),
+                variant.output_mode,
+                output_format=invalid_format,
+            )
+            context = _Context()
+            try:
+                adapter._generate_profile_call(request, context)
+            except ModelAdapterContractError as error:
+                if str(error) != "LFM3 audio output format is unsupported":
+                    raise
+            else:
+                raise AssertionError(
+                    f"{profile_id} accepted undeclared output format {invalid_format!r}"
+                )
+            if host.calls or context.checks:
+                raise AssertionError(f"{profile_id} dispatched before format rejection")
+            format_cases += 1
     if profile.available:
         raise AssertionError(f"{profile_id} became available during probe")
     return {
@@ -161,6 +185,7 @@ def _generation_profile(profile_id: str) -> dict:
         "operation": "generation",
         "denied_input_output_pairs": len(denied_pairs),
         "supported_pairs_skipped": len(supported_pairs),
+        "invalid_output_formats_rejected": format_cases,
         "rejected_before_context_or_host": True,
         "host_calls": host.calls,
         "profile_available": profile.available,

@@ -29,9 +29,10 @@ profile availability.
 A separate opt-in adapter-boundary probe enumerates every undeclared
 input-modality/output-mode pair in the adapter modality universe. The
 25 denied decision modality sets per d1 profile and each denied generation
-pair reject before cancellation checks or host calls. It uses inert host
-objects and does not qualify invalid output formats, malformed requests,
-runtime/processor rejection, or model behavior; details are in the
+pair reject before cancellation checks or host calls. The eight invalid audio
+output-format cases also reject before host dispatch. It uses inert host
+objects and does not qualify malformed requests, runtime/processor rejection,
+or model behavior; details are in the
 [qualification record](qualification.md#denied-capability-boundary-probe--2026-12-02).
 
 Five fresh-process 100 ms façade deadline samples per LFM3 generation path

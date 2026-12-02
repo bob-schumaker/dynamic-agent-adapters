@@ -1008,12 +1008,16 @@ nonempty modality subsets. Results:
 | d1-2B | 25 | 6 |
 | d1-Omni-2B | 25 | 6 |
 
+For the Audio and Omni profiles, the probe also passed a missing format and
+`application/octet-stream` for each declared audio-output mode. All eight
+invalid-format cases rejected before context checks or host dispatch.
+
 Every undeclared pair raised its capability error before checking the
 execution context or calling the inert host stub (`host_calls=0`). All six
 profiles remained unavailable. This verifies descriptor enforcement and
 rejection ordering at the adapter boundary. The probe does not load checkpoint
-materials or qualify invalid output formats, malformed requests,
-runtime/processor rejection, or model behavior. Exact command and output:
+materials or qualify malformed requests, runtime/processor rejection, or model
+behavior. Exact command and output:
 
 ```bash
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" poetry run python scripts/probe_denied_capabilities.py
