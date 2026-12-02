@@ -469,8 +469,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     d1-2B JSON+video returns the expected red choice and d1-Omni JSON+audio
     returns the expected low speech probability. However, d1-Omni counts four
     beeps from the JSON-state variant where the same recording with text state
-    yields three; state-format semantic stability remains open. Calibration
-    digests match pinned material; typed extraction spans map to the exact
+    yields three; state-format semantic stability remains open. A d1-2B typed
+    numeric estimate returned `275.59` for synthetic text stating `42`, another
+    semantic failure. Calibration digests match pinned material; typed extraction spans map to the exact
     source part and character range. d1-2B text+video returns a calibrated
     red/blue score vector; d1-Omni text+audio returns the expected typed count
     of three beeps. Every declared modality/output variant now has at least one

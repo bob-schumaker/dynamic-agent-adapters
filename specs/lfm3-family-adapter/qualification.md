@@ -20,7 +20,9 @@
   probabilities/score vectors and source-bound text evidence. d1-2B video
   choice and d1-Omni audio numeric estimation now also pass through the
   adapter, but d1-Omni counts four beeps for the JSON state and three for the
-  text state on the same clip. LFM3-Audio and Omni audio-input adapter paths return text, though
+  text state on the same clip. d1-2B's typed numeric estimate returned
+  `275.59` for an input containing `42`, a semantic failure. LFM3-Audio and
+  Omni audio-input adapter paths return text, though
   the Audio description does not match the pure tone. Both adapters also
   normalize and stage final audio through an in-memory publisher. Broader
   modality, bounds, and semantic cases remain pending.
@@ -377,6 +379,17 @@ The numeric result type does not carry an inline calibration binding, so the
 matching digest is host-side provenance rather than a field on the result.
 Spatial evidence, other answer kinds, complete bounds, and cancellation/
 cleanup remain open.
+
+The d1-2B numeric-estimate path was also exercised with the synthetic text
+`Shipment 91 / Contains 42 bolts`, a `numeric_estimate` question bounded to
+`[0, 1000]` bolts, and the exact local checkpoint. The adapter produced a
+typed numeric answer, but its value was `275.59055118110234` rather than `42`;
+this is a semantic failure. Exact command (the probe intentionally exits on
+the failed expected-value assertion):
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text
+```
 
 ## LFM3 text-generation runtime A/B — 2026-12-01
 

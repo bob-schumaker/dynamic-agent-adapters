@@ -81,7 +81,8 @@ does not satisfy or replace runtime qualification evidence.
   invocation, but M4.2 still lacks denied-combination, complete answer-semantic,
   effective-bounds, and model-fit evidence.
   One d1-Omni audio count differs between text and JSON state for the same
-  synthetic clip, so answer semantics need additional qualification.
+  synthetic clip, and a d1-2B typed numeric estimate returned a wrong value;
+  answer semantics need additional qualification.
   M4.3 still lacks deadline timing and publication/rollback/cleanup evidence;
   all six profiles remain unavailable pending M4.4.
 

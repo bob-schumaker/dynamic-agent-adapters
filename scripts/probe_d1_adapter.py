@@ -255,12 +255,14 @@ def _synthetic_media(image: bool, video: bool, audio: bool):
 
 
 def _validate_probe_mode(args, parser) -> None:
-    if sum((args.image, args.video, args.audio, args.extract_text)) > 1:
+    if sum((args.image, args.video, args.audio, args.extract_text, args.numeric_text)) > 1:
         parser.error("choose only one media or text-extraction mode")
     if args.json_state and args.extract_text:
         parser.error("text-span extraction requires a text state")
     if args.count_beeps and not args.audio:
         parser.error("--count-beeps requires --audio")
+    if args.numeric_text and args.json_state:
+        parser.error("the invoice probe uses a text state")
     if args.video and args.profile != "d1-2b":
         parser.error("only d1-2b declares video input")
     if args.audio and args.profile != "d1-omni-2b":
@@ -273,6 +275,11 @@ def _probe_question(args) -> ModelDecisionQuestion:
             "name", "What person's name is written in the state?", (),
             frozenset({"text_extraction"}),
         )
+    if args.numeric_text:
+        return ModelDecisionQuestion(
+            "count", "How many bolts are listed?", (),
+            frozenset({"numeric_estimate"}), units=("bolts",), bounds=(0, 1000),
+        )
     if args.audio:
         if args.json_state and not args.count_beeps:
             return ModelDecisionQuestion(
@@ -283,6 +290,8 @@ def _probe_question(args) -> ModelDecisionQuestion:
             "beeps", "How many beeps are there?", (),
             frozenset({"numeric_estimate"}), units=("beeps",), bounds=(0, 10),
         )
+    if args.numeric_text:
+        return "Shipment 91\nContains 42 bolts"
     if args.image or args.video:
         subject = "video" if args.video else "image"
         return ModelDecisionQuestion(
@@ -326,6 +335,8 @@ def _raw_answer_kind(args) -> str:
         return "choice"
     if args.audio:
         return "noul" if args.json_state and not args.count_beeps else "number"
+    if args.numeric_text:
+        return "number"
     if args.extract_text:
         return "text"
     return "noul"
@@ -367,6 +378,12 @@ def _validate_answer(args, answer, state_text: str, expected_digest: str):
             and len(evidence) == 1
             and evidence[0].part_id == "state"
             and state_text[evidence[0].start : evidence[0].end] == answer.value
+        )
+    elif args.numeric_text:
+        passed = (
+            answer.kind == "numeric_estimate"
+            and answer.value == 42
+            and answer.unit == "bolts"
         )
     elif args.audio and args.json_state and not args.count_beeps:
         calibration_digest = (
@@ -440,6 +457,11 @@ def main() -> None:
         "--count-beeps",
         action="store_true",
         help="use a numeric beep-count question for d1-Omni audio",
+    )
+    parser.add_argument(
+        "--numeric-text",
+        action="store_true",
+        help="probe a typed numeric estimate from synthetic inventory text",
     )
     parser.add_argument(
         "--cancel-after-model-return",
