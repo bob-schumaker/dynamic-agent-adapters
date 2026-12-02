@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from dataclasses import replace
 
 import pytest
@@ -11,6 +11,7 @@ from dynamic_agent_runner import (
     ModelAdapterExecutionError,
     ModelAdapterExecutionFacade,
     ModelAdapterLimits,
+    ModelOutputHandleService,
     ModelAdapterDescriptor,
     ModelCapabilityProfile,
     ModelAdapterBinding,
@@ -18,6 +19,8 @@ from dynamic_agent_runner import (
     ModelInputPart,
     ModelMediaInputReference,
     ModelMediaOutputHandle,
+    ModelMaterialIdentity,
+    ModelInputHandleService,
     ModelModality,
 )
 
@@ -70,7 +73,7 @@ class FakeContext:
             raise ModelAdapterContractError("cancelled")
 
 
-def adapter(profile_id, *, model=None, processor=None):
+def adapter(profile_id, *, model=None, processor=None, media_decoder=None):
     profile = get_lfm3_profile(profile_id)
     return LFM3GenerationAdapter(
         profile,
@@ -88,6 +91,7 @@ def adapter(profile_id, *, model=None, processor=None):
         codec_revision=profile.revision
         if profile_id in {"lfm3-audio-2b", "lfm3-omni-2b"}
         else None,
+        media_decoder=media_decoder,
     )
 
 
@@ -210,6 +214,110 @@ def test_dar_execution_facade_redacts_unavailable_adapter_and_prevents_dispatch(
     assert "unavailable pending qualification" not in str(error.value)
     assert not model.calls
     assert not processor.calls
+
+
+def test_dar_facade_resolves_lfm3_media_once_and_revokes_it_after_generation():
+    profile = get_lfm3_profile("lfm3-vl-2b")
+    now = datetime(2026, 12, 1, tzinfo=UTC)
+    material = ModelMaterialIdentity("weights", "fake-revision", "a" * 64)
+    limits = ModelAdapterLimits(
+        max_input_bytes=1024,
+        max_input_parts=3,
+        max_image_pixels=4,
+        max_output_tokens=5,
+        max_output_bytes=128,
+    )
+    descriptor = ModelAdapterDescriptor(
+        identity=profile.descriptor.identity,
+        profile=ModelCapabilityProfile(
+            permitted_uses=profile.descriptor.profile.permitted_uses,
+            variants=tuple(
+                replace(variant, limits=limits)
+                for variant in profile.descriptor.profile.variants
+            ),
+        ),
+        materials=(material,),
+        contract_version=profile.descriptor.contract_version,
+    )
+    inputs = ModelInputHandleService(
+        owner="host-a", max_retained_bytes=1024, clock=lambda: now
+    )
+    reference = inputs.prepare(
+        descriptor=descriptor,
+        issuer_id="host-a",
+        invocation_id="image-invocation",
+        part_id="image-1",
+        material=material,
+        modality="image",
+        media_type="image/png",
+        content=b"fake image bytes",
+        pixel_count=4,
+        expires_at=now + timedelta(minutes=1),
+        now=now,
+    )
+    decoded_payload = object()
+    decoded = []
+
+    class Processor(FakeProcessor):
+        def apply_chat_template(self, *args, **kwargs):
+            super().apply_chat_template(*args, **kwargs)
+            return {"input_ids": [[0]]}
+
+    class Model:
+        def generate(self, **kwargs):
+            return [[0, 1]]
+
+    target = adapter(
+        "lfm3-vl-2b",
+        model=Model(),
+        processor=Processor(),
+        media_decoder=lambda ref, content: decoded.append((ref, content))
+        or decoded_payload,
+    )
+    held_resolvers = []
+    original_generate = target.generate
+
+    def capture_resolver(request_value, *, context):
+        held_resolvers.append(context.input_resolver)
+        return original_generate(request_value, context=context)
+
+    target.generate = capture_resolver
+    was_available = profile.available
+    # This transient test admission reaches the fake-backed adapter path only.
+    object.__setattr__(profile, "available", True)
+    try:
+        result = asyncio.run(
+            ModelAdapterExecutionFacade(input_handles=inputs).execute_generation(
+                ModelAdapterBinding(
+                    descriptor=descriptor, adapter=target, material=material
+                ),
+                ModelGenerationRequest(
+                    identity=profile.descriptor.identity,
+                    input_parts=(
+                        ModelInputPart("prompt", "text", text="describe"),
+                        ModelInputPart("image-1", "media", media=reference),
+                    ),
+                    output_mode="text",
+                ),
+                issuer_id="host-a",
+                invocation_id="image-invocation",
+                now=now,
+                cancellation=FakeContext(),
+            )
+        )
+    finally:
+        object.__setattr__(profile, "available", was_available)
+
+    assert result.text == "completion"
+    assert decoded == [(reference, b"fake image bytes")]
+    assert (
+        target._processor.calls[0][0][0][0]["content"][1]["image"]
+        is decoded_payload
+    )
+    assert inputs._records == {}
+    with pytest.raises(ValueError, match="unavailable"):
+        held_resolvers[0].resolve(reference)
+    assert not profile.available
 
 
 def test_wrong_host_material_identity_rejects_during_binding():
@@ -527,3 +635,245 @@ def test_audio_result_rejects_empty_frame_length_before_codec_dispatch():
 
     with pytest.raises(ModelAdapterContractError, match="audio"):
         target._publish_audio(raw, FakeContext())
+
+
+def test_audio_result_checks_cancellation_after_codec_decode_before_staging():
+    class Publisher:
+        staged = []
+
+        def stage(self, **kwargs):
+            self.staged.append(kwargs)
+            return ModelMediaOutputHandle(
+                "audio-output",
+                "audio",
+                kwargs["media_type"],
+                len(kwargs["content"]),
+                "a" * 64,
+                sample_count=kwargs["sample_count"],
+                duration_ms=kwargs["duration_ms"],
+            )
+
+    context = FakeContext()
+    publisher = Publisher()
+    context.output_publisher = publisher
+
+    class Codec:
+        def decode(self, codes, **kwargs):
+            context.cancelled = True
+            return type("Decoded", (), {"audio_values": [[0.25]]})()
+
+    target = adapter("lfm3-audio-2b")
+    target._codec = Codec()
+    raw = type("Raw", (), {"audio_codes": [[[1]]], "audio_lengths": [1]})()
+
+    with pytest.raises(ModelAdapterContractError, match="cancelled"):
+        target._publish_audio(raw, context)
+    assert publisher.staged == []
+
+
+@pytest.mark.parametrize("cancel_at", ["decode", "stage"])
+def test_dar_facade_cleans_audio_publication_on_cooperative_cancellation(
+    cancel_at, monkeypatch
+):
+    profile = get_lfm3_profile("lfm3-audio-2b")
+    target = adapter("lfm3-audio-2b")
+
+    class Cancellation:
+        cancelled = False
+
+        def raise_if_cancelled(self):
+            if self.cancelled:
+                raise ValueError("cancelled")
+
+    cancellation = Cancellation()
+
+    class Codec:
+        def decode(self, codes, **kwargs):
+            if cancel_at == "decode":
+                cancellation.cancelled = True
+            return type("Decoded", (), {"audio_values": [[0.25]]})()
+
+    class Model:
+        def generate(self, **kwargs):
+            return type("Raw", (), {"audio_codes": [[[1]]], "audio_lengths": [1]})()
+
+    target._model = Model()
+    target._codec = Codec()
+    limits = ModelAdapterLimits(
+        max_input_bytes=1024,
+        max_input_parts=2,
+        max_output_tokens=5,
+        max_output_bytes=64,
+        max_output_audio_samples=8,
+        max_output_audio_duration_ms=10,
+    )
+    descriptor = ModelAdapterDescriptor(
+        identity=profile.descriptor.identity,
+        profile=ModelCapabilityProfile(
+            permitted_uses=profile.descriptor.profile.permitted_uses,
+            variants=tuple(
+                replace(variant, limits=limits)
+                for variant in profile.descriptor.profile.variants
+            ),
+        ),
+        materials=profile.descriptor.materials,
+        contract_version=profile.descriptor.contract_version,
+    )
+    outputs = ModelOutputHandleService(owner="host-a", max_staged_bytes=128)
+    staged_handles = []
+    if cancel_at == "stage":
+        original_stage = ModelOutputHandleService._stage
+
+        def cancel_after_stage(service, *, publisher, **kwargs):
+            handle = original_stage(service, publisher=publisher, **kwargs)
+            staged_handles.append(handle)
+            cancellation.cancelled = True
+            return handle
+
+        monkeypatch.setattr(ModelOutputHandleService, "_stage", cancel_after_stage)
+    was_available = profile.available
+    # Test-only admission exercises the fake adapter path; it does not qualify
+    # or persist availability for this profile.
+    object.__setattr__(profile, "available", True)
+    try:
+        with pytest.raises(ModelAdapterExecutionError, match="cancelled"):
+            asyncio.run(
+                ModelAdapterExecutionFacade(output_handles=outputs).execute_generation(
+                    ModelAdapterBinding(descriptor=descriptor, adapter=target),
+                    request(
+                        "lfm3-audio-2b",
+                        (),
+                        "audio",
+                        "audio/pcm;rate=24000;channels=1;format=float32le",
+                    ),
+                    issuer_id="host-a",
+                    invocation_id="audio-cancel",
+                    now=datetime(2026, 12, 1, tzinfo=UTC),
+                    cancellation=cancellation,
+                )
+            )
+    finally:
+        object.__setattr__(profile, "available", was_available)
+    assert outputs._records == {}
+    if cancel_at == "stage":
+        assert len(staged_handles) == 1
+        with pytest.raises(ValueError, match="unavailable"):
+            outputs.resolve_published(
+                staged_handles[0], invocation_id="audio-cancel"
+            )
+    assert not profile.available
+
+
+def test_dar_facade_publishes_lfm3_audio_output_from_the_fake_codec():
+    profile = get_lfm3_profile("lfm3-audio-2b")
+    target = adapter("lfm3-audio-2b")
+
+    class Model:
+        def generate(self, **kwargs):
+            return type("Raw", (), {"audio_codes": [[[1, 2]]], "audio_lengths": [2]})()
+
+    class Codec:
+        def decode(self, codes, **kwargs):
+            return type("Decoded", (), {"audio_values": [[0.25, -0.25]]})()
+
+    target._model = Model()
+    target._codec = Codec()
+    limits = ModelAdapterLimits(
+        max_input_bytes=1024,
+        max_input_parts=2,
+        max_output_tokens=5,
+        max_output_bytes=64,
+        max_output_audio_samples=8,
+        max_output_audio_duration_ms=10,
+    )
+    descriptor = ModelAdapterDescriptor(
+        identity=profile.descriptor.identity,
+        profile=ModelCapabilityProfile(
+            permitted_uses=profile.descriptor.profile.permitted_uses,
+            variants=tuple(
+                replace(variant, limits=limits)
+                for variant in profile.descriptor.profile.variants
+            ),
+        ),
+        materials=profile.descriptor.materials,
+        contract_version=profile.descriptor.contract_version,
+    )
+    outputs = ModelOutputHandleService(owner="host-a", max_staged_bytes=128)
+    was_available = profile.available
+    object.__setattr__(profile, "available", True)
+    try:
+        result = asyncio.run(
+            ModelAdapterExecutionFacade(output_handles=outputs).execute_generation(
+                ModelAdapterBinding(descriptor=descriptor, adapter=target),
+                request(
+                    "lfm3-audio-2b",
+                    (),
+                    "audio",
+                    "audio/pcm;rate=24000;channels=1;format=float32le",
+                ),
+                issuer_id="host-a",
+                invocation_id="audio-success",
+                now=datetime(2026, 12, 1, tzinfo=UTC),
+                cancellation=FakeContext(),
+            )
+        )
+    finally:
+        object.__setattr__(profile, "available", was_available)
+
+    handle = result.media_outputs[0]
+    assert outputs.resolve_published(handle, invocation_id="audio-success") == (
+        b"\x00\x00\x80>\x00\x00\x80\xbe"
+    )
+    assert not profile.available
+
+
+def test_dar_facade_discards_lfm3_result_returned_after_cooperative_cancel():
+    profile = get_lfm3_profile("lfm3-1.7b")
+    target = adapter("lfm3-1.7b")
+    cancellation = FakeContext()
+
+    class Model:
+        calls = 0
+
+        def generate(self, **kwargs):
+            self.calls += 1
+            cancellation.cancelled = True
+            return [[0, 1]]
+
+    target._model = Model()
+    limits = ModelAdapterLimits(
+        max_input_bytes=1024,
+        max_input_parts=2,
+        max_output_tokens=5,
+        max_output_bytes=128,
+    )
+    descriptor = ModelAdapterDescriptor(
+        identity=profile.descriptor.identity,
+        profile=ModelCapabilityProfile(
+            permitted_uses=profile.descriptor.profile.permitted_uses,
+            variants=tuple(
+                replace(variant, limits=limits)
+                for variant in profile.descriptor.profile.variants
+            ),
+        ),
+        materials=profile.descriptor.materials,
+        contract_version=profile.descriptor.contract_version,
+    )
+    was_available = profile.available
+    object.__setattr__(profile, "available", True)
+    try:
+        with pytest.raises(ModelAdapterExecutionError, match="cancelled"):
+            asyncio.run(
+                ModelAdapterExecutionFacade().execute_generation(
+                    ModelAdapterBinding(descriptor=descriptor, adapter=target),
+                    request("lfm3-1.7b", (), "text"),
+                    issuer_id="host-a",
+                    invocation_id="late-text",
+                    now=datetime(2026, 12, 1, tzinfo=UTC),
+                    cancellation=cancellation,
+                )
+            )
+    finally:
+        object.__setattr__(profile, "available", was_available)
+    assert target._model.calls == 1
+    assert not profile.available

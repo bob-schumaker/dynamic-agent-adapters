@@ -2,10 +2,10 @@
 
 ## Status and authority
 
-- State: implementation in progress; ADP-M2.1 and ADP-M3.1 complete;
-  ADP-M3.2–3.7 remain open; an approved continuation exception records the
-  AC-009 evidence gap without marking that criterion met. ADP-M4 remains
-  separately gated.
+- State: ADP-M2.1/ADP-M3.1 and fake-backed ADP-M3.2–3.7 implementation and
+  verification are complete. ADP-M3 remains open on AC-009's historical
+  evidence disposition; the user approved continued work without marking that
+  criterion met. ADP-M4 remains separately gated.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
   adapter implementation. ADP-M4 live qualification is separately gated and
   is not authorized by this list.
@@ -104,8 +104,9 @@ under ADP-M3.1; do not guess or substitute a revision.
   `tests/test_dar_public_contract_exports.py`. It failed against the old DAR
   pin, then passed against the candidate wheel and installed immutable Git
   revision. `pyproject.toml`, `poetry.lock`, and CI use
-  `abffd295b2842793996bdb84d8271d702dfdd975`. Poetry 2.5.2 reports DAR 0.1.21;
-  installed `direct_url.json` confirms the requested and resolved commit.
+  `f4a1836c3665e6bd487c01b29c9e7713d2c4621d`. Poetry 2.5.2 reports DAR
+  0.1.21; installed `direct_url.json` confirms the requested and resolved
+  commit, including the cooperative-cancellation classification fix.
   Distribution metadata and wheel digest are recorded in the [plan](plan.md).
 - Spec: FR-004/005/007; AC-008.
 - Plan: ADP-M3 hard dependency gate; DAR-M5.
@@ -235,12 +236,15 @@ under ADP-M3.1; do not guess or substitute a revision.
 
 ### ADP-M3.6 — Verify shared lifecycle, errors, and optional dependency seams
 
-- Status: partial. Installed base-package import is runtime-independent;
-  DAR facade tests for both generation and decision prove unavailable profiles
-  fail before host calls and return redacted errors. Invocation-scoped media
-  resolution, cancellation, late-result suppression, publisher rollback, and
-  cleanup remain covered by DAR's contract suite, not by a live LFM3 runtime.
-  No forced interruption or host runtime cleanup claim is permitted.
+- Status: fake-backed lifecycle integration complete. Installed-wheel import
+  stays runtime-independent; facade tests verify unavailable generation and
+  decision profiles fail before host calls with redacted errors. Synthetic
+  test-only admission exercises the real LFM3 translation through DAR's public
+  facade: one-use image resolution and revocation, final audio publication,
+  cancellation after codec decode, cancellation after publisher staging and
+  rollback, and suppression of text returned after cancellation. Test fixtures
+  restore all six profiles to unavailable. No runtime was loaded or qualified;
+  no forced interruption or host runtime cleanup claim is made.
 
 - Depends on: ADP-M3.3, ADP-M3.4, and ADP-M3.5.
 - Spec: FR-006/007/008/009/010; AC-005/006/008/009.
@@ -265,7 +269,7 @@ under ADP-M3.1; do not guess or substitute a revision.
 - Status: compatibility matrix, README, and Sphinx prose are present. Generated
   docs were refreshed; strict Sphinx and scaffold checks pass, and the rendered
   output contains current availability and lifecycle limits. The final review
-  remains open pending M3.6 integration closure and AC-009 reconciliation.
+  remains open only for AC-009's historical evidence disposition.
 
 - Depends on: ADP-M3.2 through ADP-M3.6.
 - Spec: FR-002/003/009/010; AC-001/005/006/007/008/009.
@@ -303,19 +307,20 @@ remain unavailable pending their separate qualification evidence.
 ## Latest implementation validation — 2026-12-01
 
 - Focused LFM3 profile/generation/decision plus installed DAR export tests:
-  78 passed (including the new malformed audio length tests).
-- Full adapter regression suite: 315 passed.
+  84 passed (including exact profile, malformed audio, and facade lifecycle
+  checks).
+- Full adapter regression suite: 321 passed.
 - Ruff, repository scaffold check, docs source generation, and strict Sphinx
   build passed. `poetry build` produced sdist and wheel.
 - The installed wheel imports the public LFM3 adapters without importing
   Torch, Transformers, or MLX.
+- The pinned DAR install reports exact requested/resolved revision
+  `f4a1836c3665e6bd487c01b29c9e7713d2c4621d` in `direct_url.json`.
 - These results establish fake-backed contract behavior, packaging, and
   documentation only. They do not close the per-behavior pre-implementation
   RED/GREEN requirement. AC-009 remains unmet under the approved continuation
-  exception above; M3.6 remains partial because
-  lifecycle execution through an available LFM3 profile is intentionally
-  blocked while all six profiles remain unavailable. ADP-M4 is separately
-  gated and no runtime was loaded or qualified.
+  exception above. ADP-M4 is separately gated and no runtime was loaded or
+  qualified.
 
 ### New behavior RED/GREEN record
 
@@ -361,7 +366,6 @@ and host evidence.
 ## Approval
 
 The user approved this list on 2026-12-01. DAR dependency gates passed and
-ADP-M2.1/ADP-M3.1 are complete. ADP-M3.2–3.7 implementation/validation remain
-open as recorded above. The user approved continued implementation with the
-AC-009 evidence gap documented; AC-009 and M3.6 remain exit items.
-ADP-M4 qualification is not authorized.
+ADP-M2.1/ADP-M3.1 and fake-backed M3.2–3.7 work are complete. The user
+approved continued implementation with the AC-009 evidence gap documented;
+AC-009 remains the ADP-M3 exit item. ADP-M4 qualification is not authorized.

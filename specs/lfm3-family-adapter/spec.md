@@ -5,7 +5,9 @@
 - Feature slug: `lfm3-family-adapter`
 - Mode: guided
 - Artifact type: proposed adapter feature specification
-- Status: Approved; fake-backed implementation in progress (2026-12-01).
+- Status: Approved; fake-backed implementation and validation complete.
+  ADP-M3 remains open on the historical AC-009 evidence disposition; ADP-M4
+  qualification remains separately gated (2026-12-01).
   ADP-M4 runtime qualification remains separately gated.
 - Owner: dynamic-agent-adapters model-family boundary
 - Date: 2026-11-30

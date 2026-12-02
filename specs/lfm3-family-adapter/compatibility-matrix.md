@@ -8,8 +8,15 @@ weights or model code were loaded, and no profile has passed ADP-M4 runtime
 qualification.
 
 The adapter distribution consumes DAR 0.1.21 at immutable source revision
-[`abffd295b2842793996bdb84d8271d702dfdd975`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/abffd295b2842793996bdb84d8271d702dfdd975).
+[`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/f4a1836c3665e6bd487c01b29c9e7713d2c4621d).
 DAR contract and package evidence is recorded in the [implementation plan](plan.md).
+
+Fake-backed lifecycle coverage through DAR's installed public facade now
+includes invocation-scoped image resolution/revocation, final audio publication,
+cooperative cancellation before publication and after staging, staged-output
+rollback, and late text-result suppression. The test-only admission fixture
+restores each profile to unavailable. The complete adapter suite passes 321
+tests; no LFM3 runtime or weights were loaded.
 
 ## Profiles
 

@@ -47,8 +47,9 @@ qualification (AC-001 through AC-009).
   typed decisions from a host-loaded engine. They demonstrate ownership and
   fake-backed testing patterns, not LFM3 runtime compatibility.
 - `pyproject.toml`, `poetry.lock`, and `.github/workflows/ci.yml` pin DAR
-  revision `abffd295b2842793996bdb84d8271d702dfdd975` (package version 0.1.21).
-  The installed distribution provenance and export probe are recorded under
+  revision `f4a1836c3665e6bd487c01b29c9e7713d2c4621d` (package version
+  0.1.21), including the cooperative-cancellation classification fix. The
+  installed distribution provenance and export probe are recorded under
   ADP-M3.1.
 - The public package exports live in `src/dynamic_agent_adapters/__init__.py`.
   The `dynamic_agent_adapters.lfm3` namespace now exports the six exact
@@ -287,6 +288,13 @@ Runtime/media/host facts remain qualification blockers, so all six profiles
 stay unresolved and unavailable. The candidate commit and package are
 published on `dar-multimodal-candidate`; ADP-M3.1 consumes the immutable source
 revision below. No tag or release was created.
+
+DAR cancellation follow-up: source revision
+`80a66dfd414c25e046a24c49d067d93d37d4a7c1` passed 3195 tests, with 4 skipped
+and 7 deselected. Its rebuilt wheel SHA-256 is
+`402b2c48571e4725a43af1a4620be14d769d9611543255c956e0b687afcbcebd`. The
+published candidate branch head is `f4a1836c3665e6bd487c01b29c9e7713d2c4621d`;
+the adapter now pins that head.
 
 #### ADP-M3.1 installed-wheel probe — 2026-12-01
 

@@ -9,7 +9,7 @@ Compatibility
 -------------
 
 Package version 0.1.0 pins DAR to commit
-``abffd295b2842793996bdb84d8271d702dfdd975`` (version 0.1.21) and Python
+``f4a1836c3665e6bd487c01b29c9e7713d2c4621d`` (version 0.1.21) and Python
 >=3.13, <3.14.1 or >3.14.1,<3.15. CI builds a wheel from that exact source.
 T005b-git verified lock resolution and a clean install. Tests use fake model
 and provider boundaries.

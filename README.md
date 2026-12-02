@@ -29,7 +29,7 @@ declared Sphinx dependency.
 ## Compatibility and releases
 
 Version 0.1.0 pins DAR commit
-`abffd295b2842793996bdb84d8271d702dfdd975` (package version 0.1.21). That
+`f4a1836c3665e6bd487c01b29c9e7713d2c4621d` (package version 0.1.21). That
 revision provides the generation and typed-decision contracts consumed by the
 LFM3 family adapter. CI builds and tests against the same pinned revision.
 

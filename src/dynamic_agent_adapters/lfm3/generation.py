@@ -241,6 +241,7 @@ class LFM3GenerationAdapter:
         decoded = self._codec.decode(
             _slice_frames(codes, frame_count), return_dict=True
         )
+        context.raise_if_cancelled()
         waveform = _flatten_waveform(decoded)
         if not waveform:
             raise ModelAdapterContractError("LFM3 generated audio is malformed")
