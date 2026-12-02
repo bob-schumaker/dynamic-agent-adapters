@@ -479,9 +479,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     independent option selection, ordinal rating, and numeric-estimate
     requests through exact locally
     loaded checkpoints, host-prepared SystemOne engines, and the adapter
-    mapper. A separate no-weight adapter-boundary probe rejects one
-    representative unsupported modality set for each of the six profiles
-    before execution-context checks or host dispatch; exact output is in
+    mapper. A separate no-weight adapter-boundary probe enumerates undeclared
+    input-modality/output-mode pairs for all six profiles and rejects each
+    before execution-context checks or host dispatch; exact counts are in
     `qualification.md`. Both d1 profiles also pass JSON-state `noul` through
     their host-bound SystemOne paths. Their JSON+image cases return calibrated
     red/blue choices;
@@ -498,8 +498,8 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     source part and character range. d1-2B text+video returns a calibrated
     red/blue score vector; d1-Omni text+audio returns the expected typed count
     of three beeps. Every declared modality/output variant now has at least one
-    exact adapter invocation. Exhaustive denied-combination coverage, other d1
-    answer kinds, and complete semantic/bounds cases remain open. The 1.7B
+    exact adapter invocation. Invalid output formats, malformed request shapes,
+    other d1 answer kinds, and complete semantic/bounds cases remain open. The 1.7B
     and VL probes now record successful single-inference MPS fit, but fit at
     larger bounds and sustained-load evidence remain open.
     LFM3-Audio and Omni text+audio input now both execute through the exact

@@ -992,18 +992,28 @@ PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/
 
 ## Denied capability boundary probe — 2026-12-02
 
-The opt-in probe `scripts/probe_denied_capabilities.py` exercised one
-representative unsupported modality set for each profile through the adapter's
-private qualification call path. LFM3-1.7B rejected image input, VL rejected
-image+video, Audio rejected image input, Omni rejected image+video, d1-2B
-rejected audio input, and d1-Omni rejected video input. Each request raised the
-profile capability error before checking the execution context or calling the
-inert host stub (`host_calls=0`); all six profiles remained unavailable.
+The opt-in probe `scripts/probe_denied_capabilities.py` enumerated the
+nonempty input-modality subsets in the adapter's text/JSON/image/video/audio
+universe and skipped only exact descriptor variants. Generation profiles
+cross text with each media subset and all declared generation output modes;
+Omni also includes every media-only subset. Decision profiles cover all
+nonempty modality subsets. Results:
 
-This verifies representative descriptor enforcement and rejection ordering at
-the adapter boundary. The probe does not load checkpoint materials or qualify
-runtime/processor rejection, and it is not an exhaustive enumeration of every
-unsupported combination. Exact command and output:
+| Profile | Undeclared pairs rejected | Declared pairs skipped |
+| --- | ---: | ---: |
+| LFM3-1.7B | 7 | 1 |
+| LFM3-VL-2B | 5 | 3 |
+| LFM3-Audio-2B | 20 | 4 |
+| LFM3-Omni-2B | 35 | 10 |
+| d1-2B | 25 | 6 |
+| d1-Omni-2B | 25 | 6 |
+
+Every undeclared pair raised its capability error before checking the
+execution context or calling the inert host stub (`host_calls=0`). All six
+profiles remained unavailable. This verifies descriptor enforcement and
+rejection ordering at the adapter boundary. The probe does not load checkpoint
+materials or qualify invalid output formats, malformed requests,
+runtime/processor rejection, or model behavior. Exact command and output:
 
 ```bash
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" poetry run python scripts/probe_denied_capabilities.py
