@@ -160,6 +160,18 @@ the tested `5.26.0.dev0` runtime candidate, not reproduced on `5.23.0` for
 these inputs. They are narrow smoke cases only; broader semantic acceptance,
 resource bounds, model fit, and release criteria remain open.
 
+The same prompts also passed through `ModelAdapterExecutionFacade` with
+qualification-only cloned descriptors: 1.7B returned the arithmetic text and
+VL returned `Red`; each call completed and the VL input handle was revoked.
+The temporary limits were 16,384 input bytes, 4 input parts, 4,096 image
+pixels, 24 output tokens, and 16,384 output/result bytes. These caps do not
+change the production descriptors. The exact invocations were:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --prompt 'What is 19 plus 23? Answer with only the number.'
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --dar-facade --prompt 'Is this image mostly red, blue, or green? Answer with one color.'
+```
+
 ## Audio-input adapter paths — 2026-12-02
 
 The LFM3-Audio and Omni generation adapters were invoked with their exact
