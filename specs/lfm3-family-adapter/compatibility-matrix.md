@@ -31,6 +31,11 @@ weights-bound media resolver, with both handles revoked after completion under
 qualification-only caps. These probes do not change the fake-only test suite or
 profile availability.
 
+Audio and Omni `audio` and `text+audio` outputs also pass through the canonical
+DAR façade with host-supplied output bounds; all four rows publish and read back
+their bounded payloads, and cancellation after staging discards each output.
+This is host qualification evidence, not production-bound approval.
+
 A separate opt-in adapter-boundary probe enumerates every undeclared
 input-modality/output-mode pair in the adapter modality universe. The
 25 denied decision modality sets per d1 profile and each denied generation
