@@ -585,8 +585,23 @@ This isolates the observed issue to a compatibility regression in the
 `5.26.0.dev0` runtime candidate for these checkpoint implementations on MPS;
 the prompts and processor/image path are not the cause. The two checkpoint
 implementations share the LFM3 text decoder, so that path is the likely common
-area, but the specific Transformers internal change has not been isolated.
-`5.23.0` is now the active runtime candidate for both profiles, using the
+area. Source inspection narrows the likely fault to the generation-cache API
+rename: Transformers `5.23.0` passes the cache to the checkpoint as
+`past_key_values`, matching both pinned LFM3 forward signatures. In
+`5.26.0.dev0`, the base generation path prepares and forwards it as `cache`;
+the remote checkpoint forward methods still accept `past_key_values` and
+collect unknown keyword arguments in `**kwargs`. Transformers adds backward
+compatibility for the old name on returned `ModelOutput` objects, but the
+inspected forward path does not translate the new input keyword for this
+remote model. Generation can therefore slice to the uncached suffix using the
+cache while the checkpoint forward receives no past state, which is
+consistent with the incoherent continuation and repeated VL color token.
+This is a source-level explanation consistent with the controlled A/B output,
+not a dynamic isolation of the cache contents during a failing MPS run; the
+current execution environment has no available MPS device for that
+instrumentation. The specific regression is therefore narrowed to the
+cache-input compatibility boundary, not proven by an instrumented failing
+call. `5.23.0` is now the active runtime candidate for both profiles, using the
 already-hashed `transformers-5.23.0.txt` lock. Keep the 5.26 lock as recorded
 failure evidence; do not use it for these two profiles.
 

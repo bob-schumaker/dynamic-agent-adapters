@@ -185,9 +185,12 @@ processor but produced repeated `Red` tokens for a synthetic red image. Under
 the same prompt, image, chat-template flags, seed, BF16 weights, sampling
 parameters, PyTorch 2.15.0 and MPS device, Transformers `5.23.0` returned the
 direct answer `Red`. `5.23.0` is now the active runtime candidate; controlled
-A/B outputs are in the [qualification record](../../qualification.md). The
-exact internal Transformers regression remains unidentified. Broader image,
-video, bounds, and lifecycle cases remain unqualified.
+A/B outputs are in the [qualification record](../../qualification.md).
+Source comparison narrows the likely regression to Transformers 5.26's
+generation-cache input rename: the helper passes `cache`, while the shared
+checkpoint decoder still consumes `past_key_values`. The qualification record
+explains why this diagnosis is not dynamically instrumented on the failing
+MPS path. Broader image, video, bounds, and lifecycle cases remain unqualified.
 
 ## Sources and documentary validation
 

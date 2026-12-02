@@ -113,7 +113,11 @@ flags, seed, BF16 weights, sampling parameters, PyTorch 2.15.0 and MPS device,
 `5.26.0.dev0` generated incoherent text while Transformers `5.23.0` returned
 `OK` for the direct-answer prompt. `5.23.0` is the active runtime candidate;
 the reproducible A/B output is in the [qualification record](../../qualification.md).
-The exact internal Transformers regression remains unidentified. This smoke
+Source comparison narrows the likely regression to Transformers 5.26's
+generation-cache input rename: its generation helper passes `cache`, while
+this checkpoint's forward signature still consumes `past_key_values`. The
+qualification record explains the evidence and why this remains a source-level
+diagnosis rather than a dynamically instrumented failing MPS call. This smoke
 case does not qualify the complete semantic, limits, or lifecycle requirements.
 
 ## Sources
