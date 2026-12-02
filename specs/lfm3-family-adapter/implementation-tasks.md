@@ -498,6 +498,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     tone; their outputs and exact commands are recorded in `qualification.md`.
     The Audio description did not match the pure tone, and Omni's result is only
     approximate, so this is invocation evidence rather than semantic acceptance.
+    A separate 1.44-second locally synthesized English phrase is transcribed
+    exactly by both Audio and Omni when the user text explicitly requests
+    transcription; both exact speech probes are recorded in `qualification.md`.
+    This does not qualify open-ended sound understanding, and the Audio
+    checkpoint README's recommended ASR system-role prompt is not represented
+    by the current user-text-only generation request.
     Both audio-input rows also pass through DAR's receiver-owned resolver with
     `--dar-facade`; exact weights-bound handles are revoked after completion.
     This proves receiver resolution/revocation for the one-second WAV under

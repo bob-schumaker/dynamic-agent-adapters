@@ -64,7 +64,7 @@ class _ProbeContext:
             self.payload = payload
 
         def resolve(self, reference: ModelMediaInputReference) -> bytes:
-            if reference.reference_id != "synthetic-440hz-tone":
+            if reference.reference_id != "synthetic-audio-input":
                 raise ModelAdapterContractError("probe audio reference is not bound")
             return self.payload
 
@@ -150,7 +150,9 @@ class _FacadeAdapter:
         return result
 
 
-def _run_through_dar_facade(adapter, request, profile, args, captured_model, payload):
+def _run_through_dar_facade(
+    adapter, request, profile, args, captured_model, payload, duration_ms
+):
     variant = next(
         row for row in profile.descriptor.profile.variants
         if row.input_modalities == frozenset({ModelModality.TEXT, ModelModality.AUDIO})
@@ -159,7 +161,7 @@ def _run_through_dar_facade(adapter, request, profile, args, captured_model, pay
     limits = ModelAdapterLimits(
         max_input_bytes=65_536,
         max_input_parts=4,
-        max_audio_duration_ms=1_000,
+        max_audio_duration_ms=duration_ms,
         max_audio_items=1,
         max_output_tokens=96,
         max_output_bytes=16_384,
@@ -189,7 +191,7 @@ def _run_through_dar_facade(adapter, request, profile, args, captured_model, pay
         modality=ModelModality.AUDIO,
         media_type="audio/wav",
         content=payload,
-        duration_ms=1_000,
+        duration_ms=duration_ms,
         expires_at=now + timedelta(minutes=5),
         now=now,
     )
@@ -243,7 +245,9 @@ def _run_through_dar_facade(adapter, request, profile, args, captured_model, pay
         "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
         "device": str(captured_model.model.device),
         "dtype": str(next(captured_model.model.parameters()).dtype),
-        "synthetic_input": "1 s mono 16 kHz 440 Hz sine",
+        "synthetic_input": str(args.audio_wav)
+        if args.audio_wav
+        else "1 s mono 16 kHz 440 Hz sine",
         "output": result.text,
         "dar_facade": True,
         "input_media_revoked": True,
@@ -257,7 +261,8 @@ def _make_request(profile, args, reference):
     prompt = ModelInputPart(
         "prompt",
         "text",
-        text="In one short sentence, identify the sound in the audio. Do not explain your reasoning.",
+        text=args.prompt
+        or "In one short sentence, identify the sound in the audio. Do not explain your reasoning.",
     )
     input_parts = (prompt,) if args.cancel_audio_output else (
         prompt,
@@ -291,12 +296,21 @@ def _tone_wav() -> bytes:
     return stream.getvalue()
 
 
+def _wav_duration_ms(payload: bytes) -> int:
+    with wave.open(io.BytesIO(payload), "rb") as source:
+        if source.getframerate() != 16_000 or source.getnchannels() != 1:
+            raise ValueError("qualification audio must be mono 16 kHz WAV")
+        return round(source.getnframes() * 1000 / source.getframerate())
+
+
 def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=tuple(_SNAPSHOTS))
     parser.add_argument("--cancel-after-checks", type=int)
     parser.add_argument("--dar-facade", action="store_true")
     parser.add_argument("--cancel-after-model-return", action="store_true")
+    parser.add_argument("--audio-wav", type=Path, help="local mono 16 kHz WAV fixture")
+    parser.add_argument("--prompt", help="text task prompt paired with the audio")
     parser.add_argument(
         "--cancel-audio-output",
         action="store_true",
@@ -342,7 +356,13 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
         local_files_only=True,
     ).to("mps")
 
-    payload = _tone_wav()
+    payload = args.audio_wav.read_bytes() if args.audio_wav else _tone_wav()
+    duration_ms = _wav_duration_ms(payload)
+    input_label = (
+        str(args.audio_wav)
+        if args.audio_wav
+        else "1 s mono 16 kHz 440 Hz sine"
+    )
 
     def decode_audio(_reference, content):
         with wave.open(io.BytesIO(content), "rb") as source:
@@ -361,12 +381,12 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
             }
 
     reference = ModelMediaInputReference(
-        "synthetic-440hz-tone",
+        "synthetic-audio-input",
         ModelModality.AUDIO,
         "audio/wav",
         len(payload),
         hashlib.sha256(payload).hexdigest(),
-        duration_ms=1000,
+        duration_ms=duration_ms,
     )
     captured_model = _CaptureModel(model)
     adapter = LFM3GenerationAdapter(
@@ -388,7 +408,7 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
         if args.cancel_audio_output:
             parser.error("DAR façade audio-input probe currently requires text output")
         _run_through_dar_facade(
-            adapter, request, profile, args, captured_model, payload
+            adapter, request, profile, args, captured_model, payload, duration_ms
         )
         return
     torch.manual_seed(0)
@@ -430,7 +450,7 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
             "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
             "device": str(model.device),
             "dtype": str(next(model.parameters()).dtype),
-            "synthetic_input": "1 s mono 16 kHz 440 Hz sine",
+            "synthetic_input": input_label,
             "output": result.text,
             "profile_available": profile.available,
             "host_model_retained": model is adapter._model.model,

@@ -22,9 +22,10 @@
   adapter, but d1-Omni counts four beeps for the JSON state and three for the
   text state on the same clip. The corrected d1-2B numeric probe passes the
   actual `42`-bolt state to the model, which returns `346.46`; this remains a
-  semantic failure. LFM3-Audio and
-  Omni audio-input adapter paths return text, though
-  the Audio description does not match the pure tone. Both adapters also
+  semantic failure. LFM3-Audio and Omni audio-input adapter paths return text;
+  both exactly transcribe one local synthetic English phrase under an explicit
+  user instruction, while the Audio description of a pure tone remains wrong.
+  Both adapters also
   normalize and stage final audio through an in-memory publisher. Broader
   modality, bounds, and semantic cases remain pending.
 - M4.3 is in progress: exact local cancellation now stops generation for all
@@ -232,7 +233,33 @@ produce final text. They do not establish semantic acceptance for the
 synthetic tone, full audio bounds, other modality combinations, or lifecycle
 behavior, so M4.2 and M4.3 remain open.
 
-The same WAV input was then issued as a receiver-owned audio handle bound to
+The pinned Audio checkpoint's README describes ASR as a distinct audio task
+and demonstrates a `Perform ASR in English.` system prompt. The adapter maps
+its text input part into the user turn, so this probe uses an explicit user
+instruction and does not reproduce the documented system-role structure. To
+separate task format from acoustic input quality, a short synthetic spoken phrase was
+generated locally with the macOS `Samantha` voice and converted to mono 16 kHz
+PCM. Both adapters returned the exact phrase `The red car is parked.` when
+the user text asked for English transcription. The Audio call also passed
+through DAR's receiver-owned, weights-bound WAV resolver and revoked its input
+handle after completion; Omni completed with the same receiver path. Exact
+fixture and probe commands:
+
+```bash
+say -v Samantha -o /private/tmp/lfm3-audio-asr.aiff 'The red car is parked.'
+afconvert -f WAVE -d LEI16@16000 -c 1 /private/tmp/lfm3-audio-asr.aiff /private/tmp/lfm3-audio-asr.wav
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --audio-wav /private/tmp/lfm3-audio-asr.wav --prompt 'Transcribe the spoken English words exactly.' --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --audio-wav /private/tmp/lfm3-audio-asr.wav --prompt 'Transcribe the spoken English words exactly.' --dar-facade
+```
+
+The recording is 1,440 ms and 46,084 bytes. The façade used temporary
+qualification caps of 65,536 input bytes, four input parts, the measured audio
+duration, one audio item, 96 output tokens, and 16,384 output/result bytes.
+These runs show a successful speech-recognition case for both profiles; they
+do not resolve the pure-tone description failure or qualify broader audio
+understanding, limits, or lifecycle behavior.
+
+Separately, the one-second tone WAV was issued as a receiver-owned audio handle bound to
 the exact profile descriptor, pinned weights material, invocation, and input
 part. Both profiles completed through `ModelAdapterExecutionFacade`; the
 receiver revoked each input handle after the adapter returned. Commands from
