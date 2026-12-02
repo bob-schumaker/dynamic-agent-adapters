@@ -25,6 +25,14 @@
 - Availability: all six profiles currently remain unresolved and unavailable.
   This task list must not change that status absent the separate ADP-M4
   qualification evidence and approved release decision.
+- Regression recheck (2026-12-02): the adapter full suite passed **331 tests**
+  against the current adapter source and a temporary installed wheel built from
+  the current DAR checkout. The runner full suite passed **3063 tests**, with
+  3 skipped and 7 deselected, when run against runner `src/` with its declared
+  test dependency NLTK 3.10.3 installed into a temporary target. The shared
+  group venv still contains the older pinned Git DAR package and cannot serve
+  as the installed-distribution test environment for current local sources;
+  no project dependency files were changed for this recheck.
 
 ## Pre-M5 mapping checkpoint
 
