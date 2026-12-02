@@ -5,10 +5,10 @@
 - ADP-M4 was approved by the user on 2026-12-01.
 - The user confirmed LFM Open License acceptance and explicitly authorized
   downloading the six exact pinned snapshots into the Hugging Face cache.
-- Qualification has not started: the snapshots are absent and available disk
-  space is below the required download size.
-- No checkpoint was downloaded or loaded, no model code was executed, and no
-  profile availability was changed.
+- M4.0 is complete: all six exact snapshots are in the default cache and
+  `hf cache verify` found no missing or extra files.
+- Runtime qualification has not started: no checkpoint was loaded and no model
+  code was executed.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -31,10 +31,10 @@
 - `system_profiler` reports 36 GB unified memory. Model fit and sustained
   memory pressure remain untested.
 
-The cache preflight only enumerated package metadata, environment variables,
-and cache directory names. The later MPS check imported PyTorch but did not
-import Transformers/MLX, inspect checkpoint contents, or execute checkpoint
-code. PyTorch's current MPS documentation requires an MPS-enabled Apple
+The original cache preflight only enumerated package metadata, environment
+variables, and cache directory names. The later MPS check imported PyTorch but
+did not execute checkpoint code. PyTorch's current MPS documentation requires
+an MPS-enabled Apple
 device and macOS 15 or later; this host meets those platform prerequisites
 ([MPS backend](https://docs.pytorch.org/docs/stable/notes/mps.html),
 [macOS installation](https://docs.pytorch.org/get-started/)).
@@ -46,15 +46,16 @@ multiplication completed with result sum 64. This confirms host GPU access, not
 LFM3 compatibility or model qualification. The isolated smoke environment does
 not include NumPy and is not a profile dependency lock.
 
-On 2026-12-01 the user confirmed the license was accepted and authorized
-host-side downloads of the six exact pinned revisions into the Hugging Face
-cache. `hf download --dry-run` resolved all six commit pins and reported an
-aggregate payload of approximately 24 GB. The default cache has none of the
-six model directories; the data volume has only 10 GiB free and there is no
-alternate mounted volume. No model download was started. Resume only when the
-cache volume has enough free space for the complete payload plus operating
-headroom. Do not remove other cached models or user files without explicit
-approval for the specific cleanup operation.
+On 2026-12-01, `hf download --dry-run` resolved the six exact pins and reported
+an aggregate payload of approximately 24 GB. The user approved pruning the
+eight detached revisions identified by `hf cache prune --dry-run`; pruning
+freed 22.7 GB. The six snapshots were then downloaded with `hf download` at
+their exact pinned commits. `hf cache verify --revision <commit>
+--fail-on-missing-files --fail-on-extra-files` passed for each repository:
+LFM3-1.7B (24 files), LFM3-VL-2B (19), LFM3-Audio-2B (30), LFM3-Omni-2B (29),
+d1-2B (42), and d1-Omni-2B (47). The cache volume has 24 GiB free after the
+downloads. These checks verify snapshot identity and completeness only; no
+model was loaded and no repository code was executed.
 
 ## Candidate runtime package preflight — 2026-12-01
 
@@ -76,18 +77,18 @@ against the admitted exact local materials.
 
 | Profile | Pinned checkpoint revision | Runtime candidate | Local material | Qualification |
 | --- | --- | --- | --- | --- |
-| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0` | Not found | Not started |
-| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.26.0.dev0` | Not found | Not started |
-| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Not found | Not started |
-| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Not found | Not started |
-| `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Not found | Not started |
-| `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Not found | Not started |
+| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0` | Present; 24 files verified | Not started |
+| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.26.0.dev0` | Present; 19 files verified | Not started |
+| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Present; 30 files verified | Not started |
+| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Present; 29 files verified | Not started |
+| `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Present; 42 files verified | Not started |
+| `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Present; 47 files verified | Not started |
 
 ## Entry prerequisites
 
-1. The six exact pinned snapshots must be present in the configured local
-   cache. The user authorized host-side downloads for these pins; the adapter
-   itself does not download, resolve, or fall back to remote materials.
+1. **Complete:** the six exact pinned snapshots are present in the default
+   cache and verified. The adapter itself does not download, resolve, or fall
+   back to remote materials.
 2. The host/license owner confirms acceptance and entitlement under the
    applicable LFM Open License; the user confirmed license acceptance on
    2026-12-01.

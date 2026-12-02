@@ -352,14 +352,13 @@ separate ADP-M4 qualification gate.
 
 ADP-M4 was separately approved by the user on 2026-12-01. Qualification may
 begin only after M4.0's local-material and host/license entry gate passes. These
-tasks use only exact local snapshot revisions; the user has explicitly
-authorized host-side downloads of those pins into the Hugging Face cache. The
-adapter itself must not download or remotely fall back. Downloads remain
-pending adequate cache-volume space. Do not change profile availability before
-M4.4 records its evidence and release decision. Ordinary pytest/CI remains
-fake-only.
+tasks use only exact local snapshot revisions; the user explicitly authorized
+host-side downloads of those pins into the Hugging Face cache. The exact
+snapshots are now present and verified. The adapter itself must not download or
+remotely fall back. Do not change profile availability before M4.4 records its
+evidence and release decision. Ordinary pytest/CI remains fake-only.
 
-- [ ] M4.0 [entry gate] Admit the six exact local checkpoint snapshots and
+- [x] M4.0 [entry gate] Admit the six exact local checkpoint snapshots and
   confirm host/license acceptance.
   - Spec: FR-010; AC-001/005/007.
   - Plan: ADP-M4 entry/exit gate.
@@ -369,11 +368,16 @@ fake-only.
     confirms acceptance and entitlement under the applicable LFM Open License
     terms. The user confirmed license acceptance on 2026-12-01. Record only
     approved identifiers in repository evidence; do not commit private host
-    paths or credentials.
+    paths or credentials. All six exact snapshots were downloaded to the
+    default Hugging Face cache after the user approved pruning eight detached
+    revisions; the prune freed 22.7 GB. The snapshots passed `hf cache verify`
+    with `--fail-on-missing-files --fail-on-extra-files`: LFM3-1.7B 24 files,
+    VL 19, Audio 30, Omni 29, d1 42, and d1-Omni 47.
   - Validation: compare local snapshot identities with the six pinned values
-    in `qualification.md` and record the owner's acceptance confirmation. If
-    either condition is missing, stop qualification and leave all profiles
-    unavailable.
+    in `qualification.md` and record the owner's acceptance confirmation.
+    Complete: all identities and file inventories matched their pinned
+    revisions and the user confirmed license acceptance. No code was loaded or
+    executed. Keep every profile unavailable pending M4.1–M4.4.
 - [ ] M4.1 [qualification setup] Freeze per-runtime dependencies and exact
   host-loaded object bindings.
   - Spec: FR-003/007; AC-005/007/008.

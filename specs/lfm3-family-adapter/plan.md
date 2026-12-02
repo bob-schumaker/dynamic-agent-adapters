@@ -394,7 +394,8 @@ host binding only after ADP-M1/ADP-M2. The existing
 not an LFM3 qualification command. On 2026-12-01 the user explicitly
 authorized host-side downloads of only the six exact pinned checkpoint
 revisions into the Hugging Face cache after confirming license acceptance.
-Downloads remain pending adequate cache-volume space. This narrow operational
+The user approved pruning eight detached revisions to make room; all six exact
+pins were downloaded and verified in the cache. This narrow operational
 authorization does not grant the adapter responsibility for downloading,
 resolving, or remotely loading model materials.
 
