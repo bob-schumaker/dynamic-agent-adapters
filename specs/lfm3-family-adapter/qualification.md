@@ -506,6 +506,18 @@ Both outputs reported `deadline_expired_after_model_return: true`,
 `adapter_result_suppressed: true`, and `host_model_retained: true`. Publication
 rollback and broader host cleanup remain open.
 
+The DAR façade's publication boundary was rechecked with focused fake-backed
+tests at runner revision `b71d2347`: staged audio is discarded after
+cancellation, expired/cancelled text results are suppressed, and cleanup
+failures are redacted. The command and result were:
+
+```bash
+PYTHONPATH="$PWD/src" /Users/roschuma/Personal/dynamic-agents/.venv/bin/pytest -q tests/test_model_adapter_execution.py::test_generation_facade_discards_staged_audio_after_cancellation tests/test_model_adapter_execution.py::test_generation_facade_redacts_cleanup_failures tests/test_model_adapter_execution.py::test_generation_facade_suppresses_cancelled_or_expired_results
+```
+
+All three tests passed. This verifies the DAR façade with synthetic adapters;
+it does not establish atomic publication/rollback for each real LFM3 host path.
+
 Omni also declares image+audio and video+audio variants without a text part.
 The adapter previously rejected those rows and passed timestamp/frame
 *dictionaries* into Transformers, which expects frame arrays plus

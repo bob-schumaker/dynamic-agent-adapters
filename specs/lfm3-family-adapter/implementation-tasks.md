@@ -506,8 +506,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     bound. Both d1 probes also suppress late results when a synthetic deadline
     expires after the synchronous model call; this does not measure deadline
     response time or interrupt inference. Exact commands and observations are
-    in `qualification.md`. Deadline timing, cancellation during final audio
-    publication, publisher rollback, and broader cleanup evidence remain open.
+    in `qualification.md`. Three focused DAR façade tests pass for staged-audio
+    discard on cancellation, late-result suppression, and redacted cleanup
+    failures; they use synthetic adapters and do not establish rollback for
+    each real LFM3 host path. Deadline timing, cancellation during final audio
+    publication, and broader host cleanup evidence remain open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.
