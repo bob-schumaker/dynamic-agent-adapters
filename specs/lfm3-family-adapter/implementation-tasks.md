@@ -537,12 +537,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     not latency guarantees. d1 post-return deadline suppression measured
     0.106 ms and 0.125 ms; this does not measure deadline responsiveness
     during the synchronous host call.
-    Runner revision `2e8b0fb3` now has a regression test confirming that
-    cancellation after atomic publication returns the completed result and
-    leaves its handle readable; pre-promotion cancellation still discards
-    staged output. A cancellation arriving between the final context check
-    and promotion remains unqualified. Deadline/tail timing and broader
-    cleanup evidence remain open.
+    Runner revision `ffa94c08` defines the final context check as the last
+    cooperative cancellation observation before publication. Tests confirm
+    that cancellation detected before this check discards staged output,
+    while a signal racing at promotion entry or immediately after commit leaves
+    the completed result readable. Deadline/tail timing and broader cleanup
+    evidence remain open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.

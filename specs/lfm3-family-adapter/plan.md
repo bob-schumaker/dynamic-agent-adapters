@@ -92,11 +92,12 @@ does not satisfy or replace runtime qualification evidence.
   caps. One-run token-boundary and post-stage rollback timings are recorded
   for the four generation profiles, and post-return suppression timing for
   the two decision profiles; none is a latency guarantee.
-  The runner now defines cancellation after atomic output promotion as too late
-  to reverse the completed result; cancellation between the final context
-  check and promotion remains unqualified. Deadline/tail timing and broader
-  cleanup evidence remain incomplete; all six profiles remain unavailable
-  pending M4.4.
+  Runner revision `ffa94c08` defines the final context check as the last
+  cooperative cancellation observation before output promotion; a cancellation
+  racing after that check loses to a successful atomic commit. Focused tests
+  cover cancellation detected before the check, at promotion entry, and after
+  promotion. Deadline/tail timing and broader cleanup evidence remain
+  incomplete; all six profiles remain unavailable pending M4.4.
 
 ## Scope and ownership
 
