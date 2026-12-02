@@ -1259,15 +1259,21 @@ selection returned `backup` and `encrypt`. Ordinal rating returned `2.0`
 `42.0 bolts`. These outputs were mapped by the adapter; the host model remained
 bound and profile availability stayed false.
 
-The matching spatial probe did **not** meet its expected localization bound.
-For a 64×64 image with the synthetic rectangle at `(16, 8)` through `(47, 39)`,
-SystemOne returned `{top: 0.103, bottom: 0.586, left: 0.260, right: 0.483}`.
-The adapter maps this to `(x=0.260, y=0.103, width=0.223, height=0.483)`;
-the width falls outside the probe's ±0.2 tolerance around the expected 0.5.
-The raw model box already has the narrow width, so this is a model
-localization miss, not adapter coordinate translation. d1-2B passed the same
-fixture; spatial localization is not yet qualified for d1-Omni. Both profiles
-remain unavailable.
+The first spatial probe used the terse instruction “Locate the red rectangle.”
+For the 64×64 image with the rectangle at `(16, 8)` through `(47, 39)`,
+SystemOne returned `{top: 0.103, bottom: 0.586, left: 0.260, right: 0.483}`;
+the mapped width `0.223` fell outside the probe's ±0.2 tolerance around the
+expected `0.5`. The raw model box already had the narrow width, so this was a
+model localization miss, not adapter coordinate translation. A follow-up with
+an explicit full-box and normalized-coordinate instruction returned
+`{top: 0.075, bottom: 0.680, left: 0.161, right: 0.490}`, mapping to
+`(x=0.161, y=0.075, width=0.329, height=0.605)`. All four dimensions are
+within the existing ±0.2 tolerance. This establishes one passing d1-Omni
+spatial case and shows prompt sensitivity; broader spatial cases remain
+unqualified. The updated `--spatial-image` probe passed on the pinned MPS/BF16
+runtime, retained the host model, and kept profile availability false. d1-2B
+also passed the same fixture. Both profiles remain unavailable pending the
+full qualification and release gates.
 
 Exact offline commands from the group-workspace root:
 

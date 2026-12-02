@@ -516,10 +516,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     of three beeps. Every declared modality/output variant now has at least one
     exact adapter invocation. Missing and invalid audio output formats are
     rejected for every declared audio-output mode before host dispatch.
-    d1-2B passes the synthetic spatial rectangle probe; d1-Omni returns an
-    under-width rectangle outside the probe tolerance, so spatial localization
-    remains unqualified for that profile. Malformed request shapes, other d1
-    answer kinds, and complete semantic/
+    d1-2B and d1-Omni pass the synthetic spatial rectangle probe with an
+    explicit normalized full-box instruction; d1-Omni's terse-instruction
+    result was under-width, showing prompt sensitivity. Broader spatial
+    localization remains unqualified for d1-Omni. Malformed request shapes,
+    other d1 answer kinds, and complete semantic/
     bounds cases remain open. The 1.7B and VL probes now record successful
     single-inference MPS fit, but fit at
     larger bounds and sustained-load evidence remain open.

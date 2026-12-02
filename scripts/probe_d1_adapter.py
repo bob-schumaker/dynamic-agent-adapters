@@ -367,7 +367,12 @@ def _validate_probe_mode(args, parser) -> None:
 def _probe_question(args) -> ModelDecisionQuestion:
     if args.spatial_image:
         return ModelDecisionQuestion(
-            "rectangle", "Locate the red rectangle.", (),
+            "rectangle",
+            (
+                "Return the full bounding box of the solid red rectangle, with its top, "
+                "bottom, left, and right edges as normalized coordinates from 0 to 1."
+            ),
+            (),
             frozenset({"spatial"}),
         )
     if args.ordinal_rating:
