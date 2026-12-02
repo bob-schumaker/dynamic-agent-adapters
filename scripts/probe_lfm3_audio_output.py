@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import os
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -84,8 +85,9 @@ class _ProbePublisher:
 
 
 class _ProbeContext:
-    effective_limits = ModelAdapterLimits(max_output_tokens=24)
-    output_publisher = _ProbePublisher()
+    def __init__(self, effective_limits: ModelAdapterLimits) -> None:
+        self.effective_limits = effective_limits
+        self.output_publisher = _ProbePublisher()
 
     def raise_if_cancelled(self) -> None:
         return None
@@ -138,7 +140,7 @@ class _QualificationAdapter:
         return self.adapter._generate_profile_call(request, context)
 
 
-def _execute_dar_probe(adapter, profile, request, args, revision, model):
+def _execute_dar_probe(adapter, profile, request, args, revision, model, limits):
     invocation_id = "lfm3-audio-qualification"
     cancellation = _ProbeCancellation()
     output_service = _ProbeOutputHandles(
@@ -158,7 +160,7 @@ def _execute_dar_probe(adapter, profile, request, args, revision, model):
                 invocation_id=invocation_id,
                 now=datetime.now(UTC),
                 cancellation=cancellation,
-                effective_limits=_PROBE_LIMITS,
+                effective_limits=limits,
             )
         )
     except ModelAdapterExecutionError as error:
@@ -180,9 +182,10 @@ def _execute_dar_probe(adapter, profile, request, args, revision, model):
                 "staged_output_discarded": True,
                 "host_model_retained": model is adapter._model,
                 "qualification_caps": {
-                    "output_bytes": _PROBE_LIMITS.max_output_bytes,
-                    "audio_samples": _PROBE_LIMITS.max_output_audio_samples,
-                    "audio_duration_ms": _PROBE_LIMITS.max_output_audio_duration_ms,
+                    "output_bytes": limits.max_output_bytes,
+                    "audio_samples": limits.max_output_audio_samples,
+                    "audio_duration_ms": limits.max_output_audio_duration_ms,
+                    "output_tokens": limits.max_output_tokens,
                 },
                 "profile_available": profile.available,
             }
@@ -207,9 +210,35 @@ def main() -> None:
         action="store_true",
         help="cancel after DAR stages the complete audio result; requires --dar-facade",
     )
+    parser.add_argument(
+        "--prompt",
+        default="The quick brown fox jumps over the lazy dog.",
+        help="synthetic text to speak",
+    )
+    parser.add_argument(
+        "--output-tokens",
+        type=int,
+        default=_PROBE_LIMITS.max_output_tokens,
+        help="temporary generation token cap for stress probes",
+    )
+    parser.add_argument(
+        "--audio-duration-cap-ms",
+        type=int,
+        default=_PROBE_LIMITS.max_output_audio_duration_ms,
+        help="temporary DAR output-duration cap for stress probes",
+    )
     args = parser.parse_args()
     if args.cancel_after_stage and not args.dar_facade:
         parser.error("--cancel-after-stage requires --dar-facade")
+    if args.output_tokens <= 0:
+        parser.error("--output-tokens must be positive")
+    if args.audio_duration_cap_ms <= 0:
+        parser.error("--audio-duration-cap-ms must be positive")
+    limits = replace(
+        _PROBE_LIMITS,
+        max_output_tokens=args.output_tokens,
+        max_output_audio_duration_ms=args.audio_duration_cap_ms,
+    )
     model_id, revision = _PROFILES[args.profile]
     directory = (
         Path.home()
@@ -260,7 +289,7 @@ def main() -> None:
             ModelInputPart(
                 "text",
                 "text",
-                text="The quick brown fox jumps over the lazy dog.",
+                text=args.prompt,
             ),
         ),
         args.output_mode,
@@ -269,12 +298,12 @@ def main() -> None:
     torch.manual_seed(0)
     if args.dar_facade:
         result, publication = _execute_dar_probe(
-            adapter, profile, request, args, revision, model
+            adapter, profile, request, args, revision, model, limits
         )
         if result is None:
             return
     else:
-        result = adapter._generate_profile_call(request, _ProbeContext())
+        result = adapter._generate_profile_call(request, _ProbeContext(limits))
     if (
         not result.media_outputs
         or result.media_outputs[0].sample_count is None
@@ -303,9 +332,10 @@ def main() -> None:
                 len(published_content) if published_content is not None else None
             ),
             "qualification_caps": {
-                "output_bytes": _PROBE_LIMITS.max_output_bytes,
-                "audio_samples": _PROBE_LIMITS.max_output_audio_samples,
-                "audio_duration_ms": _PROBE_LIMITS.max_output_audio_duration_ms,
+                "output_bytes": limits.max_output_bytes,
+                "audio_samples": limits.max_output_audio_samples,
+                "audio_duration_ms": limits.max_output_audio_duration_ms,
+                "output_tokens": limits.max_output_tokens,
             }
             if args.dar_facade
             else None,

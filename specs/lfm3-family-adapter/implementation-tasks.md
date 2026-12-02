@@ -532,6 +532,15 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     bounds cases remain open. All six profiles now have a successful
     representative one-inference MPS snapshot; fit at larger effective bounds,
     concurrent load, and sustained memory pressure remain unqualified.
+    Extended Audio/Omni `text+audio` probes exercised 384 output tokens: Audio
+    generated 1,935,360 bytes/483,840 samples/20,160 ms and was admitted at an
+    exact temporary duration cap of 20,160 ms; it was rejected at the default
+    20,000 ms cap before publication. Omni published 337,920 bytes/84,480
+    samples/3,520 ms under the same cap. Both outputs were read back and
+    verified. The Audio text ended mid-repetition; Omni stopped much earlier,
+    so neither probe establishes complete speech quality or a model maximum.
+    These are host-specific test caps, not production limits; exact results
+    and commands are in `qualification.md`.
     One LFM3-1.7B MPS/BF16 call also completed at the exact 16,384-byte
     temporary total-input cap (4,106 tokenizer input tokens) and reached the
     24-token output cap; memory observations are recorded in

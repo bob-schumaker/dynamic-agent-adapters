@@ -1593,6 +1593,45 @@ the profile unavailable. Single-run cancellation observations were 1.088 ms
 0.849 ms (Omni `text+audio`); these are host observations, not latency
 guarantees.
 
+### Extended text+audio output-bound exercise
+
+A longer synthetic read-aloud request exercised output bounds near their
+temporary host values. With Audio-2B's default 20,000 ms duration cap, the
+DAR façade rejected a 384-token request before publication. A direct
+qualification invocation of the same request produced 1,935,360 bytes,
+483,840 samples, and 20,160 ms, showing that duration alone exceeded the
+temporary cap by 160 ms; byte and sample limits were still within bounds. The
+façade failure was fail-closed and published no output.
+
+The same Audio-2B request then passed through DAR with the test-only audio
+duration cap set to exactly 20,160 ms. DAR published and read back all
+1,935,360 bytes; the result was exactly at the duration cap and below the
+2,000,000-byte and 500,000-sample caps. The generated read-aloud text repeated
+the sentence and ended partway through a repetition. This establishes output
+admission, bounded staging, and readback for this observed payload, not
+complete or intelligible speech quality, a model maximum, peak memory, or a
+production limit. Process high-water RSS was 1,346,764,800 bytes; post-call
+MPS current and driver allocations were 3,962,497,536 and 4,362,813,440 bytes;
+the reported recommended maximum was 30,150,672,384 bytes. These are host
+snapshots, not peak allocation measurements.
+
+Omni-2B received the same prompt, 384-token output ceiling, and 20,160 ms
+temporary duration cap through DAR. It published and read back 337,920 bytes,
+84,480 samples, and 3,520 ms, with text containing 15 repetitions. The model
+stopped substantially earlier than Audio-2B; this does not establish Omni's
+maximum output bound. Process high-water RSS was 976,896,000 bytes; post-call
+MPS current and driver allocations were 4,341,260,288 and 4,379,590,656 bytes;
+the reported recommended maximum was 30,150,672,384 bytes. Both profiles
+remain unavailable pending the other M4.2 evidence and M4.4 release decisions.
+
+The probe takes its prompt, token ceiling, and temporary audio-duration cap as
+arguments. Exact successful façade commands from the adapter repository root:
+
+```bash
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --output-mode text+audio --dar-facade --output-tokens 384 --audio-duration-cap-ms 20160 --prompt "Read exactly the following sentence aloud twenty times, with a brief pause between each repetition: The red car is parked beside the old blue house near the river."
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode text+audio --dar-facade --output-tokens 384 --audio-duration-cap-ms 20160 --prompt "Read exactly the following sentence aloud twenty times, with a brief pause between each repetition: The red car is parked beside the old blue house near the river."
+```
+
 Exact Audio/Omni output commands from the adapter repository root:
 
 ```bash
