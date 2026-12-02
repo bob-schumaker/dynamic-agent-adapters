@@ -536,8 +536,8 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     failures; they use synthetic adapters and do not establish rollback for
     text/VL host paths. Exact Audio and Omni adapters also publish through the
     DAR façade under qualification-only caps; cancellation after staging
-    discards the output on both profiles. Deadline/tail timing and broader
-    host cleanup evidence remain open. Exact LFM3-1.7B
+    discards the output on both profiles. Repeated/tail deadline timing and
+    broader host cleanup evidence remain open. Exact LFM3-1.7B
     and VL image rows also suppress a late result through the DAR façade
     after adapter return. The VL image input uses a material-bound receiver
     handle that is revoked after cancellation. The VL video row now also
@@ -553,7 +553,13 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     measured 0.264 ms and 0.423 ms for 1.7B/VL. These are host observations,
     not latency guarantees. d1 post-return deadline suppression measured
     0.106 ms and 0.125 ms; this does not measure deadline responsiveness
-    during the synchronous host call.
+    during the synchronous host call. One-run 100 ms DAR deadlines also stop
+    generation after one event for all four LFM3 profiles, suppress results,
+    retain models, and revoke receiver media handles; observed post-deadline
+    rejection intervals were 191.135 ms (1.7B text), 236.751 ms (VL image),
+    166.462 ms (VL video), 134.289 ms (Audio), and 176.599 ms (Omni). These
+    synthetic measurements are not guarantees; repeated/tail response and
+    broader host cleanup evidence remain open.
     Runner revision `ffa94c08` defines the final context check as the last
     cooperative cancellation observation before publication. Tests confirm
     that cancellation detected before this check discards staged output,

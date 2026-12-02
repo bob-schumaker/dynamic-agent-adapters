@@ -37,8 +37,10 @@
   after completion. Exact text/VL results also suppress through DAR's
   façade after adapter return; Audio/Omni audio outputs publish through DAR,
   and post-stage cancellation discards them. The final-check/publication race
-  boundary is covered by focused runner tests. Deadline/tail timing and broader
-  cleanup evidence remain pending.
+  boundary is covered by focused runner tests. Cooperative deadline expiry is
+  now observed during generation for all four LFM3 generation profiles. These
+  are one-run timing observations; repeated/tail timing and broader cleanup
+  evidence remain pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -712,6 +714,32 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 These are single-run host observations, not latency guarantees or hard-deadline
 claims; repeated/tail timing and cancellation during prefill, preprocessing,
 or an in-flight device kernel remain unqualified.
+
+### Cooperative deadline expiry during LFM3 generation — 2026-12-02
+
+The DAR façade assigned a deadline 100 ms after invocation start. For all four
+generation profiles, cooperative checks stopped generation after one streamed
+event/token, suppressed the incomplete result, retained the host model, and
+revoked every receiver-owned input handle. The measured interval from the
+deadline instant to façade rejection was 191.135 ms for LFM3-1.7B text,
+236.751 ms for VL image, 166.462 ms for VL video, 134.289 ms for Audio input,
+and 176.599 ms for Omni input. A 750 ms Audio control completed before expiry,
+so it is not deadline evidence. Commands from the adapter repository root:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --deadline-after-ms 100 --prompt 'What is 19 plus 23? Answer with only the number.'
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --dar-facade --deadline-after-ms 100
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video --dar-facade --deadline-after-ms 100
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --dar-facade --deadline-after-ms 100
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --dar-facade --deadline-after-ms 100
+```
+
+The 100 ms interval is a synthetic probe deadline, not a product latency target.
+The measured overrun includes completion of the current device work and the
+next cooperative observation. These single samples establish stop/suppression
+and cleanup behavior under these fixtures; they are not worst-case or tail
+latency guarantees, and prefill, preprocessing, and an in-flight device kernel
+are not forcibly interrupted.
 
 ### Late deadline suppression — d1 profiles — 2026-12-02
 

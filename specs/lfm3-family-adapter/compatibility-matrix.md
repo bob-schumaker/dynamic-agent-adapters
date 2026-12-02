@@ -26,6 +26,12 @@ weights-bound media resolver, with both handles revoked after completion under
 qualification-only caps. These probes do not change the fake-only test suite or
 profile availability.
 
+One-run 100 ms façade deadlines also stop all four generation profiles after
+one generated event/token, suppress the result, retain the host model, and
+revoke receiver-owned media handles. Observed post-deadline rejection took
+134–237 ms on the tested fixtures; these are host observations, not latency
+guarantees or production deadline settings.
+
 ## Profiles
 
 | Profile | Checkpoint revision | Candidate runtime | Contract-level inputs and outputs | Current disposition |

@@ -159,7 +159,9 @@ class _QualificationAdapter:
         return result
 
 
-def _run_through_dar_facade(adapter, request, model, profile, revision, args, captured):
+def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boundary.
+    adapter, request, model, profile, revision, args, captured
+):
     modalities = frozenset(
         ModelModality.TEXT if part.kind == "text" else part.media.modality
         for part in request.input_parts
@@ -247,6 +249,11 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
         ),
         material=material,
     )
+    deadline_monotonic = (
+        time.monotonic() + args.deadline_after_ms / 1000
+        if args.deadline_after_ms is not None
+        else None
+    )
     try:
         result = asyncio.run(
             ModelAdapterExecutionFacade(input_handles=input_service).execute_generation(
@@ -256,9 +263,43 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
                 invocation_id=invocation_id,
                 now=now if input_service is not None else datetime.now(UTC),
                 cancellation=cancellation,
+                deadline_monotonic=deadline_monotonic,
             )
         )
     except ModelAdapterExecutionError as error:
+        if args.deadline_after_ms is not None:
+            if "deadline" not in str(error):
+                raise
+            if captured.get("generated_tokens", 0) <= 0:
+                raise SystemExit("deadline expired without observing generated tokens") from error
+            if (
+                input_service is not None
+                and input_reference is not None
+                and input_reference.reference_id in input_service._records
+            ):
+                raise SystemExit("expired media input remained in receiver storage") from error
+            print(
+                {
+                    "profile": args.profile,
+                    "checkpoint_revision": revision,
+                    "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
+                    "device": str(model.device),
+                    "dtype": str(next(model.parameters()).dtype),
+                    "deadline_after_ms": args.deadline_after_ms,
+                    "deadline_expired": True,
+                    "generated_tokens_before_stop": captured["generated_tokens"],
+                    "deadline_response_ms": round(
+                        (time.monotonic() - deadline_monotonic) * 1000, 3
+                    ),
+                    "adapter_result_suppressed": True,
+                    "host_model_retained": model is adapter._model,
+                    "input_media_revoked": input_reference is None
+                    or input_reference.reference_id not in input_service._records,
+                    "profile_available": profile.available,
+                    "memory": _memory_report(),
+                }
+            )
+            return
         if not args.cancel_after_model_return or "cancelled" not in str(error):
             raise
         if captured.get("generated_tokens", 0) <= 0:
@@ -396,6 +437,7 @@ def _parse_args():
         action="store_true",
         help="signal cancellation after the model returns but before adapter normalization",
     )
+    parser.add_argument("--deadline-after-ms", type=int)
     args = parser.parse_args()
     if args.video and args.profile != "lfm3-vl-2b":
         parser.error("--video is supported only for lfm3-vl-2b")
@@ -405,6 +447,12 @@ def _parse_args():
         parser.error("--image-color applies only to the VL image row")
     if args.dar_facade and args.cancel_after_checks is not None:
         parser.error("the DAR façade probe supports post-return cancellation only")
+    if args.deadline_after_ms is not None and not args.dar_facade:
+        parser.error("--deadline-after-ms requires --dar-facade")
+    if args.deadline_after_ms is not None and args.deadline_after_ms <= 0:
+        parser.error("--deadline-after-ms must be positive")
+    if args.deadline_after_ms is not None and args.cancel_after_model_return:
+        parser.error("choose either a deadline or post-return cancellation")
     if args.cancel_after_checks is not None and args.cancel_after_model_return:
         parser.error("choose either token-level or post-return cancellation")
     return args

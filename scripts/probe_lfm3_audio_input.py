@@ -150,7 +150,7 @@ class _FacadeAdapter:
         return result
 
 
-def _run_through_dar_facade(
+def _run_through_dar_facade(  # noqa: C901 - probe execution and reporting boundary.
     adapter, request, profile, args, captured_model, payload, duration_ms
 ):
     variant = next(
@@ -209,14 +209,43 @@ def _run_through_dar_facade(
         adapter=_FacadeAdapter(adapter, cancellation, args.cancel_after_model_return),
         material=material,
     )
+    deadline_monotonic = (
+        time.monotonic() + args.deadline_after_ms / 1000
+        if args.deadline_after_ms is not None
+        else None
+    )
     try:
         result = asyncio.run(
             ModelAdapterExecutionFacade(input_handles=input_service).execute_generation(
                 binding, request, issuer_id=issuer_id, invocation_id=invocation_id,
                 now=now, cancellation=cancellation,
+                deadline_monotonic=deadline_monotonic,
             )
         )
     except ModelAdapterExecutionError as error:
+        if args.deadline_after_ms is not None:
+            if "deadline" not in str(error):
+                raise
+            if captured_model.generated_tokens <= 0:
+                raise SystemExit("deadline expired without observing generated tokens") from error
+            if input_reference.reference_id in input_service._records:
+                raise SystemExit("expired audio input remained in receiver storage") from error
+            print({
+                "profile": args.profile,
+                "checkpoint_revision": profile.revision,
+                "dar_facade": True,
+                "deadline_after_ms": args.deadline_after_ms,
+                "deadline_expired": True,
+                "generated_events_before_stop": captured_model.generated_tokens,
+                "deadline_response_ms": round(
+                    (time.monotonic() - deadline_monotonic) * 1000, 3
+                ),
+                "adapter_result_suppressed": True,
+                "input_media_revoked": True,
+                "profile_available": profile.available,
+                "host_model_retained": captured_model.model is adapter._model.model,
+            })
+            return
         if not args.cancel_after_model_return or "cancelled" not in str(error):
             raise
         if captured_model.generated_tokens <= 0:
@@ -309,6 +338,7 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
     parser.add_argument("--cancel-after-checks", type=int)
     parser.add_argument("--dar-facade", action="store_true")
     parser.add_argument("--cancel-after-model-return", action="store_true")
+    parser.add_argument("--deadline-after-ms", type=int)
     parser.add_argument("--audio-wav", type=Path, help="local mono 16 kHz WAV fixture")
     parser.add_argument("--prompt", help="text task prompt paired with the audio")
     parser.add_argument(
@@ -321,6 +351,12 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
         parser.error("--cancel-audio-output requires --cancel-after-checks")
     if args.cancel_after_model_return and not args.dar_facade:
         parser.error("--cancel-after-model-return requires --dar-facade")
+    if args.deadline_after_ms is not None and not args.dar_facade:
+        parser.error("--deadline-after-ms requires --dar-facade")
+    if args.deadline_after_ms is not None and args.deadline_after_ms <= 0:
+        parser.error("--deadline-after-ms must be positive")
+    if args.deadline_after_ms is not None and args.cancel_after_model_return:
+        parser.error("choose either a deadline or post-return cancellation")
     model_id, revision = _SNAPSHOTS[args.profile]
     snapshot = (
         Path.home()
