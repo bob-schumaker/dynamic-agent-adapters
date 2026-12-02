@@ -1590,3 +1590,14 @@ runner repository root:
 ```bash
 PYTHONPATH=src poetry run pytest tests/test_model_adapter_execution.py::test_generation_facade_admits_exact_total_input_limit_and_rejects_one_byte_over -q
 ```
+
+The same fake-backed check covers text output-byte and serialized result-byte
+limits: exact size is admitted, and one additional UTF-8 byte is rejected for
+each limit. The adapter call occurs, but the oversized result is not returned.
+This exercises result validation at the generic runner boundary; it does not
+qualify an LFM3 generation cap. Run the parametrized check from the runner
+repository root:
+
+```bash
+PYTHONPATH=src poetry run pytest tests/test_model_adapter_execution.py::test_generation_facade_admits_exact_text_output_limit_and_rejects_one_byte_over -q
+```

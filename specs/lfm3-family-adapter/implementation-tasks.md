@@ -553,6 +553,8 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     exactly the effective total input-byte limit is admitted, while one byte
     over is rejected before adapter dispatch. This verifies the generic runner
     boundary only; it does not establish an LFM3 production limit or model fit.
+    Parallel fake-adapter checks admit exact text output-byte and result-byte
+    limits and reject one byte over for each before returning a result.
     LFM3-Audio and Omni text+audio input now both execute through the exact
     local adapter path using a generated 440 Hz
     tone; their outputs and exact commands are recorded in `qualification.md`.
