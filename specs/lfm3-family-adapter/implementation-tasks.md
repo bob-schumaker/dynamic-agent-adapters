@@ -461,11 +461,13 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     text and repeated VL output to Transformers 5.26.0.dev0. Under 5.23.0,
     the 1.7B adapter returns the expected arithmetic value `42` for two
     prompts and `Paris` for a factual prompt; one number-only prompt included
-    extra explanation. VL returns the matching `Red`, `Blue`, and
-    `Green` answers for synthetic solid-color images, with the blue/green cases
-    also passing through DAR's receiver-owned image resolver; VL video also
-    returns the expected synthetic description. These remain smoke cases, not
-    broad semantic acceptance. Omni image+audio and
+    extra explanation, and a diagnostic replay with the checkpoint card's
+    recommended general sampling settings returned the same text. This
+    formatting case remains a semantic miss. VL returns the matching `Red`,
+    `Blue`, and `Green` answers for synthetic solid-color images, with the
+    blue/green cases also passing through DAR's receiver-owned image resolver;
+    VL video also returns the expected synthetic description. These remain
+    smoke cases, not broad semantic acceptance. Omni image+audio and
     video+audio media-only rows now pass through processor/model translation
     with partial red-scene descriptions. The probes are reproducible offline
     scripts and their results are in `qualification.md`. They exposed and

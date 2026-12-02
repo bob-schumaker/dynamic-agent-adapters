@@ -194,6 +194,22 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 Facade image calls used the already documented qualification-only limits and
 reported `input_media_revoked: true`. No production descriptor was changed.
 
+A diagnostic replay of the first 1.7B arithmetic case with the checkpoint
+card's recommended general sampling settings (`do_sample=True`,
+`temperature=0.1`, `top_k=50`, `repetition_penalty=1.1`) returned the same
+`19 + 23 = 42\n\n42` output as the adapter's default generation settings.
+This rules out those omitted sampling arguments as the cause of the
+number-only formatting miss for this prompt. The prompt/result pair remains a
+semantic qualification miss; no output rewriting or answer truncation was
+added to the adapter. The diagnostic used a temporary copy of the probe script
+whose `model.generate` call added exactly those four arguments; the repository
+probe and adapter source were not changed. Command from the adapter repository
+root:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python /private/tmp/probe_lfm3_text_sampling.py lfm3-1.7b --prompt 'What is 19 plus 23? Answer with only the number.'
+```
+
 The same representative inferences recorded process and MPS allocator
 observations after synchronization. On the 36 GB M3 Pro host, 1.7B's peak
 process RSS was 772,931,584 bytes, MPS current allocation was 3,461,798,400
