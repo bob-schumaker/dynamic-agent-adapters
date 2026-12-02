@@ -544,8 +544,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     localization remains unqualified for d1-Omni. Both profiles now also pass
     a synthetic missing-date extraction through the DAR façade, returning
     `parse_state="missing"`, no value, no evidence, and zero found probability;
-    calibration identity was verified. Malformed request shapes, parse-failed
-    dates, other d1 answer kinds, and complete semantic/
+    calibration identity was verified. Both also pass one explicitly invalid
+    date as `parse_state="parse_failed"` with high found probability and a
+    source-matching evidence span. Malformed request shapes, other malformed
+    date forms, other d1 answer kinds, and complete semantic/
     bounds cases remain open. All six profiles now have a successful
     representative one-inference MPS snapshot; fit at larger effective bounds,
     concurrent load, and sustained memory pressure remain unqualified.

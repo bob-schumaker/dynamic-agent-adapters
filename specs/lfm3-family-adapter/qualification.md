@@ -1463,6 +1463,25 @@ PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner
 PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --missing-date --dar-facade
 ```
 
+### d1 parse-failed date extraction through DAR — 2026-12-02
+
+Both exact pinned checkpoints received `Invoice date: thirty-second of
+Smarch, 2026.` through the DAR decision façade. Each returned
+`date_extraction` with `value=null`, `parse_state="parse_failed"`, raw text
+`thirty-second of Smarch, 2026`, found probability above `0.98`, and one
+evidence span over `state[14:43]` matching that raw text. Loaded calibration
+digests matched their pinned checkpoint materials. DAR applied the temporary
+decision limits, retained the host model, and left both profiles unavailable.
+This qualifies one explicitly invalid date string; other malformed formats,
+invalid numeric dates, and broader date-extraction behavior remain open.
+
+Exact offline MPS/BF16 façade commands from the adapter repository root:
+
+```bash
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --malformed-date --dar-facade
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --malformed-date --dar-facade
+```
+
 ### d1-2B numeric estimate grid resolution — 2026-12-02
 
 The first synthetic inventory probe declared `[0, 1000]` with `step=1` and
