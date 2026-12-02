@@ -1023,6 +1023,19 @@ behavior. Exact command and output:
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" poetry run python scripts/probe_denied_capabilities.py
 ```
 
+## Host effective-limit intersection follow-up — 2026-12-02
+
+Runner commit `0d76b335` now lets host effective limits supply a field omitted
+by a profile while preserving the minimum when both profile and host specify
+it. The earlier recorded DAR façade probes used cloned descriptors with
+temporary qualification caps, so those historical runs did not verify this
+host-limit path. The text/VL, Audio-input, and audio-output probe scripts now
+bind the canonical profile descriptors and pass their temporary caps through
+`effective_limits`. They have not been rerun: the current environment reports
+PyTorch MPS unavailable. Re-run the probes on the MPS host before treating
+their prior façade outputs as evidence for canonical-descriptor limit
+intersection. All six profiles remain unavailable.
+
 ## Entry prerequisites
 
 1. **Complete:** the six exact pinned snapshots are present in the default

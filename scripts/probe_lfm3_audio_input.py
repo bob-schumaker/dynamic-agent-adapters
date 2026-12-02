@@ -153,11 +153,6 @@ class _FacadeAdapter:
 def _run_through_dar_facade(  # noqa: C901 - probe execution and reporting boundary.
     adapter, request, profile, args, captured_model, payload, duration_ms
 ):
-    variant = next(
-        row for row in profile.descriptor.profile.variants
-        if row.input_modalities == frozenset({ModelModality.TEXT, ModelModality.AUDIO})
-        and row.output_mode == "text"
-    )
     limits = ModelAdapterLimits(
         max_input_bytes=65_536,
         max_input_parts=4,
@@ -167,13 +162,7 @@ def _run_through_dar_facade(  # noqa: C901 - probe execution and reporting bound
         max_output_bytes=16_384,
         max_result_bytes=16_384,
     )
-    bounded_variant = replace(variant, limits=limits)
-    bounded_profile = replace(
-        profile.descriptor.profile,
-        variants=tuple(bounded_variant if row is variant else row
-                       for row in profile.descriptor.profile.variants),
-    )
-    descriptor = replace(profile.descriptor, profile=bounded_profile)
+    descriptor = profile.descriptor
     material = next(item for item in descriptor.materials if item.role == "weights")
     issuer_id = "lfm3-qualification-probe"
     invocation_id = f"{args.profile}-audio-dar-facade"
@@ -220,6 +209,7 @@ def _run_through_dar_facade(  # noqa: C901 - probe execution and reporting bound
                 binding, request, issuer_id=issuer_id, invocation_id=invocation_id,
                 now=now, cancellation=cancellation,
                 deadline_monotonic=deadline_monotonic,
+                effective_limits=limits,
             )
         )
     except ModelAdapterExecutionError as error:

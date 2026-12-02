@@ -586,6 +586,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     or deadline cleanup during inference. Post-return synthetic cancellation
     suppresses each completed adapter result and revokes the same input handle;
     these one-run probes do not measure cancellation response during generation.
+    Runner commit `0d76b335` corrected host effective-limit fallback. The
+    façade probe scripts now use canonical descriptors and pass qualification
+    caps as host `effective_limits`; previously recorded façade observations
+    used cloned descriptors and need an MPS rerun to verify this path.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.

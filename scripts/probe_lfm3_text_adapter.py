@@ -162,15 +162,6 @@ class _QualificationAdapter:
 def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boundary.
     adapter, request, model, profile, revision, args, captured
 ):
-    modalities = frozenset(
-        ModelModality.TEXT if part.kind == "text" else part.media.modality
-        for part in request.input_parts
-    )
-    variant = next(
-        row for row in profile.descriptor.profile.variants
-        if row.input_modalities == modalities
-        and row.output_mode == "text"
-    )
     limits = ModelAdapterLimits(
         max_input_bytes=16_384,
         max_input_parts=4,
@@ -181,15 +172,7 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
         max_output_bytes=16_384,
         max_result_bytes=16_384,
     )
-    bounded_variant = replace(variant, limits=limits)
-    bounded_profile = replace(
-        profile.descriptor.profile,
-        variants=tuple(
-            bounded_variant if row is variant else row
-            for row in profile.descriptor.profile.variants
-        ),
-    )
-    descriptor = replace(profile.descriptor, profile=bounded_profile)
+    descriptor = profile.descriptor
     invocation_id = f"{args.profile}-text-facade"
     issuer_id = "lfm3-qualification-probe"
     material = None
@@ -264,6 +247,7 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
                 now=now if input_service is not None else datetime.now(UTC),
                 cancellation=cancellation,
                 deadline_monotonic=deadline_monotonic,
+                effective_limits=limits,
             )
         )
     except ModelAdapterExecutionError as error:

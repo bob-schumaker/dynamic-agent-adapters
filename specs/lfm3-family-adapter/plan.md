@@ -98,6 +98,11 @@ does not satisfy or replace runtime qualification evidence.
   deadline samples per LFM3 path are recorded. Post-stage rollback and
   post-return suppression timings remain single-run observations; none is a
   latency guarantee.
+  Runner commit `0d76b335` now lets host effective limits fill profile fields
+  left unset, while preserving explicit profile ceilings. The façade probe
+  scripts use canonical descriptors with host-supplied qualification caps;
+  prior façade observations used cloned descriptors and need rerunning on MPS
+  before validating this path.
   All four generation profiles also stop cooperatively under 100 ms DAR
   deadlines, suppress the late result, retain the host model, and revoke
   receiver media handles. Five fresh-process samples for each generation path

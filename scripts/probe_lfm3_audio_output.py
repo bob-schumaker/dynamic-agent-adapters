@@ -11,7 +11,6 @@ import asyncio
 import hashlib
 import os
 import time
-from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -139,19 +138,6 @@ class _QualificationAdapter:
 
 
 def _execute_dar_probe(adapter, profile, request, args, revision, model):
-    variant = next(
-        row for row in profile.descriptor.profile.variants
-        if row.output_mode == args.output_mode
-    )
-    probe_variant = replace(variant, limits=_PROBE_LIMITS)
-    probe_profile = replace(
-        profile.descriptor.profile,
-        variants=tuple(
-            probe_variant if row is variant else row
-            for row in profile.descriptor.profile.variants
-        ),
-    )
-    probe_descriptor = replace(profile.descriptor, profile=probe_profile)
     invocation_id = "lfm3-audio-qualification"
     cancellation = _ProbeCancellation()
     output_service = _ProbeOutputHandles(
@@ -159,7 +145,7 @@ def _execute_dar_probe(adapter, profile, request, args, revision, model):
     )
     facade = ModelAdapterExecutionFacade(output_handles=output_service)
     binding = ModelAdapterBinding(
-        descriptor=probe_descriptor,
+        descriptor=profile.descriptor,
         adapter=_QualificationAdapter(adapter),
     )
     try:
