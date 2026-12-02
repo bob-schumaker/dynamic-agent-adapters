@@ -134,6 +134,12 @@ plain-text answer or current bounds. The adapter therefore keeps its
 existing mapping pending an explicit output policy and broader semantic
 qualification. Exact commands and the matching VL flag probe are recorded in
 the [qualification record](../../qualification.md#lfm3-thinking-template-flag-a-b-diagnostic--2026-12-02).
+The checkpoint's Math & STEM sampling preset (`temperature=1.0`,
+`top_p=0.95`, `top_k=20`) returned the same duplicate answer with thinking
+disabled. With thinking enabled, it reached the correct final answer after 53
+tokens, again following a reasoning preamble and `</think>` delimiter; the
+default 24-token cap is insufficient. This diagnostic does not qualify model
+accuracy or justify special answer extraction in the adapter.
 
 ## Sources
 

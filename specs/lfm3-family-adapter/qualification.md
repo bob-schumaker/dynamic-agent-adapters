@@ -337,6 +337,15 @@ delimiter. 1.7B remains unavailable because correctness and formatting are
 prompt-sensitive; VL remains unavailable pending its broader modality and
 bounds evidence.
 
+The checkpoint card's separate Math & STEM sampling preset was also tested on
+the same arithmetic prompt. With thinking disabled and a 24-token cap, the
+documented `temperature=1.0`, `top_p=0.95`, `top_k=20` values produced the same
+10-token duplicate answer as the default generation settings. Combining that
+preset with thinking enabled and a 96-token cap produced the correct final
+`42` after a 53-token reasoning preamble and `</think>` delimiter. This does
+not provide a clean answer within the default 24-token cap, so the documented
+math preset does not resolve the profile's output-format/correctness blocker.
+
 Exact commands from the adapter repository root (the 5.23 runtime was
 recreated from the checked-in hash lock and exact Transformers source commit):
 
@@ -344,6 +353,8 @@ recreated from the checked-in hash lock and exact Transformers source commit):
 PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --output-tokens 96 --prompt 'What is 19 plus 23? Answer with only the number.'
 PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --output-tokens 96 --enable-thinking --prompt 'What is 19 plus 23? Answer with only the number.'
 PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --enable-thinking --prompt 'Is this image mostly red, blue, or green? Answer with one color.'
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --sampling-preset math-stem --prompt 'What is 19 plus 23? Answer with only the number.'
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --sampling-preset math-stem --enable-thinking --output-tokens 96 --prompt 'What is 19 plus 23? Answer with only the number.'
 ```
 
 ### DAR candidate wheel compatibility rerun — 2026-12-02

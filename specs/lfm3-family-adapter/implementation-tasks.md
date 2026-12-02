@@ -485,7 +485,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     model-generated reasoning preamble and `</think>` delimiter. At the normal
     24-token cap the enabled response is incomplete. The probe repeats the
     expected result through a checked-in diagnostic option; production mapping
-    remains unchanged. VL returns the matching `Red`,
+    remains unchanged. The pinned card's Math & STEM sampling preset also
+    returned the same duplicate answer with thinking disabled; combined with
+    thinking enabled, the final answer followed a 53-token reasoning preamble,
+    so the documented preset does not resolve the default-cap output issue.
+    VL returns the matching `Red`,
     `Blue`, and `Green` answers for synthetic solid-color images, with the
     blue/green cases also passing through DAR's receiver-owned image resolver;
     VL video also returns the expected synthetic description. These remain

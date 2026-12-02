@@ -58,6 +58,20 @@ _IMAGE_COLORS = {
     "green": (0, 255, 0),
     "blue": (0, 0, 255),
 }
+_SAMPLING_PRESETS = {
+    "general": {
+        "do_sample": True,
+        "temperature": 0.1,
+        "top_k": 50,
+        "repetition_penalty": 1.1,
+    },
+    "math-stem": {
+        "do_sample": True,
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+    },
+}
 
 
 def _run_and_report(adapter, request, context, model, captured, profile_id, revision):
@@ -109,6 +123,7 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
             "dtype": str(next(model.parameters()).dtype),
             "output": result.text,
             "generated_tokens": captured.get("generated_tokens"),
+            "sampling_preset": captured.get("sampling_preset"),
             "memory": mps_memory_snapshot(torch),
         }
     )
@@ -321,6 +336,7 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
             "output": result.text,
             "input_tokens": captured.get("input_tokens"),
             "generated_tokens": captured.get("generated_tokens"),
+            "sampling_preset": captured.get("sampling_preset"),
             "qualification_caps": {
                 "input_bytes": limits.max_input_bytes,
                 "output_tokens": limits.max_output_tokens,
@@ -399,6 +415,11 @@ def _parse_args():
             "diagnostic-only chat-template override for LFM3-1.7B/VL; the "
             "adapter default remains unchanged"
         ),
+    )
+    parser.add_argument(
+        "--sampling-preset",
+        choices=tuple(_SAMPLING_PRESETS),
+        help="diagnostic-only checkpoint sampling preset; default uses runtime config",
     )
     parser.add_argument(
         "--text-only",
@@ -496,6 +517,9 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
 
     def recording_generate(**kwargs):
         captured["generate_called"] = True
+        captured["sampling_preset"] = args.sampling_preset
+        if args.sampling_preset is not None:
+            kwargs.update(_SAMPLING_PRESETS[args.sampling_preset])
         output = original_generate(**kwargs)
         sequences = getattr(output, "sequences", output)
         input_ids = kwargs.get("input_ids")
