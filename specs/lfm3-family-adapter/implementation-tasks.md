@@ -479,7 +479,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     red/blue score vector; d1-Omni text+audio returns the expected typed count
     of three beeps. Every declared modality/output variant now has at least one
     exact adapter invocation. Denied combinations, other d1 answer kinds,
-    complete semantic/bounds cases, and model-fit evidence remain open.
+    and complete semantic/bounds cases remain open. The 1.7B and VL probes
+    now record successful single-inference MPS fit, but fit at larger bounds
+    and sustained-load evidence remain open.
     LFM3-Audio and Omni text+audio input now both execute through the exact
     local adapter path using a generated 440 Hz
     tone; their outputs and exact commands are recorded in `qualification.md`.

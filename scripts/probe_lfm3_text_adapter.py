@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import resource
+import sys
 from io import BytesIO
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -53,6 +55,20 @@ _SNAPSHOTS = {
 }
 
 
+def _memory_report() -> dict[str, int]:
+    """Return process and MPS memory observations for this qualification run."""
+    torch.mps.synchronize()
+    max_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    if sys.platform != "darwin":
+        max_rss *= 1024
+    return {
+        "peak_process_rss_bytes": int(max_rss),
+        "mps_current_allocated_bytes": int(torch.mps.current_allocated_memory()),
+        "mps_driver_allocated_bytes": int(torch.mps.driver_allocated_memory()),
+        "mps_recommended_max_bytes": int(torch.mps.recommended_max_memory()),
+    }
+
+
 def _run_and_report(adapter, request, context, model, captured, profile_id, revision):
     try:
         result = adapter._generate_profile_call(request, context)
@@ -86,6 +102,7 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
                 "cancelled_after_model_return": context.cancel_after_generation_return,
                 "adapter_result_suppressed": True,
                 "host_model_retained": model is adapter._model,
+                "memory": _memory_report(),
             }
         )
         return
@@ -99,6 +116,7 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
             "device": str(model.device),
             "dtype": str(next(model.parameters()).dtype),
             "output": result.text,
+            "memory": _memory_report(),
         }
     )
 
@@ -242,6 +260,7 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
                 "input_media_revoked": input_reference is None
                 or input_reference.reference_id not in input_service._records,
                 "profile_available": profile.available,
+                "memory": _memory_report(),
             }
         )
         return
@@ -265,6 +284,7 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
             "input_media_revoked": input_reference is None
             or input_reference.reference_id not in input_service._records,
             "profile_available": profile.available,
+            "memory": _memory_report(),
         }
     )
 

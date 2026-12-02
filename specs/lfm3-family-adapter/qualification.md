@@ -134,8 +134,8 @@ evidence is recorded below.
 
 | Profile | Pinned checkpoint revision | Active runtime candidate | Local material | Qualification |
 | --- | --- | --- | --- | --- |
-| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Present; 24 files verified | Direct-answer A/B: `OK` in 2 tokens on 5.23; simple arithmetic returned `19 + 23 = 42` on 5.23; incoherent 24-token output on 5.26. Broader semantic acceptance remains |
-| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Present; 19 files verified | Synthetic red-image color probe returned `Red` on 5.23; repeated `Red` for 24 tokens on 5.26. Broader image/video acceptance remains |
+| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Present; 24 files verified | Direct-answer A/B: `OK` in 2 tokens on 5.23; simple arithmetic returned `19 + 23 = 42` on 5.23; incoherent 24-token output on 5.26. Representative single-inference MPS fit observed; broader semantic acceptance and sustained/max-bound fit remain |
+| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Present; 19 files verified | Synthetic red-image color probe returned `Red` on 5.23; repeated `Red` for 24 tokens on 5.26. Representative single-inference MPS fit observed; broader image/video acceptance and sustained/max-bound fit remain |
 | `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Present; 30 files verified | Text-only mode returned `OK`; TTS produced 12 code frames/23,040-sample finite 24 kHz waveform; 16 kHz tone input produced text; model MPS/BF16, codec CPU/BF16 |
 | `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Present; 29 files verified | Text-only mode named Golden Gate Bridge; TTS decoded 14 frames/26,880-sample finite 24 kHz waveform; four synthetic video frames correctly reported red-to-blue change; model MPS/BF16, codec CPU/BF16 |
 | `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Present; 42 files verified | Text `noul` returned 0.9955; red image `choice` returned `red` with 0.9993 confidence; model MPS/BF16 |
@@ -159,6 +159,17 @@ These checks show that the earlier incoherent/repeated output is specific to
 the tested `5.26.0.dev0` runtime candidate, not reproduced on `5.23.0` for
 these inputs. They are narrow smoke cases only; broader semantic acceptance,
 resource bounds, model fit, and release criteria remain open.
+
+The same representative inferences recorded process and MPS allocator
+observations after synchronization. On the 36 GB M3 Pro host, 1.7B's peak
+process RSS was 772,931,584 bytes, MPS current allocation was 3,461,798,400
+bytes, and MPS driver allocation was 4,348,215,296 bytes. VL's corresponding
+values were 781,369,344, 3,840,561,152, and 4,733,108,224 bytes. PyTorch
+reported a 30,150,672,384-byte recommended MPS maximum for both runs. These are
+post-inference allocator snapshots plus process high-water RSS; they establish
+that each representative inference fit individually, but they are not peak
+MPS allocation measurements and do not establish sustained load or fit at
+larger invocation bounds.
 
 The same prompts also passed through `ModelAdapterExecutionFacade` with
 qualification-only cloned descriptors: 1.7B returned the arithmetic text and
