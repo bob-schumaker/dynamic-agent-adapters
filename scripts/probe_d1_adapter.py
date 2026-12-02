@@ -180,6 +180,13 @@ class _SystemOneHostRuntime:
                     "instructions": question.text,
                     "criteria": dict(question.options),
                 }
+            elif "option_selection" in question.answer_kinds and question.options:
+                questions[question.question_id] = {
+                    "type": "choice",
+                    "instructions": question.text,
+                    "criteria": dict(question.options),
+                    "multiple": True,
+                }
             elif question.answer_kinds == frozenset({"text_extraction"}) and not question.options:
                 questions[question.question_id] = {
                     "type": "text",
@@ -282,7 +289,7 @@ def _synthetic_media(image: bool, video: bool, audio: bool):
 
 
 def _validate_probe_mode(args, parser) -> None:
-    if sum((args.image, args.video, args.audio, args.extract_text, args.extract_date, args.numeric_text)) > 1:
+    if sum((args.image, args.video, args.audio, args.extract_text, args.extract_date, args.numeric_text, args.select_options)) > 1:
         parser.error("choose only one media or text-extraction mode")
     if args.json_state and (args.extract_text or args.extract_date):
         parser.error("text/date-span extraction requires a text state")
@@ -299,6 +306,16 @@ def _validate_probe_mode(args, parser) -> None:
 
 
 def _probe_question(args) -> ModelDecisionQuestion:
+    if args.select_options:
+        return ModelDecisionQuestion(
+            "actions", "Which actions are listed as completed?", (
+                ("backup", "Back up the files"),
+                ("encrypt", "Encrypt the archive"),
+                ("email_password", "Email the archive password"),
+                ("public_upload", "Upload the archive publicly"),
+            ),
+            frozenset({"choice", "option_selection"}),
+        )
     if args.extract_date:
         return ModelDecisionQuestion(
             "date", "What is the invoice date?", (),
@@ -347,6 +364,11 @@ def _state_text(args) -> str:
         return "The credited mathematician is Ada Lovelace."
     if args.extract_date:
         return "Invoice date: 2026-12-02."
+    if args.select_options:
+        return (
+            "Completed actions: back up the files; encrypt the archive. "
+            "Not completed: email the archive password; upload the archive publicly."
+        )
     if args.numeric_text:
         return "Shipment 91\nContains 42 bolts"
     return "Please refund my purchase because the order arrived damaged."
@@ -371,6 +393,8 @@ def _raw_answer_kind(args) -> str:
         return "number"
     if args.extract_date:
         return "date"
+    if args.select_options:
+        return "choice"
     if args.extract_text:
         return "text"
     return "noul"
@@ -423,6 +447,11 @@ def _validate_answer(args, answer, state_text: str, expected_digest: str):
             and len(evidence) == 1
             and evidence[0].part_id == "state"
             and state_text[evidence[0].start : evidence[0].end] == answer.raw_text
+        )
+    elif args.select_options:
+        passed = (
+            answer.kind == "option_selection"
+            and answer.option_ids == ("backup", "encrypt")
         )
     elif args.numeric_text:
         passed = (
@@ -530,6 +559,11 @@ def main() -> None:
         "--extract-date",
         action="store_true",
         help="probe typed date extraction and source-span mapping",
+    )
+    parser.add_argument(
+        "--select-options",
+        action="store_true",
+        help="probe typed independent option selection",
     )
     args = parser.parse_args()
     _validate_probe_mode(args, parser)
@@ -649,6 +683,9 @@ def main() -> None:
             else None,
             "extracted_date": answer.value
             if answer.kind == "date_extraction"
+            else None,
+            "selected_option_ids": answer.option_ids
+            if answer.kind == "option_selection"
             else None,
             "date_raw_text": answer.raw_text
             if answer.kind == "date_extraction"
