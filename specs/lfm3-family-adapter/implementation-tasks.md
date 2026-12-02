@@ -556,11 +556,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     d1-Omni paths suppress
     returned typed results when cancellation arrives after the host model call
     and before adapter mapping. In all six probes the host model remains
-    bound. The d1 probe now arms a synthetic deadline immediately around the
-    synchronous `SystemOne` host call, but fresh host-MPS inference is pending.
-    Earlier dispatch-timer observations are superseded because they did not
-    isolate time spent inside the host call. No latency guarantee or forced
-    inference interruption is claimed. Exact commands and status are in
+    bound. Five fresh-process d1 probes per profile armed a synthetic deadline
+    immediately around the synchronous `SystemOne` host call. All ten calls
+    returned uninterrupted and had their late results suppressed. Median
+    expiry-to-suppression was 85.377 ms (d1-2B, range 41.163–179.779 ms) and
+    262.475 ms (d1-Omni, range 250.317–422.306 ms). These samples do not
+    establish tail guarantees or forced inference interruption. Exact commands and status are in
     `qualification.md`. Three focused DAR façade tests
     pass for staged-audio discard on cancellation, late-result suppression, and
     redacted cleanup failures; they use synthetic adapters and do not establish rollback for
@@ -587,8 +588,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     rollback measured 0.962 ms and 0.735 ms. Post-return DAR suppression
     measured 0.264 ms and 0.423 ms for 1.7B/VL. These are host observations,
     not latency guarantees. d1 post-return deadline suppression measured
-    0.106 ms and 0.125 ms; this does not measure deadline responsiveness
-    during the synchronous host call. One-run 100 ms DAR deadlines also stop
+    0.106 ms and 0.125 ms. Five fresh-process 100 ms synthetic deadlines per
+    d1 profile expired during synchronous SystemOne calls and suppressed late
+    results; the median intervals and ranges are recorded above. One-run
+    100 ms DAR deadlines also stop
     generation after one event for all four LFM3 profiles, suppress results,
     retain models, and revoke receiver media handles; observed post-deadline
     rejection intervals were 191.135 ms (1.7B text), 236.751 ms (VL image),
@@ -641,9 +644,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     deselected) and Ruff; its wheel passed 39 focused runner execution tests
     and the adapter suite passed 331 tests. Representative canonical MPS/BF16
     façade probes passed for text, VL video, Audio audio output, Omni
-    text+audio output, and one d1-Omni typed audio decision. Post-return
-    deadline suppression is recorded for both d1 profiles; a new host-call
-    timer probe awaits fresh MPS inference. Cancellation-after-stage discarded staged output for all
+    text+audio output, and one d1-Omni typed audio decision. Post-return and
+    in-call deadline suppression are recorded for both d1 profiles.
+    Cancellation-after-stage discarded staged output for all
     four Audio/Omni output variants. The candidate remains unpublished;
     the adapter lock still names the published base revision. Exact commit,
     digest, probe outputs, and limitations are in `qualification.md` and the

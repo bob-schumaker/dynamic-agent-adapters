@@ -35,10 +35,9 @@
 - M4.3 is in progress: exact local cancellation now stops generation for all
   four LFM3 profiles and suppresses late d1 results for both decision profiles.
   Audio and Omni cancellation is observed in text and audio-output modes;
-  d1 cancellation and post-return deadline expiry suppress late results. The
-  timer-driven d1 in-call deadline probe now arms at the SystemOne host-call
-  boundary, but a fresh host-MPS inference is still needed to qualify it.
-  Audio and Omni
+  d1 cancellation and deadline expiry during synchronous SystemOne calls
+  suppress late results after return. Five fresh-process deadline samples per
+  d1 profile are recorded below. Audio and Omni
   text-input generations also complete
   through DAR's receiver-owned audio resolver, which revokes input handles
   after completion. Exact text/VL results also suppress through DAR's
@@ -1052,20 +1051,26 @@ uninterrupted by this adapter contract.
 
 ### Deadline expiry during synchronous d1 host calls — 2026-12-02
 
-The timer-driven d1 probe now arms immediately around the synchronous
-`SystemOne` call, so expiry is distinguished from adapter preprocessing. The
-previous 66.383 ms (d1-2B) and 266.587 ms (d1-Omni) samples were collected when
-the timer started at adapter dispatch; they are superseded because they do not
-isolate time spent inside `SystemOne`. A fresh host-MPS run is required before
-recording in-call timing evidence. In this session, inference did not start:
-the isolated runtime failed while moving the model to MPS because no supported
-Metal GPU was available. The probe does not claim hard interruption; it is
-designed to suppress the typed result after the synchronous call returns. The
-candidate DAR wheel remains imported from an isolated target.
+The timer-driven d1 probe arms immediately around the synchronous `SystemOne`
+call, after adapter preprocessing. Five fresh-process runs per profile on host
+MPS all expired during that call, returned normally without interruption,
+suppressed the typed result, retained the host model, and kept the profile
+unavailable. Deadline-signal-to-suppression intervals were:
+
+| Profile | Five samples (ms) | Range (ms) | Median (ms) |
+| --- | --- | --- | --- |
+| d1-2B | 179.779, 85.377, 41.163, 90.798, 62.159 | 41.163–179.779 | 85.377 |
+| d1-Omni-2B | 422.306, 292.672, 250.317, 262.475, 262.249 | 250.317–422.306 | 262.475 |
+
+The earlier 66.383 ms and 266.587 ms samples used a timer started at adapter
+dispatch and are superseded. Five observations per profile do not establish a
+worst-case or tail bound, a latency guarantee, or forced interruption; the
+in-process inference was not stopped. The candidate DAR wheel was imported
+from an isolated target. Exact commands from the group-workspace root:
 
 ```bash
-PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --deadline-after-ms 100
-PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps --deadline-after-ms 100
+for i in {1..5}; do PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-2b --deadline-after-ms 100; done
+for i in {1..5}; do PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps --deadline-after-ms 100; done
 ```
 
 The DAR façade's publication boundary was rechecked with focused fake-backed
