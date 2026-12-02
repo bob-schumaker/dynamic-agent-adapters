@@ -523,8 +523,8 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     failures; they use synthetic adapters and do not establish rollback for
     text/VL host paths. Exact Audio and Omni adapters also publish through the
     DAR façade under qualification-only caps; cancellation after staging
-    discards the output on both profiles. Deadline timing, post-commit race
-    semantics, and broader host cleanup evidence remain open. Exact LFM3-1.7B
+    discards the output on both profiles. Deadline/tail timing and broader
+    host cleanup evidence remain open. Exact LFM3-1.7B
     and VL image rows also suppress a late result through the DAR façade
     after adapter return. The VL image input uses a material-bound receiver
     handle that is revoked after cancellation. Video handle binding and

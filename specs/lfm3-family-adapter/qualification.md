@@ -33,8 +33,9 @@
   d1 cancellation and synthetic deadline expiry are observed after the
   synchronous host call. Exact text/VL results also suppress through DAR's
   façade after adapter return; Audio/Omni audio outputs publish through DAR,
-  and post-stage cancellation discards them. Deadline timing, post-commit race
-  semantics, and broader cleanup evidence remain pending.
+  and post-stage cancellation discards them. The final-check/publication race
+  boundary is covered by focused runner tests. Deadline/tail timing and broader
+  cleanup evidence remain pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
