@@ -1482,6 +1482,26 @@ PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner
 PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --malformed-date --dar-facade
 ```
 
+### d1 parsed date extraction through DAR — 2026-12-02
+
+The same façade path was exercised with the valid synthetic state
+`Invoice date: 2026-12-02.`. Both checkpoints returned
+`date_extraction`, `parse_state="parsed"`, value and raw text
+`2026-12-02`, and the exact half-open source span `state[14:24]`. Found
+probability was `0.9795118957` for d1-2B and `0.9980543082` for d1-Omni.
+The loaded calibration matched the corresponding pinned digest, the host model
+remained bound, and each profile stayed unavailable. Together with the
+missing-date and invalid-date probes above, this covers one synthetic example
+of each runtime parse state through DAR; it does not establish broader date
+semantics or malformed-request handling.
+
+Exact offline MPS/BF16 façade commands from the adapter repository root:
+
+```bash
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --extract-date --dar-facade
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --extract-date --dar-facade
+```
+
 ### d1-2B numeric estimate grid resolution — 2026-12-02
 
 The first synthetic inventory probe declared `[0, 1000]` with `step=1` and

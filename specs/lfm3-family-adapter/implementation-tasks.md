@@ -546,8 +546,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     `parse_state="missing"`, no value, no evidence, and zero found probability;
     calibration identity was verified. Both also pass one explicitly invalid
     date as `parse_state="parse_failed"` with high found probability and a
-    source-matching evidence span. Malformed request shapes, other malformed
-    date forms, other d1 answer kinds, and complete semantic/
+    source-matching evidence span, and a valid date as `parse_state="parsed"`
+    with the exact normalized value and source span. Malformed request shapes,
+    other malformed date forms, other d1 answer kinds, and complete semantic/
     bounds cases remain open. All six profiles now have a successful
     representative one-inference MPS snapshot; fit at larger effective bounds,
     concurrent load, and sustained memory pressure remain unqualified.
