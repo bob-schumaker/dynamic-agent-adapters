@@ -459,16 +459,25 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     fixed stale 5.26 runtime identity, thinking-template defaults, CPU tensors
     reaching an MPS model, unsupported media-only input mapping, missing video
     frame-clock forwarding, and decoder waveform lists rejected by the pinned
-    processor. Audio text-to-audio also passes through the real adapter and
-    codec, yielding 46,080 samples/1,920 ms at 24 kHz through an in-memory
-    probe publisher. Both d1 adapters now pass synthetic text `noul`,
+    processor. Audio and Omni standalone and combined text+audio output both
+    pass through the real adapter and codec, staging finite 24 kHz waveforms
+    through an in-memory probe publisher. Both d1 adapters now pass synthetic text `noul`,
     text+image choice, and text-extraction requests through exact locally
     loaded checkpoints, host-prepared SystemOne engines, and the adapter
-    mapper. Calibration digests match the pinned material; typed extraction
-    spans map to the exact source part and character range. d1-2B video,
-    d1-Omni audio, other evidence types, complete semantic/bounds cases, and
-    remaining combinations are open. LFM3-Audio and Omni text+audio input now
-    both execute through the exact local adapter path using a generated 440 Hz
+    mapper. Both profiles also pass JSON-state `noul` through their host-bound
+    SystemOne paths. Their JSON+image cases return calibrated red/blue choices;
+    d1-2B JSON+video returns the expected red choice and d1-Omni JSON+audio
+    returns the expected low speech probability. However, d1-Omni counts four
+    beeps from the JSON-state variant where the same recording with text state
+    yields three; state-format semantic stability remains open. Calibration
+    digests match pinned material; typed extraction spans map to the exact
+    source part and character range. d1-2B text+video returns a calibrated
+    red/blue score vector; d1-Omni text+audio returns the expected typed count
+    of three beeps. Every declared modality/output variant now has at least one
+    exact adapter invocation. Denied combinations, other d1 answer kinds,
+    complete semantic/bounds cases, and model-fit evidence remain open.
+    LFM3-Audio and Omni text+audio input now both execute through the exact
+    local adapter path using a generated 440 Hz
     tone; their outputs and exact commands are recorded in `qualification.md`.
     The Audio description did not match the pure tone, and Omni's result is only
     approximate, so this is invocation evidence rather than semantic acceptance.
@@ -485,16 +494,17 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     remote inference.
 - [ ] M4.3 [qualification] Verify cooperative lifecycle and publication
   behavior for every profile.
-  - Status: in progress. LFM3-1.7B and LFM3-VL-2B stop exact local
-    Transformers 5.23.0/MPS/BF16 inference cooperatively after one token when
-    the invocation context signals cancellation. A second exact-runtime probe
-    lets generation finish, signals cancellation before adapter normalization,
-    and confirms its two-token model output is suppressed. In both cases the
-    host model remains bound. The text/VL adapter polls via a generation
-    stopping criterion and does not interrupt an in-flight forward pass.
-    Evidence and exact offline commands are in `qualification.md`. Deadline
-    timing, publisher rollback, and lifecycle qualification for Audio, Omni,
-    d1-2B, and d1-Omni remain open.
+  - Status: in progress. All six profiles now have exact local cancellation
+    evidence. LFM3-1.7B/VL stop through Transformers stopping criteria; Audio
+    and Omni stop through their custom runtime's text/audio streamer callbacks
+    after one generated text token; separate audio-output probes stop on the
+    first generated audio frame before publication. The synchronous d1-2B and d1-Omni paths suppress
+    returned typed results when cancellation arrives after the host model call
+    and before adapter mapping. In all six probes the host model remains
+    bound. The d1 evidence does not claim interruption during its forward pass.
+    Exact commands and observations are in `qualification.md`. Deadline
+    timing, cancellation during final audio publication, publisher rollback,
+    and broader cleanup evidence remain open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.

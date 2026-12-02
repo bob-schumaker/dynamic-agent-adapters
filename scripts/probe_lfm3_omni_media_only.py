@@ -46,7 +46,13 @@ class _ProbeContext:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("image-audio", "video-audio"))
+    parser.add_argument(
+        "case",
+        choices=(
+            "image-audio", "video-audio",
+            "text-image-audio", "text-video-audio",
+        ),
+    )
     args = parser.parse_args()
     directory = (
         Path.home()
@@ -73,7 +79,8 @@ def main() -> None:
     ).to("mps")
 
     profile = get_lfm3_profile("lfm3-omni-2b")
-    if args.case == "image-audio":
+    media_case = args.case.removeprefix("text-")
+    if media_case == "image-audio":
         modalities = (ModelModality.IMAGE, ModelModality.AUDIO)
         video = False
     else:
@@ -129,16 +136,26 @@ def main() -> None:
         codec_model_id=profile.model_id,
         codec_revision=profile.revision,
     )
+    input_parts = []
+    if args.case.startswith("text-"):
+        input_parts.append(
+            ModelInputPart(
+                "prompt", "text", text="Describe the visual content briefly."
+            )
+        )
+    input_parts.extend(
+        ModelInputPart(f"media-{ref.modality.value}", "media", media=ref)
+        for ref in references
+    )
     request = ModelGenerationRequest(
         profile.descriptor.identity,
-        tuple(
-            ModelInputPart(f"media-{ref.modality.value}", "media", media=ref)
-            for ref in references
-        ),
+        tuple(input_parts),
         "text",
     )
     torch.manual_seed(0)
     result = adapter._generate_profile_call(request, _ProbeContext())
+    if not result.text or profile.available:
+        raise SystemExit("Omni media combination failed its adapter probe")
     print(
         {
             "case": args.case,

@@ -8,6 +8,10 @@ adapter nor the probe resolves model material remotely.
 from __future__ import annotations
 
 import os
+import subprocess
+import tempfile
+import wave
+import json
 from io import BytesIO
 from hashlib import sha256
 from pathlib import Path
@@ -17,6 +21,7 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 import torch
+import numpy as np
 from PIL import Image
 from transformers import AutoConfig, AutoModel, AutoProcessor
 
@@ -44,24 +49,73 @@ _SNAPSHOTS = {
 
 
 class _ProbeContext:
-    def __init__(self, image_payload: bytes | None = None) -> None:
-        self.image_payload = image_payload
+    def __init__(
+        self,
+        media_payload: bytes | None = None,
+        *,
+        cancel_after_model_return: bool = False,
+    ) -> None:
+        self.media_payload = media_payload
+        self.cancel_after_model_return = cancel_after_model_return
+        self.cancelled = False
+        self.model_returned = False
 
     class _Resolver:
-        def __init__(self, image_payload: bytes | None) -> None:
-            self.image_payload = image_payload
+        def __init__(self, media_payload: bytes | None) -> None:
+            self.media_payload = media_payload
 
         def resolve(self, reference: ModelMediaInputReference) -> bytes:
-            if reference.reference_id != "synthetic-red-image" or self.image_payload is None:
+            if reference.reference_id not in {
+                "synthetic-red-image", "synthetic-red-video",
+                "synthetic-three-beeps",
+            } or self.media_payload is None:
                 raise ModelAdapterContractError("probe media reference is not bound")
-            return self.image_payload
+            return self.media_payload
 
     @property
     def input_resolver(self):
-        return self._Resolver(self.image_payload)
+        return self._Resolver(self.media_payload)
 
     def raise_if_cancelled(self) -> None:
-        return None
+        if self.cancelled:
+            raise ModelAdapterContractError("synthetic probe cancellation")
+
+
+def _decode_probe_media(modality: ModelModality, payload: bytes, frame_count: int | None):
+    if modality is ModelModality.IMAGE:
+        with Image.open(BytesIO(payload)) as decoded:
+            return decoded.convert("RGB").copy()
+    if modality is ModelModality.AUDIO:
+        with wave.open(BytesIO(payload), "rb") as source:
+            if source.getframerate() != 16_000 or source.getnchannels() != 1:
+                raise ModelAdapterContractError("synthetic audio metadata changed")
+            waveform = (
+                np.frombuffer(source.readframes(source.getnframes()), dtype="<i2")
+                .astype(np.float32)
+                / 32768.0
+            )
+        return {"type": "audio", "audio": waveform, "sampling_rate": 16_000}
+    if modality is not ModelModality.VIDEO or frame_count is None:
+        raise ModelAdapterContractError("unsupported synthetic media modality")
+    with tempfile.TemporaryDirectory() as directory:
+        video_path = Path(directory) / "synthetic.mp4"
+        video_path.write_bytes(payload)
+        decoded = subprocess.run(
+            [
+                "ffmpeg", "-v", "error", "-i", str(video_path),
+                "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1",
+            ],
+            check=True,
+            capture_output=True,
+        ).stdout
+    frame_size = 64 * 64 * 3
+    if len(decoded) != frame_size * frame_count:
+        raise ModelAdapterContractError("synthetic video decoded to an unexpected frame count")
+    frames = [
+        Image.frombytes("RGB", (64, 64), decoded[offset : offset + frame_size])
+        for offset in range(0, len(decoded), frame_size)
+    ]
+    return {"type": "video", "video": frames, "fps": 2}
 
 
 class _SystemOneHostRuntime:
@@ -85,7 +139,9 @@ class _SystemOneHostRuntime:
             )
         state_part = state_parts[0] if state_parts else None
         state = (
-            state_part.text if state_part.kind == "text" else state_part.json_value
+            state_part.text
+            if state_part.kind == "text"
+            else json.loads(state_part.rendered_text)
         ) if state_part is not None else None
         questions: dict[str, dict[str, str]] = {}
         for question in request.questions:
@@ -93,6 +149,13 @@ class _SystemOneHostRuntime:
                 questions[question.question_id] = {
                     "type": "noul",
                     "instructions": question.text,
+                }
+            elif question.answer_kinds == frozenset({"numeric_estimate"}) and not question.options:
+                questions[question.question_id] = {
+                    "type": "number",
+                    "instructions": question.text,
+                    "range": list(question.bounds or (0, 10)),
+                    "step": 1,
                 }
             elif question.answer_kinds == frozenset({"choice", "score_vector"}) and question.options:
                 questions[question.question_id] = {
@@ -109,16 +172,259 @@ class _SystemOneHostRuntime:
                 raise ModelAdapterContractError("unsupported synthetic probe question")
         media = []
         for part in media_parts:
-            if part.media.modality is not ModelModality.IMAGE:
-                raise ModelAdapterContractError(
-                    "this host probe supports only a synthetic image input"
-                )
             payload = context.input_resolver.resolve(part.media)
-            with Image.open(BytesIO(payload)) as decoded:
-                media.append(decoded.convert("RGB").copy())
+            media.append(
+                _decode_probe_media(
+                    part.media.modality, payload, part.media.frame_count
+                )
+            )
         raw = self.engine.system_one(state, questions, media=media or None)
-        context.raise_if_cancelled()
+        context.model_returned = True
+        if context.cancel_after_model_return:
+            context.cancelled = True
+        else:
+            context.raise_if_cancelled()
         return raw
+
+
+def _synthetic_media(image: bool, video: bool, audio: bool):
+    if image:
+        with BytesIO() as buffer:
+            Image.new("RGB", (64, 64), (255, 0, 0)).save(buffer, format="PNG")
+            payload = buffer.getvalue()
+        reference = ModelMediaInputReference(
+            "synthetic-red-image",
+            ModelModality.IMAGE,
+            "image/png",
+            len(payload),
+            sha256(payload).hexdigest(),
+            pixel_count=4096,
+        )
+        return ModelInputPart("image", "media", media=reference), payload
+    if video:
+        frame = Image.new("RGB", (64, 64), (255, 0, 0)).tobytes()
+        with tempfile.TemporaryDirectory() as directory:
+            video_path = Path(directory) / "synthetic.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-v", "error", "-f", "rawvideo",
+                    "-pix_fmt", "rgb24", "-s:v", "64x64", "-r", "2",
+                    "-i", "pipe:0", "-frames:v", "2", "-an", "-c:v",
+                    "mpeg4", "-y", str(video_path),
+                ],
+                input=frame * 2,
+                check=True,
+                capture_output=True,
+            )
+            payload = video_path.read_bytes()
+        reference = ModelMediaInputReference(
+            "synthetic-red-video",
+            ModelModality.VIDEO,
+            "video/mp4",
+            len(payload),
+            sha256(payload).hexdigest(),
+            duration_ms=1000,
+            frame_count=2,
+        )
+        return ModelInputPart("video", "media", media=reference), payload
+    if audio:
+        sample_rate = 16_000
+        samples = np.random.default_rng(0).normal(0, 0.003, 4 * sample_rate)
+        beep = 0.3 * np.sin(2 * np.pi * 880 * np.arange(3200) / sample_rate)
+        for start in (0.5, 1.5, 2.5):
+            offset = int(start * sample_rate)
+            samples[offset : offset + len(beep)] += beep
+        pcm = np.rint(samples * 32767).astype("<i2").tobytes()
+        with BytesIO() as buffer:
+            with wave.open(buffer, "wb") as output:
+                output.setnchannels(1)
+                output.setsampwidth(2)
+                output.setframerate(sample_rate)
+                output.writeframes(pcm)
+            payload = buffer.getvalue()
+        reference = ModelMediaInputReference(
+            "synthetic-three-beeps",
+            ModelModality.AUDIO,
+            "audio/wav",
+            len(payload),
+            sha256(payload).hexdigest(),
+            duration_ms=4000,
+        )
+        return ModelInputPart("audio", "media", media=reference), payload
+    return None, None
+
+
+def _validate_probe_mode(args, parser) -> None:
+    if sum((args.image, args.video, args.audio, args.extract_text)) > 1:
+        parser.error("choose only one media or text-extraction mode")
+    if args.json_state and args.extract_text:
+        parser.error("text-span extraction requires a text state")
+    if args.count_beeps and not args.audio:
+        parser.error("--count-beeps requires --audio")
+    if args.video and args.profile != "d1-2b":
+        parser.error("only d1-2b declares video input")
+    if args.audio and args.profile != "d1-omni-2b":
+        parser.error("only d1-omni-2b declares audio input")
+
+
+def _probe_question(args) -> ModelDecisionQuestion:
+    if args.extract_text:
+        return ModelDecisionQuestion(
+            "name", "What person's name is written in the state?", (),
+            frozenset({"text_extraction"}),
+        )
+    if args.audio:
+        if args.json_state and not args.count_beeps:
+            return ModelDecisionQuestion(
+                "speech", "Does someone speak in the recording?", (),
+                frozenset({"probability"}),
+            )
+        return ModelDecisionQuestion(
+            "beeps", "How many beeps are there?", (),
+            frozenset({"numeric_estimate"}), units=("beeps",), bounds=(0, 10),
+        )
+    if args.image or args.video:
+        subject = "video" if args.video else "image"
+        return ModelDecisionQuestion(
+            "color", f"Which color dominates the {subject}?",
+            (("red", "red"), ("blue", "blue")),
+            frozenset({"choice", "score_vector"}),
+        )
+    return ModelDecisionQuestion(
+        "refund", "Is this a refund request?", (), frozenset({"probability"})
+    )
+
+
+def _state_text(args) -> str:
+    if args.video:
+        return "Please classify the dominant color in this video."
+    if args.audio:
+        return (
+            "The user attached an audio recording."
+            if args.json_state
+            else "Count the beeps in this recording."
+        )
+    if args.image:
+        return "Please classify the dominant color in this image."
+    if args.extract_text:
+        return "The credited mathematician is Ada Lovelace."
+    return "Please refund my purchase because the order arrived damaged."
+
+
+def _state_input(args, state_text: str):
+    if args.json_state:
+        value = {"request": state_text}
+        return ModelInputPart(
+            "state", "json", json_value=value,
+            rendered_text=json.dumps(value, ensure_ascii=False, separators=(",", ":")),
+        )
+    return ModelInputPart("state", "text", text=state_text)
+
+
+def _raw_answer_kind(args) -> str:
+    if any((args.image, args.video)):
+        return "choice"
+    if args.audio:
+        return "noul" if args.json_state and not args.count_beeps else "number"
+    if args.extract_text:
+        return "text"
+    return "noul"
+
+
+def _modalities(args) -> str:
+    state_modality = "json" if args.json_state else "text"
+    if args.video:
+        return f"{state_modality}+video"
+    if args.audio:
+        return f"{state_modality}+audio"
+    if args.image:
+        return f"{state_modality}+image"
+    return state_modality
+
+
+def _validate_answer(args, answer, state_text: str, expected_digest: str):
+    calibration_digest = None
+    scores = None
+    evidence = None
+    if any((args.image, args.video)):
+        calibration_digest = (
+            answer.calibration_basis.digest if answer.kind == "score_vector" else None
+        )
+        scores = {score.option_id: score.value for score in answer.scores}
+        passed = (
+            answer.kind == "score_vector"
+            and answer.score_semantics == "calibrated_probability"
+            and scores.get("red", 0.0) > scores.get("blue", 0.0)
+            and calibration_digest == expected_digest
+        )
+    elif args.extract_text:
+        evidence = answer.evidence
+        passed = (
+            answer.kind == "text_extraction"
+            and answer.value == "Ada Lovelace"
+            and answer.found_probability is not None
+            and answer.found_probability > 0.5
+            and len(evidence) == 1
+            and evidence[0].part_id == "state"
+            and state_text[evidence[0].start : evidence[0].end] == answer.value
+        )
+    elif args.audio and args.json_state and not args.count_beeps:
+        calibration_digest = (
+            answer.measure.calibration_basis.digest
+            if answer.kind == "probability"
+            else None
+        )
+        passed = (
+            answer.kind == "probability"
+            and answer.measure.kind == "calibrated_probability"
+            and answer.measure.value < 0.5
+            and calibration_digest == expected_digest
+        )
+    elif args.audio:
+        passed = answer.kind == "numeric_estimate" and answer.value == 3
+    else:
+        calibration_digest = (
+            answer.measure.calibration_basis.digest
+            if answer.kind == "probability"
+            else None
+        )
+        passed = (
+            answer.kind == "probability"
+            and answer.measure.kind == "calibrated_probability"
+            and answer.measure.value > 0.5
+            and calibration_digest == expected_digest
+        )
+    return passed, calibration_digest, scores, evidence
+
+
+def _run_adapter(adapter, request, context, args, profile, revision, model, runtime):
+    try:
+        result = adapter._decide_profile_call(request, context=context)
+    except ModelAdapterContractError as error:
+        if (
+            not args.cancel_after_model_return
+            or "cancellation" not in str(error)
+            or not context.cancelled
+            or not context.model_returned
+        ):
+            raise
+        print(
+            {
+                "profile": args.profile,
+                "checkpoint_revision": revision,
+                "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
+                "device": str(model.device),
+                "dtype": str(next(model.parameters()).dtype),
+                "cancelled_after_model_return": True,
+                "adapter_result_suppressed": True,
+                "host_model_retained": model is runtime.engine.model,
+                "profile_available": profile.available,
+            }
+        )
+        return None
+    if args.cancel_after_model_return:
+        raise SystemExit("requested late cancellation did not occur")
+    return result
 
 
 def main() -> None:
@@ -127,14 +433,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=tuple(_SNAPSHOTS))
     parser.add_argument("--image", action="store_true", help="include a synthetic red image")
+    parser.add_argument("--video", action="store_true", help="include a synthetic red video")
+    parser.add_argument("--audio", action="store_true", help="include synthetic three-beep audio")
+    parser.add_argument("--json-state", action="store_true", help="use structured JSON state input")
+    parser.add_argument(
+        "--count-beeps",
+        action="store_true",
+        help="use a numeric beep-count question for d1-Omni audio",
+    )
+    parser.add_argument(
+        "--cancel-after-model-return",
+        action="store_true",
+        help="cancel after the synchronous host runtime returns and before adapter mapping",
+    )
     parser.add_argument(
         "--extract-text",
         action="store_true",
         help="probe typed text extraction and source-span mapping",
     )
     args = parser.parse_args()
-    if args.image and args.extract_text:
-        parser.error("choose either image classification or text extraction")
+    _validate_probe_mode(args, parser)
     model_id, revision = _SNAPSHOTS[args.profile]
     snapshot = (
         Path.home()
@@ -163,7 +481,7 @@ def main() -> None:
         local_files_only=True,
     ).to("mps")
     processor = None
-    if args.image:
+    if any((args.image, args.video, args.audio)):
         processor = AutoProcessor.from_pretrained(
             snapshot,
             config=config,
@@ -186,52 +504,12 @@ def main() -> None:
         processor_revision=profile.revision,
         calibration_digest=calibration_digest,
     )
-    state_text = (
-        "Please classify the dominant color in this image."
-        if args.image
-        else "The credited mathematician is Ada Lovelace."
-        if args.extract_text
-        else "Please refund my purchase because the order arrived damaged."
-    )
-    input_parts = [ModelInputPart("state", "text", text=state_text)]
-    image_payload = None
-    if args.image:
-        with BytesIO() as buffer:
-            Image.new("RGB", (64, 64), (255, 0, 0)).save(buffer, format="PNG")
-            image_payload = buffer.getvalue()
-        image_reference = ModelMediaInputReference(
-            "synthetic-red-image",
-            ModelModality.IMAGE,
-            "image/png",
-            len(image_payload),
-            sha256(image_payload).hexdigest(),
-            pixel_count=4096,
-        )
-        input_parts.append(
-            ModelInputPart("image", "media", media=image_reference)
-        )
-    question = (
-        ModelDecisionQuestion(
-            "name",
-            "What person's name is written in the state?",
-            (),
-            frozenset({"text_extraction"}),
-        )
-        if args.extract_text
-        else ModelDecisionQuestion(
-            "color",
-            "Which color dominates the image?",
-            (("red", "red"), ("blue", "blue")),
-            frozenset({"choice", "score_vector"}),
-        )
-        if args.image
-        else ModelDecisionQuestion(
-            "refund",
-            "Is this a refund request?",
-            (),
-            frozenset({"probability"}),
-        )
-    )
+    state_text = _state_text(args)
+    input_parts = [_state_input(args, state_text)]
+    media_part, media_payload = _synthetic_media(args.image, args.video, args.audio)
+    if media_part is not None:
+        input_parts.append(media_part)
+    question = _probe_question(args)
     request = ModelDecisionRequest(
         profile.descriptor.identity,
         tuple(input_parts),
@@ -239,51 +517,27 @@ def main() -> None:
         mode="typed_answers",
     )
     torch.manual_seed(0)
-    result = adapter._decide_profile_call(
-        request, context=_ProbeContext(image_payload)
+    context = _ProbeContext(
+        media_payload,
+        cancel_after_model_return=args.cancel_after_model_return,
     )
+    result = _run_adapter(
+        adapter, request, context, args, profile, revision, model, runtime
+    )
+    if result is None:
+        return
     answer = result.answers[0]
     expected_digest = profile.descriptor.materials[0].digest
-    if args.image:
-        calibration_digest = (
-            answer.calibration_basis.digest if answer.kind == "score_vector" else None
-        )
-        scores = {score.option_id: score.value for score in answer.scores}
-        passed = (
-            answer.kind == "score_vector"
-            and answer.score_semantics == "calibrated_probability"
-            and scores.get("red", 0.0) > scores.get("blue", 0.0)
-            and calibration_digest == expected_digest
-        )
-    elif args.extract_text:
-        calibration_digest = None
-        evidence = answer.evidence
-        passed = (
-            answer.kind == "text_extraction"
-            and answer.value == "Ada Lovelace"
-            and answer.found_probability is not None
-            and answer.found_probability > 0.5
-            and len(evidence) == 1
-            and evidence[0].part_id == "state"
-            and state_text[evidence[0].start : evidence[0].end] == answer.value
-        )
-    else:
-        calibration_digest = (
-            answer.measure.calibration_basis.digest
-            if answer.kind == "probability"
-            else None
-        )
-        passed = (
-            answer.kind == "probability"
-            and answer.measure.kind == "calibrated_probability"
-            and answer.measure.value > 0.5
-            and calibration_digest == expected_digest
-        )
-    if not passed or profile.available:
+    passed, calibration_digest, scores, evidence = _validate_answer(
+        args, answer, state_text, expected_digest
+    )
+    if any((not passed, profile.available)):
         raise SystemExit(
             "d1 adapter result did not preserve its qualification contract: "
             f"kind={answer.kind!r}, calibration={calibration_digest!r}, "
             f"scores={locals().get('scores', None)!r}, "
+            f"probability={answer.measure.value if answer.kind == 'probability' else None!r}, "
+            f"numeric_estimate={answer.value if answer.kind == 'numeric_estimate' else None!r}, "
             f"available={profile.available!r}"
         )
     print(
@@ -293,16 +547,21 @@ def main() -> None:
             "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
             "device": str(model.device),
             "dtype": str(next(model.parameters()).dtype),
-            "raw_answer_kind": (
-                "choice" if args.image else "text" if args.extract_text else "noul"
-            ),
-            "modalities": "text+image" if args.image else "text",
+            "raw_answer_kind": _raw_answer_kind(args),
+            "modalities": _modalities(args),
             "answer_kind": answer.kind,
-            "scores": scores if args.image else None,
+            "scores": scores if any((args.image, args.video)) else None,
             "probability": answer.measure.value
             if answer.kind == "probability"
             else None,
             "calibration_digest": calibration_digest,
+            "pinned_calibration_material": expected_digest,
+            "numeric_estimate": answer.value
+            if answer.kind == "numeric_estimate"
+            else None,
+            "numeric_unit": answer.unit
+            if answer.kind == "numeric_estimate"
+            else None,
             "extracted_text": answer.value
             if answer.kind == "text_extraction"
             else None,

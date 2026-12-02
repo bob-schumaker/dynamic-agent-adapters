@@ -625,16 +625,25 @@ def test_cancellation_after_processor_preparation_prevents_model_dispatch():
     assert not model.calls
 
 
-@pytest.mark.parametrize("profile_id", ["lfm3-1.7b", "lfm3-vl-2b"])
-def test_text_generation_polls_cancellation_between_generation_steps(profile_id):
+@pytest.mark.parametrize(
+    "profile_id",
+    ["lfm3-1.7b", "lfm3-vl-2b", "lfm3-audio-2b", "lfm3-omni-2b"],
+)
+def test_generation_polls_cancellation_at_runtime_cooperative_boundaries(profile_id):
     context = FakeContext()
 
     class CooperativelyStoppingModel(FakeModel):
         def generate(self, **kwargs):
             self.calls.append(kwargs)
             context.cancelled = True
-            should_stop = kwargs["stopping_criteria"][0](None, None)
-            assert should_stop is True
+            if profile_id in {"lfm3-audio-2b", "lfm3-omni-2b"}:
+                streamer = kwargs["streamer"]
+                streamer.put(None)  # the prompt supplied before generation
+                with pytest.raises(ModelAdapterContractError, match="cancelled"):
+                    streamer.put(None)  # first generated step
+            else:
+                should_stop = kwargs["stopping_criteria"][0](None, None)
+                assert should_stop is True
             return None
 
     model = CooperativelyStoppingModel()
@@ -647,6 +656,10 @@ def test_text_generation_polls_cancellation_between_generation_steps(profile_id)
 
     assert len(model.calls) == 1
     assert model.calls[0]["max_new_tokens"] == context.effective_limits.max_output_tokens
+    if profile_id in {"lfm3-audio-2b", "lfm3-omni-2b"}:
+        assert model.calls[0]["generation_mode"] == "text"
+        assert model.calls[0]["return_dict_in_generate"] is True
+        assert "stopping_criteria" not in model.calls[0]
 
 
 def test_text_result_normalization_preserves_only_final_text():

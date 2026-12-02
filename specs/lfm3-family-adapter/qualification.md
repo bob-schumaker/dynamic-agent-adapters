@@ -14,10 +14,21 @@
 - M4.2 is in progress: controlled A/B probes isolated the LFM3-1.7B and VL
   output failures to Transformers `5.26.0.dev0`; both now pass through the
   actual adapter translation on `5.23.0` with MPS/BF16. Both d1 adapters now
-  pass real text `noul`, text+image choice, and typed text-extraction requests
+  pass real text and JSON `noul`, text/JSON+image choices, d1-2B text/JSON+video,
+  d1-Omni text/JSON+audio, and typed text-extraction requests
   through the host-prepared SystemOne runtime, mapping to calibrated DAR
-  probabilities/score vectors and source-bound text evidence. Broader
-  modality, bounds, semantic, and lifecycle cases are still pending.
+  probabilities/score vectors and source-bound text evidence. d1-2B video
+  choice and d1-Omni audio numeric estimation now also pass through the
+  adapter, but d1-Omni counts four beeps for the JSON state and three for the
+  text state on the same clip. LFM3-Audio and Omni audio-input adapter paths return text, though
+  the Audio description does not match the pure tone. Both adapters also
+  normalize and stage final audio through an in-memory publisher. Broader
+  modality, bounds, and semantic cases remain pending.
+- M4.3 is in progress: exact local cancellation now stops generation for all
+  four LFM3 profiles and suppresses late d1 results for both decision profiles.
+  Audio and Omni cancellation is observed in text and audio-output modes;
+  d1 cancellation is observed after the synchronous host call. Deadline
+  timing, publication rollback, and cleanup evidence remain pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -147,6 +158,68 @@ produce final text. They do not establish semantic acceptance for the
 synthetic tone, full audio bounds, other modality combinations, or lifecycle
 behavior, so M4.2 and M4.3 remain open.
 
+## Final audio-output adapter paths — 2026-12-02
+
+After adding cooperative stream callbacks, the exact final-audio adapter path
+was re-run for Audio and exercised for Omni. Each used the pinned local model,
+associated processor codec, the declared 24 kHz mono float32 PCM format, and an
+in-memory output publisher. Standalone audio mode returned 46,080 samples
+(184,320 bytes; 1,920 ms) for both. Combined text+audio mode preserved the
+requested sentence and returned 24,960 samples (99,840 bytes; 1,040 ms) for
+both. Exact commands:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --output-mode text+audio
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode text+audio
+```
+
+This confirms final-audio normalization and host-side staging after the
+cancellation change. It does not cover cancellation during publisher staging,
+rollback, or receiver cleanup.
+
+## Cross-profile cancellation observations — 2026-12-02
+
+For Audio and Omni, the pinned custom `generate()` rejects Transformers'
+`stopping_criteria`. The adapter now uses its supported text/audio streamer
+callbacks to poll the host context between generated tokens or audio frames.
+With the synthetic audio input above and text output, both exact local MPS/BF16
+probes cancelled at the first generated token after five context checks. The
+adapter returned no result, and the caller-owned model remained bound. The
+exact invocations were:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --cancel-after-checks 5
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --cancel-after-checks 5
+```
+
+Both d1 synchronous host bindings were also cancelled after `system_one`
+returned and before adapter mapping. In each case, the adapter suppressed its
+typed result while the host model remained bound. This tests the approved
+post-return boundary; it does not claim interruption inside the synchronous
+model forward pass. Exact invocations:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --cancel-after-model-return
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --cancel-after-model-return
+```
+
+Audio-output generation was separately cancelled on its first generated audio
+frame, using text-only input and the declared 24 kHz PCM output format. Both
+profiles stopped before normalization/publication and retained their models:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --cancel-after-checks 3 --cancel-audio-output
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --cancel-after-checks 3 --cancel-audio-output
+```
+
+Together with the earlier exact LFM3-1.7B/VL one-token cancellation and
+post-return suppression probes, this establishes a cancellation boundary for
+each profile. Deadline timing, cancellation during final audio publication,
+publisher rollback, and broader cleanup evidence remain open; profile
+availability stays false.
+
 ## Model loading and first inference probes — 2026-12-01
 
 Each profile was loaded in a fresh process with the snapshot directory as the
@@ -224,7 +297,8 @@ cancellation, cleanup, and publication checks remain.
 ## d1 adapter host-runtime path — 2026-12-02
 
 The d1 probe exercises decision adapter translation with the exact local
-snapshots for text-only, text+image, and typed text-extraction requests. The
+snapshots for text-only, JSON-state, text+image, text+video or text+audio, and
+typed text-extraction requests. The
 host loads the model from its pinned directory, forces the checkpoint's lazy
 `SystemOne` engine to initialize before adapter invocation, verifies
 `engine.model is model`, loads the checkpoint processor before image inference,
@@ -245,6 +319,12 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --image
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --extract-text
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --extract-text
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --json-state
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --json-state
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --json-state --image
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --json-state --video
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --json-state --image
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --json-state --audio
 ```
 
 Both ran with Torch `2.15.0`, Transformers `5.23.0`, MPS and BF16. The
@@ -257,9 +337,46 @@ reported `profile_available: false` with the host model retained. Both typed
 text extractions returned `Ada Lovelace` and mapped the exact half-open span
 `[30, 42)` to request part `state`; the codepoint slice equals the returned
 value. This proves text Noul, image choice, and text-span host binding and
-mapping for both profiles. It does not cover d1-2B video, d1-Omni audio,
-spatial evidence, other answer kinds, limits, or cancellation/cleanup; those
-remain open.
+mapping for both profiles. JSON-state Noul requests returned `0.9952783942`
+and `0.9518315188` for d1-2B and d1-Omni-2B, respectively, and each digest
+matched the pinned calibration material. JSON+image choice returned red/blue
+vectors `0.9995727006/0.0004272994` (d1-2B) and
+`0.9815976773/0.0184023227` (d1-Omni); JSON+video choice returned
+`0.9984925396/0.0015074604` for d1-2B. JSON+audio speech-presence `noul`
+returned `0.0998849670` for d1-Omni, below the synthetic speech threshold.
+However, on the same three-beep recording, JSON+audio numeric estimation
+returned `4.0` where the text+audio probe returned `3.0`. Count stability
+across state formats remains an unresolved semantic case. The reproducing
+command (which intentionally exits with a failed semantic assertion) is:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --json-state --audio --count-beeps
+```
+
+The d1-2B video path
+was also exercised with a synthetic one-second red MP4 decoded host-side into two frames. Its calibrated
+red/blue score vector was `0.9986585363/0.0013414637`; the host model remained
+bound and profile availability stayed false. The command was:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --video
+```
+
+This adds one observed d1-2B video choice case. The d1-Omni audio path was
+also exercised with the checkpoint card's four-second, 16 kHz quiet-noise
+sample containing three 880 Hz beeps. The adapter returned a typed
+`numeric_estimate` of `3.0 beeps`; the host verified the local calibration
+digest against the pinned profile material. Profile availability remained
+false. Exact invocation:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio
+```
+
+The numeric result type does not carry an inline calibration binding, so the
+matching digest is host-side provenance rather than a field on the result.
+Spatial evidence, other answer kinds, complete bounds, and cancellation/
+cleanup remain open.
 
 ## LFM3 text-generation runtime A/B — 2026-12-01
 

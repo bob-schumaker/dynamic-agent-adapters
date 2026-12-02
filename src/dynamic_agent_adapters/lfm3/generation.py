@@ -58,6 +58,32 @@ class _CancellationStoppingCriteria:
             raise self._error
 
 
+class _CancellationStreamer:
+    """Poll cancellation at streamed text-token or audio-frame boundaries."""
+
+    def __init__(self, context: Any) -> None:
+        self._context = context
+        self._prompt_seen = False
+        self._error: Exception | None = None
+
+    def put(self, _value: Any) -> None:
+        if not self._prompt_seen:
+            self._prompt_seen = True
+            return
+        try:
+            self._context.raise_if_cancelled()
+        except Exception as error:
+            self._error = error
+            raise
+
+    def end(self) -> None:
+        return None
+
+    def raise_if_cancelled(self) -> None:
+        if self._error is not None:
+            raise self._error
+
+
 class LFM3GenerationAdapter:
     """Map one exact profile's admitted parts to a preloaded processor/model.
 
@@ -224,28 +250,32 @@ class LFM3GenerationAdapter:
         move_inputs = getattr(inputs, "to", None)
         if model_device is not None and callable(move_inputs):
             inputs = move_inputs(model_device)
+        generation_options: dict[str, Any] = {"max_new_tokens": max_new_tokens}
         if self.profile.profile_id in {"lfm3-audio-2b", "lfm3-omni-2b"}:
-            return self._model.generate(
-                **inputs,
-                max_new_tokens=max_new_tokens,
+            cancellation_streamer = _CancellationStreamer(context)
+            generation_options.update(
                 generation_mode={
                     "text": "text",
                     "audio": "audio",
                     "text+audio": "interleaved",
                 }[mode],
                 return_dict_in_generate=True,
+                streamer=cancellation_streamer,
+                audio_streamer=cancellation_streamer,
             )
-        if self.profile.profile_id in {"lfm3-1.7b", "lfm3-vl-2b"}:
-            cancellation_criteria = _CancellationStoppingCriteria(context)
             try:
-                return self._model.generate(
-                    **inputs,
-                    max_new_tokens=max_new_tokens,
-                    stopping_criteria=[cancellation_criteria],
-                )
+                return self._model.generate(**inputs, **generation_options)
             finally:
-                cancellation_criteria.raise_if_cancelled()
-        return self._model.generate(**inputs, max_new_tokens=max_new_tokens)
+                cancellation_streamer.raise_if_cancelled()
+        cancellation_criteria = _CancellationStoppingCriteria(context)
+        try:
+            return self._model.generate(
+                **inputs,
+                **generation_options,
+                stopping_criteria=[cancellation_criteria],
+            )
+        finally:
+            cancellation_criteria.raise_if_cancelled()
 
     def _normalize_result(
         self, raw: Any, inputs: Any, context: Any, variant: Any, mode: str

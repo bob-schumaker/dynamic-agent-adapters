@@ -64,20 +64,26 @@ does not satisfy or replace runtime qualification evidence.
   optional `mlx` extra is for the existing MLX integration; its presence proves
   nothing about LFM3 or d1.
 - ADP-M1 recorded immutable checkpoint revisions and Transformers candidates;
-  ADP-M3 now records exact profiles, capability rows, d1 calibration-file
+  ADP-M3 records exact profiles, capability rows, d1 calibration-file
   digests, and fake-backed DAR contract adapters. ADP-M4 admitted all six
   snapshots and confirmed license acceptance. Three hash-checked runtime
   candidates are recorded; offline probes loaded all six model classes and
   processors, moved BF16 model weights to MPS, and loaded both generation
-  codecs on CPU. d1 requires AutoConfig-first processor registration. Initial
-  synthetic text, image, and audio cases executed; d1 text/image/audio typed
-  results also returned. Controlled A/B probes isolated incoherent LFM3-1.7B
-  text and repeated VL image output to Transformers 5.26.0.dev0; both direct
-  answer cases pass under 5.23.0. Audio and Omni produced both text and speech;
-  Omni's synthetic video description matched the input. Host-to-adapter
-  bindings, remaining modality coverage, d1 calibration, bounds, cooperative
-  cancellation, publication, and runtime cleanup remain unresolved
-  availability blockers.
+  codecs on CPU. d1 requires AutoConfig-first processor registration. Exact
+  adapter probes now cover LFM3-1.7B text, VL text/image/video, Audio and Omni
+  audio input and audio output, d1-2B text/JSON/image/video choices and text
+  spans, and d1-Omni text/JSON/image/audio typed answers. Controlled A/B probes isolated
+  incoherent LFM3-1.7B text and repeated VL image output to Transformers
+  5.26.0.dev0; both direct answers pass under 5.23.0. Audio and Omni also
+  stop cooperatively in text and audio-output generation; both d1 adapters
+  suppress results when cancellation arrives after the synchronous model call.
+  Every declared modality/output variant now has at least one exact adapter
+  invocation, but M4.2 still lacks denied-combination, complete answer-semantic,
+  effective-bounds, and model-fit evidence.
+  One d1-Omni audio count differs between text and JSON state for the same
+  synthetic clip, so answer semantics need additional qualification.
+  M4.3 still lacks deadline timing and publication/rollback/cleanup evidence;
+  all six profiles remain unavailable pending M4.4.
 
 ## Scope and ownership
 
