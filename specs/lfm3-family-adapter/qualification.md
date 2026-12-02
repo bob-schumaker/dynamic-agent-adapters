@@ -38,9 +38,10 @@
   façade after adapter return; Audio/Omni audio outputs publish through DAR,
   and post-stage cancellation discards them. The final-check/publication race
   boundary is covered by focused runner tests. Cooperative deadline expiry is
-  now observed during generation for all four LFM3 generation profiles. These
-  are one-run timing observations; repeated/tail timing and broader cleanup
-  evidence remain pending.
+  now observed during generation for all four LFM3 generation profiles. Five
+  fresh-process samples per LFM3 deadline path are now recorded below; this
+  small sample does not characterize tail timing. Broader cleanup evidence
+  remains pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -736,10 +737,24 @@ PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/
 
 The 100 ms interval is a synthetic probe deadline, not a product latency target.
 The measured overrun includes completion of the current device work and the
-next cooperative observation. These single samples establish stop/suppression
-and cleanup behavior under these fixtures; they are not worst-case or tail
-latency guarantees, and prefill, preprocessing, and an in-flight device kernel
-are not forcibly interrupted.
+next cooperative observation. Each path has since been repeated in five fresh
+processes under the same fixture. The observed deadline-to-rejection samples
+were:
+
+| Path | Five samples (ms) | Range (ms) | Median (ms) |
+| --- | --- | ---: | ---: |
+| LFM3-1.7B text | 180.749, 117.596, 113.614, 120.297, 107.459 | 107.459–180.749 | 117.596 |
+| VL image | 246.444, 239.987, 233.061, 227.569, 230.738 | 227.569–246.444 | 233.061 |
+| VL video | 173.706, 172.865, 160.215, 162.292, 176.170 | 160.215–176.170 | 172.865 |
+| Audio input | 236.151, 112.846, 121.400, 118.138, 115.782 | 112.846–236.151 | 118.138 |
+| Omni input | 262.619, 133.738, 154.080, 130.562, 130.376 | 130.376–262.619 | 133.738 |
+
+All 25 runs observed deadline expiry after one generated token/event, suppressed
+the adapter result, retained the host model, and revoked any receiver-owned
+input media handle. The timing samples are host observations, not a product
+latency target, worst-case bound, or tail guarantee. Five samples do not
+characterize the tail. Prefill, preprocessing, and an in-flight device kernel
+are not forcibly interrupted. Broader cleanup evidence remains open.
 
 ### Late deadline suppression — d1 profiles — 2026-12-02
 

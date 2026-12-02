@@ -26,11 +26,13 @@ weights-bound media resolver, with both handles revoked after completion under
 qualification-only caps. These probes do not change the fake-only test suite or
 profile availability.
 
-One-run 100 ms façade deadlines also stop all four generation profiles after
-one generated event/token, suppress the result, retain the host model, and
-revoke receiver-owned media handles. Observed post-deadline rejection took
-134–237 ms on the tested fixtures; these are host observations, not latency
-guarantees or production deadline settings.
+Five fresh-process 100 ms façade deadline samples per LFM3 generation path
+stop after one generated event/token, suppress the result, retain the host
+model, and revoke receiver-owned media handles. Observed medians were
+117.596 ms (1.7B text), 233.061 ms (VL image), 172.865 ms (VL video),
+118.138 ms (Audio), and 133.738 ms (Omni). These are host observations, not
+tail guarantees or production deadline settings; all profiles remain
+unavailable pending the complete qualification and release gate.
 
 ## Profiles
 
