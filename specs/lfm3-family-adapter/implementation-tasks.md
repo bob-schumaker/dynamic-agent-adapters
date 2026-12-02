@@ -352,9 +352,12 @@ separate ADP-M4 qualification gate.
 
 ADP-M4 was separately approved by the user on 2026-12-01. Qualification may
 begin only after M4.0's local-material and host/license entry gate passes. These
-tasks do not acquire or download model assets, use a remote-loading fallback,
-or change profile availability before M4.4 records its evidence and release
-decision. Ordinary pytest/CI remains fake-only.
+tasks use only exact local snapshot revisions; the user has explicitly
+authorized host-side downloads of those pins into the Hugging Face cache. The
+adapter itself must not download or remotely fall back. Downloads remain
+pending adequate cache-volume space. Do not change profile availability before
+M4.4 records its evidence and release decision. Ordinary pytest/CI remains
+fake-only.
 
 - [ ] M4.0 [entry gate] Admit the six exact local checkpoint snapshots and
   confirm host/license acceptance.
@@ -364,8 +367,9 @@ decision. Ordinary pytest/CI remains fake-only.
   - Evidence: each exact pinned revision is present locally, with material
     identity recorded in the host's private record; the host/license owner
     confirms acceptance and entitlement under the applicable LFM Open License
-    terms. Record only approved identifiers in repository evidence; do not
-    commit private host paths or credentials.
+    terms. The user confirmed license acceptance on 2026-12-01. Record only
+    approved identifiers in repository evidence; do not commit private host
+    paths or credentials.
   - Validation: compare local snapshot identities with the six pinned values
     in `qualification.md` and record the owner's acceptance confirmation. If
     either condition is missing, stop qualification and leave all profiles

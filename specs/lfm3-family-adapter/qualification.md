@@ -3,8 +3,10 @@
 ## Status
 
 - ADP-M4 was approved by the user on 2026-12-01.
-- Qualification has not started: required local checkpoint material is absent
-  and host acceptance of the LFM Open License has not been confirmed.
+- The user confirmed LFM Open License acceptance and explicitly authorized
+  downloading the six exact pinned snapshots into the Hugging Face cache.
+- Qualification has not started: the snapshots are absent and available disk
+  space is below the required download size.
 - No checkpoint was downloaded or loaded, no model code was executed, and no
   profile availability was changed.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
@@ -44,6 +46,15 @@ multiplication completed with result sum 64. This confirms host GPU access, not
 LFM3 compatibility or model qualification. The isolated smoke environment does
 not include NumPy and is not a profile dependency lock.
 
+On 2026-12-01 the user confirmed the license was accepted and authorized
+host-side downloads of the six exact pinned revisions into the Hugging Face
+cache. `hf download --dry-run` resolved all six commit pins and reported an
+aggregate payload of approximately 24 GB. The default cache has none of the
+six model directories; the data volume has only 10 GiB free and there is no
+alternate mounted volume. No model download was started. Resume only when the
+cache volume has enough free space for the complete payload plus operating
+headroom; do not remove other cache or user files to make room.
+
 ## Candidate runtime package preflight — 2026-12-01
 
 Using only the isolated `/private/tmp/adp-m4-torch-2.15` environment, the
@@ -73,11 +84,12 @@ against the admitted exact local materials.
 
 ## Entry prerequisites
 
-1. Provide locally available snapshots for the exact six pinned revisions, or
-   an explicitly configured local cache containing those snapshots. ADP-M4 does
-   not download or acquire materials.
-2. The host/license owner confirms the applicable LFM Open License terms have
-   been accepted and the host is entitled to perform local qualification.
+1. The six exact pinned snapshots must be present in the configured local
+   cache. The user authorized host-side downloads for these pins; the adapter
+   itself does not download, resolve, or fall back to remote materials.
+2. The host/license owner confirms acceptance and entitlement under the
+   applicable LFM Open License; the user confirmed license acceptance on
+   2026-12-01.
 3. Record host memory, processor/codec identities, executable code revisions,
    platform/runtime versions, and reproducible dependency locks before model
    invocation.

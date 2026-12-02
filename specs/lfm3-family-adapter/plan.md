@@ -391,8 +391,12 @@ and score/evidence semantics proof.
 Discover and record the exact opt-in command from the selected runtime APIs and
 host binding only after ADP-M1/ADP-M2. The existing
 `scripts/run_live_model_interface_matrix.py` is a separate opt-in precedent,
-not an LFM3 qualification command. Qualification does not acquire/download
-assets or grant the adapter responsibility for loading them.
+not an LFM3 qualification command. On 2026-12-01 the user explicitly
+authorized host-side downloads of only the six exact pinned checkpoint
+revisions into the Hugging Face cache after confirming license acceptance.
+Downloads remain pending adequate cache-volume space. This narrow operational
+authorization does not grant the adapter responsibility for downloading,
+resolving, or remotely loading model materials.
 
 Exit/evidence: six independently passing local qualification records and an
 accurate published compatibility matrix before claiming all-six support.
