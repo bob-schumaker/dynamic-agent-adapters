@@ -905,6 +905,19 @@ DAR publication under test-only bounds; they do not establish remaining
 modality combinations, production resource bounds, full semantic acceptance,
 broader lifecycle evidence, or availability.
 
+### d1-2B typed date extraction — 2026-12-02
+
+The exact pinned d1-2B adapter received the synthetic text state
+`Invoice date: 2026-12-02.` and the question `What is the invoice date?`.
+It returned typed date `2026-12-02`, raw source text `2026-12-02`, found
+probability `0.9795118957`, and one evidence span over `state[14:24]`; that
+slice equals the raw date text. The host model remained bound, and the profile
+remained unavailable. The offline MPS/BF16 invocation was:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --extract-date
+```
+
 ### d1-2B numeric estimate grid resolution — 2026-12-02
 
 The first synthetic inventory probe declared `[0, 1000]` with `step=1` and

@@ -475,7 +475,7 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     processor. Audio and Omni standalone and combined text+audio output both
     pass through the real adapter and codec, staging finite 24 kHz waveforms
     through an in-memory probe publisher. Both d1 adapters now pass synthetic text `noul`,
-    text+image choice, and text-extraction requests through exact locally
+    text+image choice, and text/date-extraction requests through exact locally
     loaded checkpoints, host-prepared SystemOne engines, and the adapter
     mapper. Both profiles also pass JSON-state `noul` through their host-bound
     SystemOne paths. Their JSON+image cases return calibrated red/blue choices;

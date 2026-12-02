@@ -185,6 +185,11 @@ class _SystemOneHostRuntime:
                     "type": "text",
                     "instructions": question.text,
                 }
+            elif question.answer_kinds == frozenset({"date_extraction"}) and not question.options:
+                questions[question.question_id] = {
+                    "type": "date",
+                    "instructions": question.text,
+                }
             else:
                 raise ModelAdapterContractError("unsupported synthetic probe question")
         media = []
@@ -277,10 +282,10 @@ def _synthetic_media(image: bool, video: bool, audio: bool):
 
 
 def _validate_probe_mode(args, parser) -> None:
-    if sum((args.image, args.video, args.audio, args.extract_text, args.numeric_text)) > 1:
+    if sum((args.image, args.video, args.audio, args.extract_text, args.extract_date, args.numeric_text)) > 1:
         parser.error("choose only one media or text-extraction mode")
-    if args.json_state and args.extract_text:
-        parser.error("text-span extraction requires a text state")
+    if args.json_state and (args.extract_text or args.extract_date):
+        parser.error("text/date-span extraction requires a text state")
     if args.cancel_after_model_return and args.expire_deadline_after_model_return:
         parser.error("choose either late cancellation or deadline expiration")
     if args.count_beeps and not args.audio:
@@ -294,6 +299,11 @@ def _validate_probe_mode(args, parser) -> None:
 
 
 def _probe_question(args) -> ModelDecisionQuestion:
+    if args.extract_date:
+        return ModelDecisionQuestion(
+            "date", "What is the invoice date?", (),
+            frozenset({"date_extraction"}),
+        )
     if args.extract_text:
         return ModelDecisionQuestion(
             "name", "What person's name is written in the state?", (),
@@ -335,6 +345,8 @@ def _state_text(args) -> str:
         return "Please classify the dominant color in this image."
     if args.extract_text:
         return "The credited mathematician is Ada Lovelace."
+    if args.extract_date:
+        return "Invoice date: 2026-12-02."
     if args.numeric_text:
         return "Shipment 91\nContains 42 bolts"
     return "Please refund my purchase because the order arrived damaged."
@@ -357,6 +369,8 @@ def _raw_answer_kind(args) -> str:
         return "noul" if args.json_state and not args.count_beeps else "number"
     if args.numeric_text:
         return "number"
+    if args.extract_date:
+        return "date"
     if args.extract_text:
         return "text"
     return "noul"
@@ -398,6 +412,17 @@ def _validate_answer(args, answer, state_text: str, expected_digest: str):
             and len(evidence) == 1
             and evidence[0].part_id == "state"
             and state_text[evidence[0].start : evidence[0].end] == answer.value
+        )
+    elif args.extract_date:
+        evidence = answer.evidence
+        passed = (
+            answer.kind == "date_extraction"
+            and answer.value == "2026-12-02"
+            and answer.found_probability is not None
+            and answer.found_probability > 0.5
+            and len(evidence) == 1
+            and evidence[0].part_id == "state"
+            and state_text[evidence[0].start : evidence[0].end] == answer.raw_text
         )
     elif args.numeric_text:
         passed = (
@@ -500,6 +525,11 @@ def main() -> None:
         "--extract-text",
         action="store_true",
         help="probe typed text extraction and source-span mapping",
+    )
+    parser.add_argument(
+        "--extract-date",
+        action="store_true",
+        help="probe typed date extraction and source-span mapping",
     )
     args = parser.parse_args()
     _validate_probe_mode(args, parser)
@@ -617,8 +647,14 @@ def main() -> None:
             "extracted_text": answer.value
             if answer.kind == "text_extraction"
             else None,
+            "extracted_date": answer.value
+            if answer.kind == "date_extraction"
+            else None,
+            "date_raw_text": answer.raw_text
+            if answer.kind == "date_extraction"
+            else None,
             "found_probability": answer.found_probability
-            if answer.kind == "text_extraction"
+            if answer.kind in {"text_extraction", "date_extraction"}
             else None,
             "evidence": (
                 {
@@ -626,7 +662,7 @@ def main() -> None:
                     "start": evidence[0].start,
                     "end": evidence[0].end,
                 }
-                if args.extract_text and evidence
+                if (args.extract_text or args.extract_date) and evidence
                 else None
             ),
             "host_model_retained": model is runtime.engine.model,
