@@ -108,6 +108,7 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
             "device": str(model.device),
             "dtype": str(next(model.parameters()).dtype),
             "output": result.text,
+            "generated_tokens": captured.get("generated_tokens"),
             "memory": mps_memory_snapshot(torch),
         }
     )
@@ -153,7 +154,7 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
         max_image_pixels=4096,
         max_video_duration_ms=1_000,
         max_video_frames=4,
-        max_output_tokens=24,
+        max_output_tokens=args.output_tokens,
         max_output_bytes=16_384,
         max_result_bytes=16_384,
     )
@@ -334,14 +335,14 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
 
 
 class _ProbeContext:
-    effective_limits = ModelAdapterLimits(max_output_tokens=24)
-
     def __init__(
         self,
         cancel_after_checks: int | None = None,
         *,
         cancel_after_generation_return: bool = False,
+        output_tokens: int = 24,
     ) -> None:
+        self.effective_limits = ModelAdapterLimits(max_output_tokens=output_tokens)
         self.cancel_after_checks = cancel_after_checks
         self.cancel_after_generation_return = cancel_after_generation_return
         self.check_count = 0
@@ -386,6 +387,20 @@ def _parse_args():
         help="override the synthetic prompt for semantic qualification",
     )
     parser.add_argument(
+        "--output-tokens",
+        type=int,
+        default=24,
+        help="temporary generation cap for semantic diagnostics",
+    )
+    parser.add_argument(
+        "--enable-thinking",
+        action="store_true",
+        help=(
+            "diagnostic-only chat-template override for LFM3-1.7B/VL; the "
+            "adapter default remains unchanged"
+        ),
+    )
+    parser.add_argument(
         "--text-only",
         action="store_true",
         help="use the VL text-to-text row instead of its default image row",
@@ -416,6 +431,8 @@ def _parse_args():
     )
     parser.add_argument("--deadline-after-ms", type=int)
     args = parser.parse_args()
+    if args.output_tokens <= 0:
+        parser.error("--output-tokens must be positive")
     if args.video and args.profile != "lfm3-vl-2b":
         parser.error("--video is supported only for lfm3-vl-2b")
     if args.video and args.text_only:
@@ -472,6 +489,7 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
     context = _ProbeContext(
         args.cancel_after_checks,
         cancel_after_generation_return=args.cancel_after_model_return,
+        output_tokens=args.output_tokens,
     )
     captured = {}
     original_generate = model.generate
@@ -568,6 +586,23 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
         )
 
     adapter = LFM3GenerationAdapter(**bindings)
+    if args.enable_thinking:
+        original_prepare = adapter._prepare_inputs
+
+        def prepare_with_thinking(request, execution_context):
+            original_template = adapter._processor.apply_chat_template
+
+            def apply_with_thinking(*template_args, **template_kwargs):
+                template_kwargs["enable_thinking"] = True
+                return original_template(*template_args, **template_kwargs)
+
+            adapter._processor.apply_chat_template = apply_with_thinking
+            try:
+                return original_prepare(request, execution_context)
+            finally:
+                adapter._processor.apply_chat_template = original_template
+
+        adapter._prepare_inputs = prepare_with_thinking
     torch.manual_seed(0)
     # This host probe exercises translation without changing the profile's
     # release-gated availability flag.

@@ -478,12 +478,22 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     miss and returned the incorrect value `39` for a stricter single-integer
     prompt. These semantic failures remain open. A 2026-12-02 host-MPS recheck
     reproduced the duplicate output and confirmed that continuation slicing
-    preserves it unchanged. VL returns the matching `Red`,
+    preserves it unchanged. A controlled template-flag A/B on the same prompt
+    showed that the profile-default `enable_thinking=False` returns the
+    duplicate answer in 10 tokens even with a 96-token ceiling; enabling
+    thinking reaches the correct final `42` after 62 tokens, but only with a
+    model-generated reasoning preamble and `</think>` delimiter. At the normal
+    24-token cap the enabled response is incomplete. The probe repeats the
+    expected result through a checked-in diagnostic option; production mapping
+    remains unchanged. VL returns the matching `Red`,
     `Blue`, and `Green` answers for synthetic solid-color images, with the
     blue/green cases also passing through DAR's receiver-owned image resolver;
     VL video also returns the expected synthetic description. These remain
-    smoke cases, not broad semantic acceptance. The recheck found and fixed a
-    direct-probe resolver fixture that supplied image bytes to the video
+    smoke cases, not broad semantic acceptance. An opt-in 5.23.0 MPS/BF16
+    thinking-enabled VL image probe used all 24 output tokens on an
+    explanatory preamble and did not reach the color; the default
+    thinking-disabled template returns the expected color. The recheck found
+    and fixed a direct-probe resolver fixture that supplied image bytes to the video
     decoder; the exact video probe now passes. Omni image+audio and
     video+audio media-only rows now pass through processor/model translation
     with partial red-scene descriptions. The probes are reproducible offline

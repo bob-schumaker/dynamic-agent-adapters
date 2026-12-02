@@ -120,12 +120,29 @@ qualification record explains the evidence and why this remains a source-level
 diagnosis rather than a dynamically instrumented failing MPS call. This smoke
 case does not qualify the complete semantic, limits, or lifecycle requirements.
 
+## ADP-M4 template-flag diagnostic — 2026-12-02
+
+The exact local 1.7B checkpoint was rechecked on Torch `2.15.0`, Transformers
+`5.23.0`, MPS/BF16. With the adapter-default `enable_thinking=False`, the
+number-only `19 + 23` prompt returns `19 + 23 = 42`, a blank line, and a second
+`42` in 10 tokens. Enabling thinking with the same prompt and a temporary
+96-token cap returns a reasoning preamble followed by `</think>42` in 62
+tokens; the same mode is incomplete at the default 24-token cap. This confirms
+that the checkpoint card's warning about disabling thinking has behavioral
+consequence, but changing the flag alone does not preserve the requested
+plain-text answer or current bounds. The adapter therefore keeps its
+existing mapping pending an explicit output policy and broader semantic
+qualification. Exact commands and the matching VL flag probe are recorded in
+the [qualification record](../../qualification.md#lfm3-thinking-template-flag-a-b-diagnostic--2026-12-02).
+
 ## Sources
 
 All checkpoint links below pin `1da06bec6a819da10b54c67e5c90972b46d81871`;
 all Transformers links pin `b14a23de89c5278fa4ae80bc356e6820de3a11e0`.
-Validation consisted of checking the card, configs, template, executable source
-and runtime signatures against these links. No runtime tests were performed.
+The initial feasibility review checked the card, configs, template, executable
+source, and runtime signatures against these links; runtime qualification was
+deferred to ADP-M4 and is recorded in the later diagnostic addenda and
+`qualification.md`.
 
 [card]: https://huggingface.co/LiquidAI/LFM3-1.7B/blob/1da06bec6a819da10b54c67e5c90972b46d81871/README.md
 [config]: https://huggingface.co/LiquidAI/LFM3-1.7B/blob/1da06bec6a819da10b54c67e5c90972b46d81871/config.json

@@ -305,6 +305,47 @@ local VL snapshot:
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video
 ```
 
+### LFM3 thinking-template flag A/B diagnostic — 2026-12-02
+
+The qualification probe now has an opt-in `--enable-thinking` override and a
+temporary `--output-tokens` cap. Neither changes production adapter behavior.
+On the exact local checkpoints with Torch `2.15.0`, Transformers `5.23.0`,
+MPS/BF16, and the prompt `What is 19 plus 23? Answer with only the number.`,
+1.7B with the adapter-default `enable_thinking=False` returned
+`19 + 23 = 42\n\n42` in 10 generated tokens even when the cap was raised to 96.
+With `enable_thinking=True` and the same 96-token cap, it generated 62 tokens
+and ended with the correct final answer `42`, but only after a long
+model-generated reasoning preamble and the `</think>` delimiter. With the
+existing 24-token cap, the thinking-enabled response stopped before the
+answer. Thus enabling thinking is not a direct fix for the required clean
+text continuation: it trades the duplicate answer for a longer response that
+can be incomplete at the current cap and includes reasoning text in the
+returned continuation.
+
+The exact VL red-image prompt with thinking enabled and the existing 24-token
+cap produced a 24-token explanatory prefix ending at `...solid block of red`,
+without the requested color answer. The default thinking-disabled VL path
+returns the expected one-word colors in the recorded synthetic image probes.
+This supports retaining the current VL template setting. It does not explain
+or restore the old repeated-token failure, which remains isolated to
+Transformers `5.26.0.dev0`.
+
+These probes identify a profile-specific prompt/template tradeoff; they do
+not establish broad semantic acceptance. The adapter keeps its existing
+default and does not filter, rewrite, or extract answer text after a thinking
+delimiter. 1.7B remains unavailable because correctness and formatting are
+prompt-sensitive; VL remains unavailable pending its broader modality and
+bounds evidence.
+
+Exact commands from the adapter repository root (the 5.23 runtime was
+recreated from the checked-in hash lock and exact Transformers source commit):
+
+```bash
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --output-tokens 96 --prompt 'What is 19 plus 23? Answer with only the number.'
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --output-tokens 96 --enable-thinking --prompt 'What is 19 plus 23? Answer with only the number.'
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --enable-thinking --prompt 'Is this image mostly red, blue, or green? Answer with one color.'
+```
+
 ### DAR candidate wheel compatibility rerun — 2026-12-02
 
 To test the package compatibility gap, a local branch was created from the
