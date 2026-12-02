@@ -391,6 +391,12 @@ failure, observed RED reason, implementation, and GREEN result. A missing
 runtime, import error unrelated to the behavior, skipped test, or unrun command
 is not a valid RED/GREEN claim.
 
+The user approved continued implementation on 2026-12-01 despite incomplete
+historical RED/GREEN evidence for already checked-in behaviors. That evidence
+cannot be recreated truthfully after implementation; AC-009 remains unmet for
+those behaviors and remains an exit item unless the user revises or waives it.
+Apply full RED/GREEN sequencing to every new behavior from this point onward.
+
 | Spec acceptance | Planned deterministic proof / separate gate |
 | --- | --- |
 | AC-001/002 | Exactly six definitions; exact identity mismatch and unavailable-profile denial; supported translation and unsupported modality/operation/combination rejection before dispatch, with zero-call fake counters. |

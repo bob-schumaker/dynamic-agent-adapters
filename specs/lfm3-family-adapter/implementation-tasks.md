@@ -3,7 +3,8 @@
 ## Status and authority
 
 - State: implementation in progress; ADP-M2.1 and ADP-M3.1 complete;
-  ADP-M3.2–3.7 remain open pending AC-009 and M3.6 closure; ADP-M4 remains
+  ADP-M3.2–3.7 remain open; an approved continuation exception records the
+  AC-009 evidence gap without marking that criterion met. ADP-M4 remains
   separately gated.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
   adapter implementation. ADP-M4 live qualification is separately gated and
@@ -77,6 +78,19 @@ and recorded under ADP-M3.1; gate 4 governs the remaining behavior slices:
 4. The user approved this implementation task list on 2026-12-01. Each code
    behavior follows focused RED/GREEN/REFACTOR: record the intended failure,
    observe it, implement the minimum behavior, and record the passing result.
+
+### AC-009 continuation exception — 2026-12-01
+
+The user approved continuing implementation despite the incomplete historical
+RED/GREEN record. The missing pre-implementation failures for already checked-in
+behaviors cannot be recreated truthfully after the implementation exists; a
+new failure caused by deliberately breaking current code would not satisfy the
+temporal requirement. Keep the existing implementation and passing tests.
+AC-009 remains unmet for those behaviors and remains an ADP-M3 exit item unless
+the user later revises or waives the acceptance criterion. Every new behavior
+from this point forward must follow the original focused RED/GREEN requirement.
+This exception permits work to continue; it does not qualify any runtime or
+profile.
 
 Refresh the dependency only with the repository's verified Poetry 2.5.2
 workflow. The selected immutable revision and lock provenance are recorded
@@ -296,7 +310,8 @@ remain unavailable pending their separate qualification evidence.
   Torch, Transformers, or MLX.
 - These results establish fake-backed contract behavior, packaging, and
   documentation only. They do not close the per-behavior pre-implementation
-  RED/GREEN requirement. AC-009 remains open; M3.6 remains partial because
+  RED/GREEN requirement. AC-009 remains unmet under the approved continuation
+  exception above; M3.6 remains partial because
   lifecycle execution through an available LFM3 profile is intentionally
   blocked while all six profiles remain unavailable. ADP-M4 is separately
   gated and no runtime was loaded or qualified.
@@ -332,5 +347,6 @@ and host evidence.
 
 The user approved this list on 2026-12-01. DAR dependency gates passed and
 ADP-M2.1/ADP-M3.1 are complete. ADP-M3.2–3.7 implementation/validation remain
-open as recorded above, with AC-009 and M3.6 as explicit closure items.
+open as recorded above. The user approved continued implementation with the
+AC-009 evidence gap documented; AC-009 and M3.6 remain exit items.
 ADP-M4 qualification is not authorized.
