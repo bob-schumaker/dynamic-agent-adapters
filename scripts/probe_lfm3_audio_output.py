@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import hashlib
 import os
+import time
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -92,9 +93,17 @@ class _ProbeContext:
 
 class _ProbeCancellation:
     cancelled = False
+    cancelled_at: float | None = None
 
     def cancel(self) -> None:
+        if self.cancelled_at is None:
+            self.cancelled_at = time.monotonic()
         self.cancelled = True
+
+    def cancellation_response_ms(self) -> float | None:
+        if self.cancelled_at is None:
+            return None
+        return round((time.monotonic() - self.cancelled_at) * 1000, 3)
 
     def raise_if_cancelled(self) -> None:
         if self.cancelled:
@@ -180,6 +189,7 @@ def _execute_dar_probe(adapter, profile, request, args, revision, model):
                 "checkpoint_revision": revision,
                 "dar_facade": True,
                 "cancelled_after_stage": True,
+                "cancellation_response_ms": cancellation.cancellation_response_ms(),
                 "staged_output_discarded": True,
                 "host_model_retained": model is adapter._model,
                 "qualification_caps": {

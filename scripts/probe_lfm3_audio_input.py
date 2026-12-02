@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import io
 import os
+import time
 import wave
 from pathlib import Path
 
@@ -64,10 +65,18 @@ class _ProbeContext:
         self.input_resolver = self._Resolver(payload)
         self.cancel_after_checks = cancel_after_checks
         self.check_count = 0
+        self.cancelled_at: float | None = None
+
+    def cancellation_response_ms(self) -> float | None:
+        if self.cancelled_at is None:
+            return None
+        return round((time.monotonic() - self.cancelled_at) * 1000, 3)
 
     def raise_if_cancelled(self) -> None:
         self.check_count += 1
         if self.cancel_after_checks is not None and self.check_count >= self.cancel_after_checks:
+            if self.cancelled_at is None:
+                self.cancelled_at = time.monotonic()
             raise ModelAdapterContractError("synthetic probe cancellation")
 
 
@@ -259,6 +268,7 @@ def main() -> None:
                 "cancelled": True,
                 "generated_events_before_stop": captured_model.generated_tokens,
                 "context_checks": context.check_count,
+                "cancellation_response_ms": context.cancellation_response_ms(),
                 "adapter_result_suppressed": True,
                 "host_model_retained": model is adapter._model.model,
             }

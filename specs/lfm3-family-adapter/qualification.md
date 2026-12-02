@@ -262,6 +262,18 @@ PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --cancel-after-checks 3 --cancel-audio-output
 ```
 
+Text-output cancellation with synthetic audio input returned after 0.102 ms
+for Audio and 0.106 ms for Omni from the triggering context check. The final
+audio output was also cancelled after DAR staged it: Audio `text+audio`
+discarded the staged result in 0.962 ms, and Omni `audio` discarded it in
+0.735 ms. These are individual host observations, not latency guarantees.
+Exact post-stage commands:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --output-mode text+audio --dar-facade --cancel-after-stage
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode audio --dar-facade --cancel-after-stage
+```
+
 Together with the earlier exact LFM3-1.7B/VL one-token cancellation and
 post-return suppression probes, this establishes a cancellation boundary for
 each profile. Deadline timing, cancellation during final audio publication,

@@ -530,9 +530,13 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     handle that is revoked after cancellation. Video handle binding and
     production-bound qualification remain open. One-run cooperative
     cancellation response was measured at 40.551 ms for 1.7B and 48.837 ms
-    for VL; post-return DAR suppression measured 0.264 ms and 0.423 ms. These
-    are host observations, not latency guarantees. Deadline/tail timing,
-    post-commit races, and broader cleanup evidence remain open.
+    for VL; Audio/Omni text-output cancellation returned 0.102 ms and
+    0.106 ms after the triggering context check; Audio/Omni post-stage DAR
+    rollback measured 0.962 ms and 0.735 ms. Post-return DAR suppression
+    measured 0.264 ms and 0.423 ms for 1.7B/VL. These are host observations,
+    not latency guarantees.
+    Deadline/tail timing, post-commit races, and broader cleanup evidence
+    remain open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.
