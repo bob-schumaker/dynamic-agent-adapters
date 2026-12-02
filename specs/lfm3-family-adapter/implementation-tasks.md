@@ -532,6 +532,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     bounds cases remain open. All six profiles now have a successful
     representative one-inference MPS snapshot; fit at larger effective bounds,
     concurrent load, and sustained memory pressure remain unqualified.
+    One LFM3-1.7B MPS/BF16 call also completed at the exact 16,384-byte
+    temporary total-input cap (4,106 tokenizer input tokens) and reached the
+    24-token output cap; memory observations are recorded in
+    `qualification.md`. This is one text-only bound point, not broader fit or
+    production-limit qualification.
     The d1 probe now includes `--dar-facade` for bounded decision admission,
     exact weights-bound input handles, and receiver revocation. Its fake-backed
     smoke check passes text, image resolution/revocation, and rejection of an

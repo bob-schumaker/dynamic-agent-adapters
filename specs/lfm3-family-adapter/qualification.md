@@ -1601,3 +1601,24 @@ repository root:
 ```bash
 PYTHONPATH=src poetry run pytest tests/test_model_adapter_execution.py::test_generation_facade_admits_exact_text_output_limit_and_rejects_one_byte_over -q
 ```
+
+## LFM3-1.7B exact temporary input cap — 2026-12-02
+
+The real pinned 1.7B model completed one offline MPS/BF16 request at the exact
+16,384-byte DAR façade input cap. Its 16,378-byte prompt plus the four-byte
+`text` output mode and two-byte canonical empty-parameters object account for
+all 16,384 bytes. The tokenizer produced 4,106 input tokens; generation
+reached the full 24-token cap. The completion interpreted the repeated-`x`
+stress prompt as an accidental paste. Process high-water RSS was 774,062,080
+bytes; post-inference MPS current/driver allocation was 3,461,798,400 /
+4,346,118,144 bytes, below the reported 30,150,672,384-byte recommended
+maximum. This qualifies only this synthetic text row at these temporary caps
+on this host; it does not qualify semantic correctness, production limits,
+concurrent or sustained load, or peak MPS allocation.
+
+Reproduce from the adapter repository root with the isolated Transformers
+5.23.0 runtime and MPS-capable host:
+
+```bash
+PYTHONPATH=/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/.venv/lib/python3.13/site-packages:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-runner/src:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/src HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python -c 'import runpy,sys; sys.path.insert(0,"scripts"); sys.argv=["probe_lfm3_text_adapter.py", "lfm3-1.7b", "--prompt", "x"*16378, "--dar-facade"]; runpy.run_path("scripts/probe_lfm3_text_adapter.py",run_name="__main__")'
+```

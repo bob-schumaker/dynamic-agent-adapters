@@ -318,6 +318,12 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
             "device": str(model.device),
             "dtype": str(next(model.parameters()).dtype),
             "output": result.text,
+            "input_tokens": captured.get("input_tokens"),
+            "generated_tokens": captured.get("generated_tokens"),
+            "qualification_caps": {
+                "input_bytes": limits.max_input_bytes,
+                "output_tokens": limits.max_output_tokens,
+            },
             "dar_facade": True,
             "input_media_revoked": input_reference is None
             or input_reference.reference_id not in input_service._records,
@@ -479,6 +485,7 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
         input_shape = getattr(input_ids, "shape", None)
         captured["sequence_shape"] = sequence_shape
         captured["input_shape"] = input_shape
+        captured["input_tokens"] = int(input_shape[-1]) if input_shape is not None else None
         if sequence_shape is not None and input_shape is not None:
             captured["generated_tokens"] = int(
                 sequence_shape[-1] - input_shape[-1]
