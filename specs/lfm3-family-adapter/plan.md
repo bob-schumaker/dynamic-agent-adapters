@@ -78,8 +78,10 @@ does not satisfy or replace runtime qualification evidence.
   stop cooperatively in text and audio-output generation; both d1 adapters
   suppress results when cancellation arrives after the synchronous model call.
   Every declared modality/output variant now has at least one exact adapter
-  invocation, but M4.2 still lacks denied-combination, complete answer-semantic,
-  effective-bounds, and sustained/max-bound fit evidence. Representative
+  invocation. A no-weight adapter-boundary probe now rejects one representative
+  unsupported modality set for each profile before context or host dispatch;
+  exhaustive denied-combination, complete answer-semantic, effective-bounds,
+  and sustained/max-bound fit evidence remain open. Representative
   single-inference MPS fit is now recorded for 1.7B and VL.
   d1-Omni audio count differs between text and JSON representations even when
   their natural language content and the synthetic clip are identical. The

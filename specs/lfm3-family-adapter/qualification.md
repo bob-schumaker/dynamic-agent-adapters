@@ -990,6 +990,25 @@ The confirming offline MPS/BF16 invocation was:
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text
 ```
 
+## Denied capability boundary probe — 2026-12-02
+
+The opt-in probe `scripts/probe_denied_capabilities.py` exercised one
+representative unsupported modality set for each profile through the adapter's
+private qualification call path. LFM3-1.7B rejected image input, VL rejected
+image+video, Audio rejected image input, Omni rejected image+video, d1-2B
+rejected audio input, and d1-Omni rejected video input. Each request raised the
+profile capability error before checking the execution context or calling the
+inert host stub (`host_calls=0`); all six profiles remained unavailable.
+
+This verifies representative descriptor enforcement and rejection ordering at
+the adapter boundary. The probe does not load checkpoint materials or qualify
+runtime/processor rejection, and it is not an exhaustive enumeration of every
+unsupported combination. Exact command and output:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" poetry run python scripts/probe_denied_capabilities.py
+```
+
 ## Entry prerequisites
 
 1. **Complete:** the six exact pinned snapshots are present in the default

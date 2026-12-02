@@ -26,6 +26,12 @@ weights-bound media resolver, with both handles revoked after completion under
 qualification-only caps. These probes do not change the fake-only test suite or
 profile availability.
 
+A separate opt-in adapter-boundary probe rejects one representative
+unsupported modality set per profile before cancellation checks or host calls.
+It uses inert host objects and does not qualify runtime/processor rejection or
+exhaustively enumerate unsupported combinations; details are in the
+[qualification record](qualification.md#denied-capability-boundary-probe--2026-12-02).
+
 Five fresh-process 100 ms façade deadline samples per LFM3 generation path
 stop after one generated event/token, suppress the result, retain the host
 model, and revoke receiver-owned media handles. Observed medians were
