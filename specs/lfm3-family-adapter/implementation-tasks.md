@@ -537,6 +537,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     24-token output cap; memory observations are recorded in
     `qualification.md`. This is one text-only bound point, not broader fit or
     production-limit qualification.
+    The VL synthetic video path also completed at its temporary four-frame
+    and 1,000 ms caps through DAR, producing the expected description in 21
+    tokens and revoking its input handle. Its MPS snapshot and exact command
+    are recorded in `qualification.md`; the fixture decoder does not qualify
+    production video decoding or other video bounds.
     The d1 probe now includes `--dar-facade` for bounded decision admission,
     exact weights-bound input handles, and receiver revocation. Its fake-backed
     smoke check passes text, image resolution/revocation, and rejection of an

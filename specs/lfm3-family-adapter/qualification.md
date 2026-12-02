@@ -996,6 +996,19 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video --dar-facade --cancel-after-model-return
 ```
 
+The successful video call was repeated on MPS/BF16 after the probe began
+reporting token counts. It used the exact temporary 4-frame/1,000 ms video
+caps, generated 21 tokens under the 24-token cap, returned the expected
+red-scene description, and revoked the media handle. Input was 41 model tokens.
+Process high-water RSS was 714,260,480 bytes; post-inference MPS
+current/driver allocation was 3,840,561,152 / 4,733,108,224 bytes, below the
+30,150,672,384-byte recommended maximum. The counts and snapshots characterize
+this synthetic decoder/runtime path only. Exact rerun from the adapter root:
+
+```bash
+PYTHONPATH=/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/.venv/lib/python3.13/site-packages:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-runner/src:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/src HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video --dar-facade
+```
+
 The second probe measured 0.331 ms from synthetic cancellation after adapter
 return to façade rejection. This is a one-run cleanup observation, not a
 cancellation latency guarantee or an in-generation deadline measurement.
