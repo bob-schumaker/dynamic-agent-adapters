@@ -41,10 +41,12 @@ qualification-only caps. These probes do not change the fake-only test suite or
 profile availability.
 
 Both d1 profiles now also pass selected canonical-descriptor MPS/BF16 calls
-through DAR's decision façade. d1-2B text, image, and video return the expected
-calibrated probability/score shapes; d1-Omni text+audio returns the expected
-three-beep numeric estimate. The probes verify the loaded model is bound to
-the pinned local snapshot, the loaded calibration equals that snapshot's
+through DAR's decision façade. d1-2B text, image, video, and bounded numeric
+decisions return the expected calibrated probability, score-vector, and
+numeric-answer shapes. d1-Omni image, audio, and bounded numeric decisions
+return the expected red/blue scores, three-beep estimate, and `42 bolts`. The
+probes verify the loaded model is bound to the pinned local snapshot, the
+loaded calibration equals that snapshot's
 `calibration.json`, and the receiver-owned image/video/audio handles are
 revoked. They use temporary caps (262,144 input bytes, four parts, 4,096 image
 pixels, 4,000 ms audio, 1,000 ms/four video frames, one decision question,

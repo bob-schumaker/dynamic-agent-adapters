@@ -645,8 +645,12 @@ These digests were recomputed from the exact local cached snapshots on
 that supplies those material identities to DAR, sends the typed decision
 through façade admission, and checks receiver-owned media revocation. A
 fake-backed smoke check passed for text, image resolution/revocation, and
-pre-dispatch rejection of an oversized text request; successful calls reached
-the fake host and the rejected request did not dispatch. The active sandbox's
+pre-dispatch rejection of a 262,145-byte text request against the current
+262,144-byte cap; successful calls reached the fake host and the rejected
+request did not dispatch. A second boundary check admitted a request whose
+input part plus decision metadata totaled exactly 262,144 bytes and rejected
+the same request with one additional text byte before host dispatch. The
+active sandbox's
 isolated Transformers environment reports MPS unavailable, but the authorized
 host probe environment has MPS access. Exact checkpoint calls through the DAR
 façade passed on MPS/BF16 for d1-2B text, image, and video, and d1-Omni
@@ -662,16 +666,20 @@ qualification. Exact commands and outputs:
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --dar-facade
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --image --dar-facade
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --video --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --image --dar-facade
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --numeric-text --dar-facade
 ```
 
 The text `noul` probe returned calibrated probability `0.9980965038`; d1-2B
 image and video returned red/blue score vectors `0.9996285764/0.0003714236`
-and `0.9986585363/0.0013414637`, respectively. The d1-Omni three-beep audio
-probe returned numeric estimate `3.0 beeps`. Each reported
+and `0.9986585363/0.0013414637`, respectively. d1-Omni image returned
+`0.9806571276/0.0193428724`. Both numeric probes returned `42.0 bolts`; the
+d1-Omni three-beep audio probe returned numeric estimate `3.0 beeps`. Each reported
 `loaded_calibration_verified: true`, retained the host model, and kept profile
-availability false. Both media handles were revoked. The calls establish
-representative invocation and façade lifecycle only; the other declared d1
+availability false. All four media handles were revoked. The calls establish
+representative invocation and façade lifecycle only; other declared d1
 modality and answer rows, broad semantics, and production bounds remain open.
 
 | Lock | SHA-256 |

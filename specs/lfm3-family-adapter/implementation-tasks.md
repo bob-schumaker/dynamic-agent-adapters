@@ -535,10 +535,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     The d1 probe now includes `--dar-facade` for bounded decision admission,
     exact weights-bound input handles, and receiver revocation. Its fake-backed
     smoke check passes text, image resolution/revocation, and rejection of an
-    oversized text request before host dispatch. Exact d1 weight material
-    digests are recorded in `qualification.md`. Exact MPS/BF16 façade probes
-    now pass for d1-2B text, image, and video, and d1-Omni text+audio, including
-    loaded calibration equality and media-handle revocation. The d1-Omni
+    oversized text request before host dispatch; an exact-total-input boundary
+    request is admitted and one extra byte is rejected. Exact d1 weight
+    material digests are recorded in `qualification.md`. Exact MPS/BF16
+    façade probes now pass for d1-2B text, image, video, and bounded numeric decisions, and
+    d1-Omni image, audio, and bounded numeric decisions, including loaded
+    calibration equality and media-handle revocation. The d1-Omni
     audio probe required a 262,144-byte temporary input cap to admit its
     4-second WAV; the original 65,536-byte cap rejected it before dispatch.
     These representative rows do not close broad semantic or production-bound
