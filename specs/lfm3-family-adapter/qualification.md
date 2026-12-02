@@ -1165,10 +1165,22 @@ returned `42.0 bolts` through the adapter. This corrects the synthetic probe
 bound; it does not qualify broad numeric-estimate ranges or change production
 profile limits. The profile remains unavailable.
 
+The qualification script now accepts `--numeric-upper-bound` and
+`--numeric-step` so the grid cases can be repeated without editing a temporary
+probe copy. A second grid with the same 101 representable values, `[0, 200]`
+at step 2, returned `42.0 bolts`. With `[0, 1000]` at step 10 (also 101
+values), the exact adapter instead returned `100.0`; the raw SystemOne result
+was `100.0` with interval `[0.0, 350.0]`. The adapter preserved that raw
+result, so the wider-range mismatch is model behavior rather than result
+mapping. The profile remains unavailable and broad-range estimates remain
+unqualified.
+
 The confirming offline MPS/BF16 invocation was:
 
 ```bash
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text --numeric-upper-bound 200 --numeric-step 2
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text --numeric-upper-bound 1000 --numeric-step 10
 ```
 
 ## Denied capability boundary probe — 2026-12-02

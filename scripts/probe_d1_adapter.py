@@ -137,12 +137,13 @@ def _decode_probe_media(modality: ModelModality, payload: bytes, frame_count: in
 class _SystemOneHostRuntime:
     """Host-owned, preloaded SystemOne engine bound to a checkpoint model."""
 
-    def __init__(self, model: Any, engine: Any) -> None:
+    def __init__(self, model: Any, engine: Any, *, numeric_step: int = 1) -> None:
         if engine.model is not model:
             raise ModelAdapterContractError("d1 engine is not bound to the host model")
         self.model = model
         self.engine = engine
         self.last_raw_result = None
+        self.numeric_step = numeric_step
 
     def decide(self, request: ModelDecisionRequest, *, context: Any) -> dict[str, Any]:
         context.raise_if_cancelled()
@@ -172,7 +173,7 @@ class _SystemOneHostRuntime:
                     "type": "number",
                     "instructions": question.text,
                     "range": list(question.bounds or (0, 10)),
-                    "step": 1,
+                    "step": self.numeric_step,
                 }
             elif question.answer_kinds == frozenset({"choice", "score_vector"}) and question.options:
                 questions[question.question_id] = {
@@ -369,7 +370,8 @@ def _probe_question(args) -> ModelDecisionQuestion:
     if args.numeric_text:
         return ModelDecisionQuestion(
             "count", "How many bolts are listed?", (),
-            frozenset({"numeric_estimate"}), units=("bolts",), bounds=(0, 100),
+            frozenset({"numeric_estimate"}), units=("bolts",),
+            bounds=(0, args.numeric_upper_bound),
         )
     if args.audio:
         if args.json_state and not args.count_beeps:
@@ -609,6 +611,18 @@ def main() -> None:
         help="probe a typed numeric estimate from synthetic inventory text",
     )
     parser.add_argument(
+        "--numeric-upper-bound",
+        type=int,
+        default=100,
+        help="upper bound for the synthetic numeric estimate probe (default: 100)",
+    )
+    parser.add_argument(
+        "--numeric-step",
+        type=int,
+        default=1,
+        help="step for the synthetic numeric estimate grid (default: 1)",
+    )
+    parser.add_argument(
         "--cancel-after-model-return",
         action="store_true",
         help="cancel after the synchronous host runtime returns and before adapter mapping",
@@ -640,6 +654,10 @@ def main() -> None:
     )
     args = parser.parse_args()
     _validate_probe_mode(args, parser)
+    if args.numeric_upper_bound <= 0 or args.numeric_step <= 0:
+        parser.error("numeric estimate upper bound and step must be positive")
+    if (args.numeric_upper_bound != 100 or args.numeric_step != 1) and not args.numeric_text:
+        parser.error("numeric estimate bounds apply only to --numeric-text")
     model_id, revision = _SNAPSHOTS[args.profile]
     snapshot = (
         Path.home()
@@ -680,7 +698,7 @@ def main() -> None:
     engine = model.engine
     if processor is not None:
         engine.processor = processor
-    runtime = _SystemOneHostRuntime(model, engine)
+    runtime = _SystemOneHostRuntime(model, engine, numeric_step=args.numeric_step)
     adapter = LFM3DecisionAdapter(
         profile,
         runtime,

@@ -504,11 +504,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     returns the expected low speech probability. d1-Omni returns four beeps
     from a JSON-state input and three from text state even when their natural
     language content and audio are identical; state-representation stability
-    remains open. The d1-2B
-    numeric probe now returns synthetic count `42` under an explicit `[0, 100]`
-    bound. Its prior `[0, 1000]`/step-1 fixture exceeded the pinned model's
-    128-value estimate grid, making 42 unrepresentable; broader ranges remain
-    unqualified. Calibration digests match pinned material; typed extraction
+    remains open. The d1-2B numeric probe returns `42` under `[0, 100]`/step 1
+    and `[0, 200]`/step 2. With `[0, 1000]`/step 10, it instead returns `100`
+    from SystemOne's raw result despite the same 101 grid values; the adapter
+    preserves that value. The broader-range semantic miss remains open.
+    Calibration digests match pinned material; typed extraction
     spans map to the exact
     source part and character range. d1-2B text+video returns a calibrated
     red/blue score vector; d1-Omni text+audio returns the expected typed count
