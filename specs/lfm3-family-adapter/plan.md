@@ -465,8 +465,9 @@ builds as DAR 0.1.21 at
 `5f70f5db39544d88b256d8f486276074c38b73f9b0d3b80be929fb547925f608`.
 The candidate source passed the full runner suite (3,196 passed, 4 skipped,
 7 deselected) and Ruff; the wheel passed 39 focused runner execution tests and
-331 adapter tests. Representative real-host façade and Audio/Omni output
-rollback probes and one d1-Omni typed audio decision passed; see the
+331 adapter tests. Representative real-host façade probes, all four
+Audio/Omni output rollback variants, and one d1-Omni typed audio decision
+passed; see the
 [qualification record](qualification.md).
 The candidate is unpublished and the adapter pin is unchanged, so the
 consumable-source requirement and M4.4 remain open.

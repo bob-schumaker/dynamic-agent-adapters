@@ -566,8 +566,8 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     the host model, and leave the profiles unavailable. Single-run cancellation
     timings are in `qualification.md`, not response guarantees. The
     unpublished candidate wheel based on the public DAR 0.1.21 branch also
-    passes Audio `audio` and Omni `text+audio` cancellation-after-stage probes;
-    both discard output and retain the host runtime. Repeated/tail
+    passes cancellation-after-stage probes for all four Audio/Omni output
+    variants; each discards output and retains the host runtime. Repeated/tail
     deadline timing and broader host cleanup evidence remain open. Exact LFM3-1.7B
     and VL image rows also suppress a late result through the DAR façade
     after adapter return. The VL image input uses a material-bound receiver
@@ -637,9 +637,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     deselected) and Ruff; its wheel passed 39 focused runner execution tests
     and the adapter suite passed 331 tests. Representative canonical MPS/BF16
     façade probes passed for text, VL video, Audio audio output, Omni
-    text+audio output, and one d1-Omni typed audio decision; Audio and Omni
-    cancellation-after-stage also discarded staged output through the
-    candidate wheel. The candidate remains unpublished;
+    text+audio output, and one d1-Omni typed audio decision; cancellation-after-
+    stage discarded staged output for all four Audio/Omni output variants
+    through the candidate wheel. The candidate remains unpublished;
     the adapter lock still names the published base revision. Exact commit,
     digest, probe outputs, and limitations are in `qualification.md` and the
     [compatibility matrix](compatibility-matrix.md).

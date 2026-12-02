@@ -17,9 +17,9 @@ on top of the published 0.1.21 branch, built as a wheel, and passed the full
 runner suite (3,196 passed, 4 skipped, 7 deselected), 331 adapter tests, and
 representative host MPS/BF16 façade
 probes for LFM3 text, VL video, Audio audio publication, Omni text+audio
-publication, and a d1-Omni typed audio decision; Audio and Omni
-cancellation-after-stage rollback probes passed through the same wheel. Its
-commit and wheel digest are recorded in the
+publication, and a d1-Omni typed audio decision. All four Audio/Omni
+cancellation-after-stage output rollback probes passed through the same wheel.
+The candidate commit and wheel digest are recorded in the
 [qualification record](qualification.md).
 That candidate is local and unpublished; `pyproject.toml`, `poetry.lock`, and
 CI still pin the published base revision. M4.4 remains open until the exact

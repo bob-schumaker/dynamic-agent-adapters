@@ -313,14 +313,17 @@ difference remains open.
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps
 ```
 
-The candidate wheel also passed cancellation-after-stage rollback probes for
-Audio `audio` and Omni `text+audio`: both staged outputs were discarded, host
-models remained bound, profiles stayed unavailable, and measured response
-intervals were 0.997 ms and 0.863 ms respectively. These are single-run host
-observations, not timing guarantees. Exact commands:
+The candidate wheel passed cancellation-after-stage rollback probes for all
+four Audio/Omni output variants. Every staged output was discarded, both host
+models remained bound, and both profiles stayed unavailable. Single-run
+response intervals were 0.997 ms (Audio `audio`), 0.852 ms (Audio
+`text+audio`), 1.237 ms (Omni `audio`), and 0.863 ms (Omni `text+audio`).
+These are host observations, not timing guarantees. Exact commands:
 
 ```bash
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --dar-facade --cancel-after-stage
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --output-mode text+audio --dar-facade --cancel-after-stage
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode audio --dar-facade --cancel-after-stage
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode text+audio --dar-facade --cancel-after-stage
 ```
 
