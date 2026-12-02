@@ -235,7 +235,7 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 
 ## Canonical host-limit façade rerun — 2026-12-02
 
-The two façade commands above were rerun after rebuilding the isolated
+The text/image façade commands above were rerun after rebuilding the isolated
 qualification environment with the current DAR 0.3.0 wheel from runner
 revision `50a1890e`. Its previously installed 0.3.0 wheel had the same package
 version but predated the host-limit fallback fix: the first rerun failed before
@@ -245,19 +245,26 @@ no adapter or runner source change was needed.
 
 With Torch `2.15.0`, Transformers `5.23.0`, MPS/BF16, pinned local snapshots,
 canonical profile descriptors, and qualification caps supplied as host
-`effective_limits`, both façade calls completed. LFM3-1.7B returned
-`19 + 23 = 42\n\n42`; VL returned `Red`. Both records reported
+`effective_limits`, the text/image façade calls completed. LFM3-1.7B returned
+`19 + 23 = 42\n\n42`; VL returned `Red`. All records reported
 `profile_available: false`. The VL receiver-owned synthetic image handle was
 revoked (`input_media_revoked: true`). This confirms the canonical host-limit
 admission and façade path; it does not set production descriptor limits or
 change profile availability. The 1.7B answer still violates the prompt's
 number-only formatting request, so that semantic case remains open under M4.2.
 
+The same refreshed environment also passed the canonical VL video façade row.
+It returned `The video shows a solid red screen with no visible objects, text,
+or changes throughout its duration.`, reported `profile_available: false`,
+and revoked the receiver-owned video handle. All three calls used the same
+qualification-only host caps.
+
 Exact commands from the adapter repository root:
 
 ```bash
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --prompt 'What is 19 plus 23? Answer with only the number.'
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --dar-facade --prompt 'Is this image mostly red, blue, or green? Answer with one color.'
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video --dar-facade
 ```
 
 ## Audio-input adapter paths — 2026-12-02
