@@ -72,6 +72,16 @@ class FakeContext:
         if self.cancelled:
             raise ModelAdapterContractError("cancelled")
 
+class FakeFloat32Array:
+    ndim = 1
+    dtype = "float32"
+
+    def __init__(self, values):
+        self.values = values
+
+    def tolist(self):
+        return self.values
+
 
 def adapter(profile_id, *, model=None, processor=None, media_decoder=None):
     profile = get_lfm3_profile(profile_id)
@@ -416,7 +426,7 @@ def test_private_generation_dispatch_rejects_missing_output_token_limit():
     assert not target._model.calls
 
 
-def test_video_requires_source_precision_timestamps():
+def test_video_requires_source_precision_timestamps_and_processor_clock():
     reference = ModelMediaInputReference(
         "video-1",
         ModelModality.VIDEO,
@@ -426,21 +436,81 @@ def test_video_requires_source_precision_timestamps():
         duration_ms=1000,
         frame_count=2,
     )
-    assert (
-        _validated_video({"frames": [object()], "timestamps_ms": [100]}, reference)[0][
-            "timestamp"
-        ]
-        == 0.1
+    frame = object()
+    frames, metadata = _validated_video(
+        {
+            "frames": [frame],
+            "timestamps_ms": [100],
+            "fps": 10.0,
+            "frames_indices": [1],
+            "total_num_frames": 2,
+        },
+        reference,
     )
+    assert frames == [frame]
+    assert metadata == {
+        "fps": 10.0,
+        "frames_indices": [1],
+        "total_num_frames": 2,
+    }
     for timestamp in (101, -100, 100.0):
         with pytest.raises(ModelAdapterContractError, match="timestamp precision"):
             _validated_video(
-                {"frames": [object()], "timestamps_ms": [timestamp]}, reference
+                {
+                    "frames": [frame],
+                    "timestamps_ms": [timestamp],
+                    "fps": 10.0,
+                    "frames_indices": [1],
+                    "total_num_frames": 2,
+                },
+                reference,
             )
 
 
+def test_omni_media_only_variant_can_prepare_without_text_prompt():
+    profile = get_lfm3_profile("lfm3-omni-2b")
+    image = ModelMediaInputReference(
+        "image-1", ModelModality.IMAGE, "image/test", 5, "a" * 64,
+        pixel_count=10,
+    )
+    audio = ModelMediaInputReference(
+        "audio-1", ModelModality.AUDIO, "audio/test", 5, "b" * 64,
+        duration_ms=1000,
+    )
+    request_value = ModelGenerationRequest(
+        profile.descriptor.identity,
+        (
+            ModelInputPart("image", "media", media=image),
+            ModelInputPart("audio", "media", media=audio),
+        ),
+        "text",
+    )
+
+    class Resolver:
+        def resolve(self, reference):
+            return b"synthetic"
+
+    class Context(FakeContext):
+        input_resolver = Resolver()
+
+    target = adapter(
+        "lfm3-omni-2b",
+        media_decoder=lambda reference, data: {"image": "image"}
+        if reference.modality is ModelModality.IMAGE
+        else {"waveform": FakeFloat32Array([0.0]), "sample_rate": 16000,
+              "channels": 1, "dtype": "float32"},
+    )
+    assert match_generation_variant(profile, request_value).input_modalities == frozenset(
+        {ModelModality.IMAGE, ModelModality.AUDIO}
+    )
+    target._prepare_inputs(request_value, Context())
+
+    content = target._processor.calls[0][0][0][0]["content"]
+    assert [part["type"] for part in content] == ["image", "audio"]
+
+
 def test_audio_input_requires_explicit_mono_16khz_declaration():
-    waveform = [0.0, 0.1]
+    waveform = FakeFloat32Array([0.0, 0.1])
     assert (
         _validated_audio(
             {
@@ -452,6 +522,15 @@ def test_audio_input_requires_explicit_mono_16khz_declaration():
         )
         is waveform
     )
+    with pytest.raises(ModelAdapterContractError, match="audio input"):
+        _validated_audio(
+            {
+                "waveform": [0.0, 0.1],
+                "sample_rate": 16000,
+                "channels": 1,
+                "dtype": "float32",
+            }
+        )
     with pytest.raises(ModelAdapterContractError, match="mono 16 kHz"):
         _validated_audio(
             {
@@ -508,8 +587,10 @@ def test_audio_input_rejects_non_float32_array_dtype():
 @pytest.mark.parametrize(
     ("payload", "duration_ms", "frame_count"),
     [
-        ({"frames": [object()], "timestamps_ms": [200]}, 100, 1),
-        ({"frames": [object(), object()], "timestamps_ms": [0, 100]}, 1000, 1),
+        ({"frames": [object()], "timestamps_ms": [200], "fps": 10.0,
+          "frames_indices": [2], "total_num_frames": 3}, 100, 1),
+        ({"frames": [object(), object()], "timestamps_ms": [0, 100], "fps": 10.0,
+          "frames_indices": [0, 1], "total_num_frames": 2}, 1000, 1),
     ],
 )
 def test_video_input_respects_receiver_duration_and_frame_count(
@@ -877,3 +958,53 @@ def test_dar_facade_discards_lfm3_result_returned_after_cooperative_cancel():
         object.__setattr__(profile, "available", was_available)
     assert target._model.calls == 1
     assert not profile.available
+
+
+@pytest.mark.parametrize("profile_id", ["lfm3-1.7b", "lfm3-vl-2b"])
+def test_lfm3_text_profiles_disable_thinking_in_chat_template(profile_id):
+    target = adapter(profile_id)
+    target._prepare_inputs(request(profile_id, [], "text"), FakeContext())
+    _, kwargs = target._processor.calls[0]
+    assert kwargs["enable_thinking"] is False
+
+
+def test_processor_tensors_move_to_host_model_device_before_dispatch():
+    class BatchInputs(dict):
+        moved_to = None
+
+        def to(self, device):
+            self.moved_to = device
+            return self
+
+    target = adapter("lfm3-vl-2b")
+    target._model.device = "mps"
+    inputs = BatchInputs(input_ids=[[1, 2]])
+    target._run_model(inputs, "text", FakeContext())
+    assert inputs.moved_to == "mps"
+
+
+def test_video_source_clock_reaches_the_processor():
+    target = adapter(
+        "lfm3-vl-2b",
+        media_decoder=lambda _reference, _data: {
+            "frames": ["frame"],
+            "timestamps_ms": [100],
+            "fps": 10.0,
+            "frames_indices": [1],
+            "total_num_frames": 2,
+        },
+    )
+    class Context(FakeContext):
+        class Resolver:
+            def resolve(self, _reference):
+                return b"video"
+        input_resolver = Resolver()
+
+    target._prepare_inputs(
+        request("lfm3-vl-2b", [ModelModality.VIDEO], "text"),
+        Context(),
+    )
+    kwargs = target._processor.calls[0][1]
+    assert kwargs["processor_kwargs"]["videos_kwargs"]["video_metadata"] == [
+        {"fps": 10.0, "frames_indices": [1], "total_num_frames": 2}
+    ]

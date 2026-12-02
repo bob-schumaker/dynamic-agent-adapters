@@ -1,13 +1,15 @@
 # LFM3 Family Profile Feasibility Matrix
 
 Date: 2026-12-01. Evidence source: read-only ADP-M1 documentary inspection.
-This matrix records candidate behavior and unresolved questions; it is not
-runtime qualification or an availability declaration. All six profiles remain
-unresolved pending the blockers listed below.
+This matrix records initial candidate behavior and unresolved questions; it is
+not runtime qualification or an availability declaration. Current ADP-M4
+runtime evidence and selected candidates are recorded in
+[`qualification.md`](qualification.md). All six profiles remain unavailable
+pending their independent qualification and release decisions.
 
 ## Immutable profile evidence
 
-| Profile | Approved operation and modalities | Pinned checkpoint | Runtime candidate | Source-backed result shape | Disposition |
+| Profile | Approved operation and modalities | Pinned checkpoint | Initial M1 runtime candidate | Source-backed result shape | Disposition |
 | --- | --- | --- | --- | --- | --- |
 | [`LFM3-1.7B`](profile-feasibility/profiles/lfm3-1.7b.md) | Generation: text → text | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0`, `b14a23de89c5278fa4ae80bc356e6820de3a11e0` | Generated continuation text; no typed decision or media output | Unresolved: runtime/dependency/platform fit, host object identity, license entitlement, and cooperative cancellation/cleanup evidence |
 | [`LFM3-VL-2B`](profile-feasibility/profiles/lfm3-vl-2b.md) | Generation: text/image/video → text | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.26.0.dev0`, `b14a23de89c5278fa4ae80bc356e6820de3a11e0` | Generated text; images use patch/grid tensors; video uses sampled frames and timestamps rounded to 0.1 seconds | Unresolved: runtime/media decoder fit, host association, timestamp preservation, media bounds, and cooperative cancellation/cleanup evidence |

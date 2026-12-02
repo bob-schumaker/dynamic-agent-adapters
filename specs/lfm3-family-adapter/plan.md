@@ -383,9 +383,13 @@ ADP-M3 fake conformance and all regression gates green; exact admitted model and
 processor materials and eligible hardware available; separately initiated local
 qualification for each profile. Ordinary pytest/CI must remain fake-only.
 
-The user approved ADP-M4 on 2026-12-01. Preflight found the required model
-snapshots and runtime packages absent from the configured local environment;
-qualification has not started. See [`qualification.md`](qualification.md).
+The user approved ADP-M4 on 2026-12-01. The six exact snapshots are admitted
+and verified; runtime locks and host-loaded model/processor bindings are
+recorded. Synthetic raw-runtime probes cover initial cases. Adapter-path probes
+now pass basic LFM3-1.7B text, VL image/video, Audio final PCM generation, and
+Omni media-only input cases under their selected runtime locks, with broader
+qualification tracked in
+[`qualification.md`](qualification.md).
 
 For each profile, record checkpoint ID/revision/material digest, processor and
 executable-code revisions, runtime version and reproducible dependency lock,
@@ -468,8 +472,12 @@ sphinx-build -W -b html docs/source docs/build/html
 
 These CI commands require its prepared wheel environment. Validate distribution
 metadata and optional dependency isolation from built wheels, not just the
-workspace source. No LFM3 live invocation command is known yet; ADP-M1/ADP-M4
-own discovery and recording instead of a placeholder command presented as ready.
+workspace source. The committed `scripts/probe_lfm3_text_adapter.py`,
+`scripts/probe_lfm3_audio_output.py`, and
+`scripts/probe_lfm3_omni_media_only.py` are opt-in offline host probes for
+LFM3-1.7B text, VL image/video, Audio final PCM, and Omni media-only input rows.
+Remaining profile/modality acceptance commands and lifecycle checks are still
+owned by ADP-M4.
 
 ## Compatibility, rollout, and rollback
 

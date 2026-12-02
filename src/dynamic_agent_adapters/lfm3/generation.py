@@ -37,8 +37,10 @@ class LFM3GenerationAdapter:
 
     A host supplied ``media_decoder`` must decode opaque receiver bytes and
     return a typed payload. Images return an image object; audio returns
-    ``{"waveform": ..., "sample_rate": 16000, "channels": 1, "dtype": "float32"}``; video returns
-    ``{"frames": [...], "timestamps_ms": [...]}`` at 100 ms precision.
+    ``{"waveform": <1-D float32 NumPy array>, "sample_rate": 16000,
+    "channels": 1, "dtype": "float32"}``; video returns decoded ``frames``,
+    100 ms ``timestamps_ms``, source ``fps``, ``frames_indices``, and
+    ``total_num_frames``.
     """
 
     def __init__(
@@ -127,9 +129,20 @@ class LFM3GenerationAdapter:
         media_parts = [
             part.media for part in request.input_parts if part.kind == "media"
         ]
-        if len(text_parts) != 1:
-            raise ModelAdapterContractError("LFM3 requires one text input part")
-        content: list[dict[str, Any]] = [{"type": "text", "text": text_parts[0]}]
+        if len(text_parts) > 1 or (
+            not text_parts and self.profile.profile_id != "lfm3-omni-2b"
+        ):
+            raise ModelAdapterContractError("LFM3 input text parts are unsupported")
+        media_modalities = {reference.modality for reference in media_parts}
+        if not text_parts and media_modalities not in (
+            {ModelModality.IMAGE, ModelModality.AUDIO},
+            {ModelModality.VIDEO, ModelModality.AUDIO},
+        ):
+            raise ModelAdapterContractError("LFM3 media-only input is unsupported")
+        content: list[dict[str, Any]] = (
+            [{"type": "text", "text": text_parts[0]}] if text_parts else []
+        )
+        video_metadata: list[dict[str, Any]] = []
         for reference in media_parts:
             context.raise_if_cancelled()
             if self._media_decoder is None:
@@ -144,21 +157,31 @@ class LFM3GenerationAdapter:
             if modality is ModelModality.IMAGE:
                 content.append({"type": "image", "image": payload})
             elif modality is ModelModality.VIDEO:
-                content.append(
-                    {"type": "video", "video": _validated_video(payload, reference)}
-                )
+                frames, metadata = _validated_video(payload, reference)
+                content.append({"type": "video", "video": frames})
+                video_metadata.append(metadata)
             elif modality is ModelModality.AUDIO:
                 content.append({"type": "audio", "audio": _validated_audio(payload)})
             else:
                 raise ModelAdapterContractError("LFM3 input modality is unsupported")
 
         conversation = [{"role": "user", "content": content}]
+        template_options: dict[str, Any] = (
+            {"enable_thinking": False}
+            if self.profile.profile_id in {"lfm3-1.7b", "lfm3-vl-2b"}
+            else {}
+        )
+        if video_metadata:
+            template_options["processor_kwargs"] = {
+                "videos_kwargs": {"video_metadata": video_metadata}
+            }
         return self._processor.apply_chat_template(
             conversation,
             add_generation_prompt=True,
             tokenize=True,
             return_dict=True,
             return_tensors="pt",
+            **template_options,
         )
 
     def _run_model(self, inputs: Any, mode: str, context: Any) -> Any:
@@ -171,6 +194,10 @@ class LFM3GenerationAdapter:
             raise ModelAdapterContractError(
                 "LFM3 output token limit is unavailable or invalid"
             )
+        model_device = getattr(self._model, "device", None)
+        move_inputs = getattr(inputs, "to", None)
+        if model_device is not None and callable(move_inputs):
+            inputs = move_inputs(model_device)
         if self.profile.profile_id in {"lfm3-audio-2b", "lfm3-omni-2b"}:
             return self._model.generate(
                 **inputs,
@@ -274,7 +301,7 @@ def match_generation_variant(
         raise ModelAdapterContractError("LFM3 generation request is invalid")
     if request.identity != profile.descriptor.identity:
         raise ModelAdapterContractError("LFM3 generation request identity mismatch")
-    modalities = _request_modalities(request)
+    modalities = _request_modalities(profile, request)
     variant = next(
         (
             item
@@ -290,13 +317,21 @@ def match_generation_variant(
     return variant
 
 
-def _request_modalities(request: ModelGenerationRequest) -> frozenset[ModelModality]:
-    if sum(part.kind == "text" for part in request.input_parts) != 1:
-        raise ModelAdapterContractError("LFM3 requires one text input part")
-    return frozenset(
-        {ModelModality.TEXT}
-        | {part.media.modality for part in request.input_parts if part.kind == "media"}
-    )
+def _request_modalities(
+    profile: LFM3Profile, request: ModelGenerationRequest
+) -> frozenset[ModelModality]:
+    text_count = sum(part.kind == "text" for part in request.input_parts)
+    if text_count == 0 and profile.profile_id == "lfm3-omni-2b":
+        modalities = {
+            part.media.modality for part in request.input_parts if part.kind == "media"
+        }
+    elif text_count == 1:
+        modalities = {ModelModality.TEXT} | {
+            part.media.modality for part in request.input_parts if part.kind == "media"
+        }
+    else:
+        raise ModelAdapterContractError("LFM3 input text parts are unsupported")
+    return frozenset(modalities)
 
 
 def _matches_variant(
@@ -321,16 +356,16 @@ def _validated_audio(payload: Any) -> Any:
     waveform = payload.get("waveform")
     if waveform is None:
         raise ModelAdapterContractError("LFM3 audio input is malformed")
-    if getattr(waveform, "ndim", 1) != 1:
+    if (
+        getattr(waveform, "ndim", None) != 1
+        or str(getattr(waveform, "dtype", "")).split(".")[-1] != "float32"
+        or not callable(getattr(waveform, "tolist", None))
+    ):
         raise ModelAdapterContractError("LFM3 audio input is malformed")
-    source_dtype = getattr(waveform, "dtype", None)
-    if source_dtype is not None and str(source_dtype).split(".")[-1] != "float32":
+    samples = waveform.tolist()
+    if not isinstance(samples, (list, tuple)) or not samples:
         raise ModelAdapterContractError("LFM3 audio input is malformed")
-    if callable(getattr(waveform, "tolist", None)):
-        waveform = waveform.tolist()
-    if not isinstance(waveform, (list, tuple)) or not waveform:
-        raise ModelAdapterContractError("LFM3 audio input is malformed")
-    if any(not _is_finite_float32_sample(sample) for sample in waveform):
+    if any(not _is_finite_float32_sample(sample) for sample in samples):
         raise ModelAdapterContractError("LFM3 audio input is malformed")
     return waveform
 
@@ -347,7 +382,7 @@ def _is_finite_float32_sample(sample: Any) -> bool:
 
 def _validated_video(
     payload: Any, reference: ModelMediaInputReference
-) -> list[dict[str, Any]]:
+) -> tuple[list[Any], dict[str, Any]]:
     if (
         not isinstance(payload, Mapping)
         or not isinstance(reference, ModelMediaInputReference)
@@ -356,33 +391,60 @@ def _validated_video(
         or reference.frame_count is None
     ):
         raise ModelAdapterContractError("LFM3 video input is malformed")
-    frames, times = payload.get("frames"), payload.get("timestamps_ms")
+    frames = payload.get("frames")
+    times = payload.get("timestamps_ms")
+    fps = payload.get("fps")
+    indices = payload.get("frames_indices")
+    total_frames = payload.get("total_num_frames")
     if (
         not isinstance(frames, (list, tuple))
         or not frames
         or not isinstance(times, (list, tuple))
         or len(frames) != len(times)
         or len(frames) > reference.frame_count
+        or not isinstance(indices, (list, tuple))
+        or len(indices) != len(frames)
+        or not isinstance(fps, int | float)
+        or isinstance(fps, bool)
+        or not math.isfinite(fps)
+        or fps <= 0
+        or not isinstance(total_frames, int)
+        or isinstance(total_frames, bool)
+        or total_frames <= 0
     ):
         raise ModelAdapterContractError("LFM3 video input is malformed")
-    output: list[dict[str, Any]] = []
-    previous = -1
-    for frame, timestamp in zip(frames, times, strict=True):
+    previous_time = -1
+    previous_index = -1
+    normalized_indices: list[int] = []
+    for index, timestamp in zip(indices, times, strict=True):
         if (
             not isinstance(timestamp, int)
             or isinstance(timestamp, bool)
             or timestamp < 0
             or timestamp % 100
-            or timestamp <= previous
+            or timestamp <= previous_time
         ):
             raise ModelAdapterContractError("LFM3 video timestamp precision is invalid")
+        if (
+            not isinstance(index, int)
+            or isinstance(index, bool)
+            or index < 0
+            or index >= total_frames
+            or index <= previous_index
+        ):
+            raise ModelAdapterContractError("LFM3 video frame metadata is invalid")
+        if abs(index * 1000 / fps - timestamp) > 50:
+            raise ModelAdapterContractError("LFM3 video timestamp metadata is inconsistent")
         if timestamp > reference.duration_ms:
-            raise ModelAdapterContractError(
-                "LFM3 video input exceeds declared duration"
-            )
-        output.append({"timestamp": timestamp / 1000, "frame": frame})
-        previous = timestamp
-    return output
+            raise ModelAdapterContractError("LFM3 video input exceeds declared duration")
+        normalized_indices.append(index)
+        previous_time = timestamp
+        previous_index = index
+    return list(frames), {
+        "fps": float(fps),
+        "frames_indices": normalized_indices,
+        "total_num_frames": total_frames,
+    }
 
 
 def _sequence_length(value: Any) -> int:

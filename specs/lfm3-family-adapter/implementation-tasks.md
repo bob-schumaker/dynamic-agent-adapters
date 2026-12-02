@@ -339,6 +339,48 @@ remain unavailable pending their separate qualification evidence.
 - This record satisfies test-first sequencing for this new behavior only; it
   does not backfill the earlier historical evidence gap.
 
+### Adapter translation follow-up RED/GREEN — 2026-12-01
+
+- Runtime identity RED: changed the focused profile assertion to expect the
+  evidence-selected Transformers `5.23.0`; it failed because both source
+  profiles still advertised `5.26.0.dev0`. GREEN: profile identity update;
+  focused profile assertion passed.
+- Input/template/device RED: new tests failed for omitted `enable_thinking`,
+  declared Omni media-only input, and processor tensors not moved to model
+  device. GREEN: the adapter supports only the declared no-text Omni pairs,
+  disables thinking for the two failing text checkpoints, and moves
+  processor-produced batches to the bound device.
+- Video RED: a probe using exact Omni/VL APIs failed because the adapter sent
+  frame dictionaries without `video_metadata`; a one-frame fixture also
+  confirmed the model's temporal patch requirement. GREEN: the decoder contract
+  now carries source fps, frame indices/count, timestamps, and frames; metadata
+  is validated and forwarded as `videos_kwargs.video_metadata`.
+- Audio RED: exact Omni processor probe rejected the prior Python-list
+  waveform. GREEN: host decoder arrays remain typed through validation and
+  incompatible untyped waveforms fail closed. The selected pinned Transformers
+  runtime provides NumPy; the base adapter package still imports no optional
+  runtime at module import.
+- Focused GREEN: `env -u VIRTUAL_ENV poetry run python -m pytest -q
+  tests/test_lfm3_profile_contracts.py tests/test_lfm3_generation_adapters.py`
+  passed before the final full regression run.
+- Host GREEN: offline 5.23.0 probes returned `OK`, `Red`, and the expected red
+  video summary; offline 5.20.2 Omni probes produced partial red-scene outputs
+  for both media-only variants. These are synthetic adapter-path checks, not
+  complete profile acceptance or lifecycle evidence.
+
+### Follow-up validation — 2026-12-01
+
+- `env -u VIRTUAL_ENV poetry run python -m pytest -q` — 326 passed.
+- `env -u VIRTUAL_ENV poetry run ruff check src tests scripts` — passed.
+- Repository scaffold check, docs source generation, strict Sphinx, package
+  build, and `git diff --check` — passed.
+- Opt-in offline host probes passed for LFM3-1.7B text, VL image/video, Audio
+  final PCM generation, and Omni image+audio/video+audio media-only cases. Their runtime identity,
+  exact commands, and output limits are recorded in `qualification.md`.
+- The probes do not complete M4.2 for Audio, d1, resource bounds, or all
+  declared combinations. M4.3 lifecycle and M4.4 release decision remain open;
+  all six profiles remain unavailable.
+
 ## ADP-M3 exit gate
 
 Require all six explicit definitions, fake-backed DAR integration coverage,
@@ -408,13 +450,20 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
 - [ ] M4.2 [qualification] Exercise each profile's declared synthetic
   modality cases against its exact local material.
   - Status: in progress. Controlled A/B probes isolated LFM3-1.7B incoherent
-    text and repeated VL output to Transformers 5.26.0.dev0; both exact
-    direct-answer probes pass under 5.23.0. Audio and Omni produced text and
-    final audio; Omni also
-    described the synthetic video color change. d1-2B returned text and image
-    typed decisions; d1-Omni counted three audio beeps and returned a typed
-    speech probability. Complete semantic/bounds cases, remaining modality
-    combinations, and d1 calibration evidence remain.
+    text and repeated VL output to Transformers 5.26.0.dev0. Both affected
+    profiles pass their basic text/image adapter cases under 5.23.0; VL video
+    also returns the expected synthetic description. Omni image+audio and
+    video+audio media-only rows now pass through processor/model translation
+    with partial red-scene descriptions. The probes are reproducible offline
+    scripts and their results are in `qualification.md`. They exposed and
+    fixed stale 5.26 runtime identity, thinking-template defaults, CPU tensors
+    reaching an MPS model, unsupported media-only input mapping, missing video
+    frame-clock forwarding, and decoder waveform lists rejected by the pinned
+    processor. Audio text-to-audio also passes through the real adapter and
+    codec, yielding 46,080 samples/1,920 ms at 24 kHz through an in-memory
+    probe publisher. Earlier raw probes cover d1 decisions, but d1 adapter
+    paths, complete semantic/bounds cases, remaining combinations, and
+    calibration evidence remain.
   - Spec: FR-002–007; AC-001–005/007.
   - Plan: ADP-M4 per-profile evidence and profile feasibility records.
   - Depends on: M4.1.

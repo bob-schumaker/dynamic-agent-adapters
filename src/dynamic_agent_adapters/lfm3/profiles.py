@@ -84,10 +84,10 @@ _DECISION_KINDS = {
 }
 
 _DEFINITIONS = (
-    ("lfm3-1.7b", "LiquidAI/LFM3-1.7B", "1da06bec6a819da10b54c67e5c90972b46d81871", "transformers==5.26.0.dev0", (
+    ("lfm3-1.7b", "LiquidAI/LFM3-1.7B", "1da06bec6a819da10b54c67e5c90972b46d81871", "transformers==5.23.0", (
         _variant(_GEN, _TEXT, "text", _TEXT_OUT),
     )),
-    ("lfm3-vl-2b", "LiquidAI/LFM3-VL-2B", "23387beda43c60310348e83e25f78f33c3140d3a", "transformers==5.26.0.dev0", (
+    ("lfm3-vl-2b", "LiquidAI/LFM3-VL-2B", "23387beda43c60310348e83e25f78f33c3140d3a", "transformers==5.23.0", (
         _variant(_GEN, _TEXT, "text", _TEXT_OUT),
         _variant(_GEN, _TEXT | {ModelModality.IMAGE}, "text", _TEXT_OUT),
         _variant(_GEN, _TEXT | {ModelModality.VIDEO}, "text", _TEXT_OUT),

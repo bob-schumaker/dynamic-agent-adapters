@@ -12,9 +12,9 @@
   generation codecs were associated and loaded on CPU in BF16. Runtime locks
   and source-manifest digests are recorded below.
 - M4.2 is in progress: controlled A/B probes isolated the LFM3-1.7B and VL
-  output failures to Transformers `5.26.0.dev0`; both direct-answer probes pass
-  under `5.23.0`. Broader modality, bounds, semantic, and lifecycle cases
-  are still pending.
+  output failures to Transformers `5.26.0.dev0`; both now pass through the
+  actual adapter translation on `5.23.0` with MPS/BF16. Broader modality,
+  bounds, semantic, and lifecycle cases are still pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -216,6 +216,76 @@ area, but the specific Transformers internal change has not been isolated.
 already-hashed `transformers-5.23.0.txt` lock. Keep the 5.26 lock as recorded
 failure evidence; do not use it for these two profiles.
 
+### Adapter-path confirmation — 2026-12-01
+
+The profile runtime identities and focused tests now select `transformers==5.23.0`
+for LFM3-1.7B and LFM3-VL-2B. The adapter disables the checkpoint chat-template
+thinking mode for these two profiles, matching the successful controlled probe,
+and moves processor-produced tensors to the host model's device before dispatch.
+The VL probe initially failed because `pixel_values` remained on CPU while the
+model was on MPS; the tensor-device correction resolved that error.
+
+An opt-in host script exercises the actual adapter translation with exact local
+snapshots, synthetic inputs, offline Transformers loading, and the host MPS
+device. It calls the private qualification path so the public profile remains
+unavailable; this is diagnostic evidence, not a release admission. The
+recorded invocations used the isolated `/private/tmp/adp-m4-tf-5.23.0`
+Python, the adapter Poetry environment's site-packages plus this repository's
+`src` on `PYTHONPATH`, and a temporary `HF_MODULES_CACHE`; both had
+`HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. The exact host commands were:
+
+```bash
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video
+```
+
+All three commands completed with Torch `2.15.0`, Transformers `5.23.0`, MPS,
+and BF16 parameters. The outputs were respectively `OK`, `Red`, and a
+synthetic red-video description. The VL video case used four synthetic frames
+and source clock metadata and returned
+`The video shows a solid red screen with no visible objects, text, or changes throughout its duration.`
+The processor requires sampled frame indices and a positive source fps; the
+adapter now forwards those values and confirms their timestamps are within the
+DAR-supported 100 ms precision.
+
+Omni also declares image+audio and video+audio variants without a text part.
+The adapter previously rejected those rows and passed timestamp/frame
+*dictionaries* into Transformers, which expects frame arrays plus
+`video_metadata`. Its input mapper now admits only the two declared media-only
+combinations and supplies the source clock metadata. The decoder must return a
+1-D NumPy float32 waveform because the pinned processor rejects Python lists.
+The recorded invocations used the isolated `/private/tmp/adp-m4-tf-5.20.2`
+Python with the same `PYTHONPATH`, dynamic-module cache, and offline settings:
+
+```bash
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py image-audio
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py video-audio
+```
+
+The LFM3-Audio text-to-audio adapter path also generated finite final PCM:
+
+```bash
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py
+```
+
+This returned 184,320 staged PCM bytes, 46,080 samples, and 1,920 ms at 24 kHz,
+with Torch `2.15.0`, Transformers `5.20.2`, MPS, and BF16. The probe uses a
+small in-memory publisher stub; it verifies adapter generation, codec decode,
+and normalization, not DAR-owned publication or rollback.
+
+Both Omni probes ran offline with Torch `2.15.0`, Transformers `5.20.2`, MPS,
+and BF16. The image+audio output began `The image is a solid, uniform field of bright red...`;
+the video+audio output began `The image is a solid, uniform red color...`. Both
+reached the 24-token cap, so these outputs are partial semantic probes. No
+text prompt was supplied in either case. The initial video attempt exposed the
+frame-clock mismatch; the first audio attempt exposed list-vs-NumPy mismatch.
+
+All host probes above use synthetic input and invoke the adapter translation
+without changing the profile's release-gated availability flag. They do not
+establish remaining modality combinations, resource bounds, full semantic
+acceptance, DAR facade lifecycle, or availability.
+
 ## Entry prerequisites
 
 1. **Complete:** the six exact pinned snapshots are present in the default
@@ -235,5 +305,6 @@ failure evidence; do not use it for these two profiles.
 5. Change no profile to available unless its independent qualification passes
    and the release decision is recorded.
 
-The exact opt-in command remains undetermined until the admitted local material
-and host binding are identified. Never use a remote-loading path as a fallback.
+The selected-row opt-in host probes are recorded above. Remaining profile
+modality, bound, lifecycle, and release-gate evidence is still outstanding.
+Never use a remote-loading path as a fallback.

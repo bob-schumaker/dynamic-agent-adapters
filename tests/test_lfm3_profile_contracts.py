@@ -102,8 +102,8 @@ def test_all_profile_input_sets_match_the_committed_evidence_matrix() -> None:
 
 def test_runtime_and_calibration_material_identities_are_pinned() -> None:
     expected_runtime = {
-        "lfm3-1.7b": "transformers==5.26.0.dev0",
-        "lfm3-vl-2b": "transformers==5.26.0.dev0",
+        "lfm3-1.7b": "transformers==5.23.0",
+        "lfm3-vl-2b": "transformers==5.23.0",
         "lfm3-audio-2b": "transformers==5.20.2",
         "lfm3-omni-2b": "transformers==5.20.2",
         "d1-2b": "transformers==5.23.0",
