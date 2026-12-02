@@ -89,7 +89,9 @@ does not satisfy or replace runtime qualification evidence.
   both decision profiles, exact LFM3-1.7B text and VL image DAR late-result
   suppression with receiver-owned input-handle revocation, and
   Audio/Omni DAR publication plus post-stage rollback under qualification-only
-  caps. Deadline timing, post-commit race semantics, and broader cleanup
+  caps. One-run token-boundary cancellation response and post-return DAR
+  suppression timings are recorded for 1.7B/VL, without a latency guarantee.
+  Deadline/tail timing, post-commit race semantics, and broader cleanup
   evidence remain incomplete; all six profiles remain unavailable pending M4.4.
 
 ## Scope and ownership

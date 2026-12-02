@@ -576,6 +576,26 @@ true`. This confirms image-handle material binding for the exact VL profile
 under qualification caps; video handle binding, production bounds, and profile
 availability remain open.
 
+### Text/VL cooperative cancellation timing — 2026-12-02
+
+The one-run cooperative stop probes now measure from the synthetic cancellation
+check to adapter return. LFM3-1.7B stopped after one generated token in
+40.551 ms; VL stopped after one token in 48.837 ms. Separate DAR-facade probes
+signaled cancellation after the normalized adapter result returned; the
+façade suppressed both two-token late results in 0.264 ms and 0.423 ms,
+respectively, and revoked the VL image input handle. Exact commands:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --cancel-after-checks 3
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --cancel-after-checks 5
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --cancel-after-model-return
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --dar-facade --cancel-after-model-return
+```
+
+These are single-run host observations, not latency guarantees or hard-deadline
+claims; repeated/tail timing and cancellation during prefill, preprocessing,
+or an in-flight device kernel remain unqualified.
+
 ### Late deadline suppression — d1 profiles — 2026-12-02
 
 The d1 host probe also expires a synthetic deadline after the synchronous

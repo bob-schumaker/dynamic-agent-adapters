@@ -11,6 +11,7 @@ import asyncio
 import os
 import resource
 import sys
+import time
 from io import BytesIO
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -100,6 +101,7 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
                 "generated_tokens_before_stop": captured["generated_tokens"],
                 "context_checks": context.check_count,
                 "cancelled_after_model_return": context.cancel_after_generation_return,
+                "cancellation_response_ms": context.cancellation_response_ms(),
                 "adapter_result_suppressed": True,
                 "host_model_retained": model is adapter._model,
                 "memory": _memory_report(),
@@ -123,9 +125,16 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
 
 class _FacadeCancellation:
     cancelled = False
+    cancelled_at: float | None = None
 
     def cancel(self) -> None:
+        self.cancelled_at = time.monotonic()
         self.cancelled = True
+
+    def cancellation_response_ms(self) -> float | None:
+        if self.cancelled_at is None:
+            return None
+        return round((time.monotonic() - self.cancelled_at) * 1000, 3)
 
     def raise_if_cancelled(self) -> None:
         if self.cancelled:
@@ -250,6 +259,7 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
                 "device": str(model.device),
                 "dtype": str(next(model.parameters()).dtype),
                 "cancelled_after_adapter_return": True,
+                "cancellation_response_ms": cancellation.cancellation_response_ms(),
                 "adapter_result_suppressed": True,
                 "generated_tokens_before_stop": captured["generated_tokens"],
                 "host_model_retained": model is adapter._model,
@@ -302,12 +312,23 @@ class _ProbeContext:
         self.cancel_after_generation_return = cancel_after_generation_return
         self.check_count = 0
         self.cancelled = False
+        self.cancelled_at: float | None = None
 
     class _Resolver:
         def resolve(self, _reference: ModelMediaInputReference) -> bytes:
             return b"synthetic image payload"
 
     input_resolver = _Resolver()
+
+    def cancellation_response_ms(self) -> float | None:
+        if self.cancelled_at is None:
+            return None
+        return round((time.monotonic() - self.cancelled_at) * 1000, 3)
+
+    def mark_cancelled(self) -> None:
+        if self.cancelled_at is None:
+            self.cancelled_at = time.monotonic()
+        self.cancelled = True
 
     def raise_if_cancelled(self) -> None:
         self.check_count += 1
@@ -316,6 +337,7 @@ class _ProbeContext:
             or self.cancel_after_checks is not None
             and self.check_count >= self.cancel_after_checks
         ):
+            self.mark_cancelled()
             raise ModelAdapterContractError("synthetic probe cancellation")
 
 
@@ -419,7 +441,7 @@ def main() -> None:
                 sequence_shape[-1] - input_shape[-1]
             )
         if context.cancel_after_generation_return and not args.dar_facade:
-            context.cancelled = True
+            context.mark_cancelled()
         return output
 
     model.generate = recording_generate

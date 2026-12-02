@@ -528,7 +528,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     and VL image rows also suppress a late result through the DAR façade
     after adapter return. The VL image input uses a material-bound receiver
     handle that is revoked after cancellation. Video handle binding and
-    production-bound qualification remain open.
+    production-bound qualification remain open. One-run cooperative
+    cancellation response was measured at 40.551 ms for 1.7B and 48.837 ms
+    for VL; post-return DAR suppression measured 0.264 ms and 0.423 ms. These
+    are host observations, not latency guarantees. Deadline/tail timing,
+    post-commit races, and broader cleanup evidence remain open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.
