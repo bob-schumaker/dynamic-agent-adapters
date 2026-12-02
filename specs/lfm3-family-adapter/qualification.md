@@ -384,14 +384,19 @@ The d1-2B numeric-estimate path was also exercised with the synthetic text
 `Shipment 91 / Contains 42 bolts`, a `numeric_estimate` question bounded to
 `[0, 1000]` bolts, and the exact local checkpoint. The adapter produced a
 typed numeric answer, but its value was `275.59055118110234` rather than `42`;
-this is a semantic failure. A rerun exposed the raw host result as
+this is a semantic failure. The raw host result was
 `{"type": "number", "number": 275.59055118110234, "interval": [0.0,
 480.3149606299213], "unit": null}`. The adapter preserved the returned number
 and supplied the declared `bolts` unit; translation did not cause the wrong
 value. Its returned interval contains the point estimate, but the probe does
-not establish that the estimate or interval is calibrated. Exact command (the
+not establish that the estimate or interval is calibrated. Rewording the
+question to quote the source phrase and explicitly prohibit unit conversion
+produced `362.20472440944883` with interval `[78.74015748031496,
+535.4330708661417]`; this is another semantic failure. Thus a clearer prompt
+did not correct the estimate, and its value changed substantially. Both
+observations use the same local checkpoint, host environment, and seed. The
 probe intentionally exits on the failed expected-value assertion and prints
-the raw host result):
+the raw host result; its current wording is the source-grounded version:
 
 ```bash
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text

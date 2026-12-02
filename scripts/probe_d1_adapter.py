@@ -279,7 +279,10 @@ def _probe_question(args) -> ModelDecisionQuestion:
         )
     if args.numeric_text:
         return ModelDecisionQuestion(
-            "count", "How many bolts are listed?", (),
+            "count",
+            "How many individual bolts are stated in 'Contains 42 bolts'? "
+            "Return that count exactly, without converting units.",
+            (),
             frozenset({"numeric_estimate"}), units=("bolts",), bounds=(0, 1000),
         )
     if args.audio:
