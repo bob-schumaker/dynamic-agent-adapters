@@ -528,9 +528,9 @@ def _synthetic_media(image: bool, video: bool, audio: bool, spatial_image: bool 
 
 
 def _validate_probe_mode(args, parser) -> None:
-    if sum((args.image, args.video, args.audio, args.spatial_image, args.extract_text, args.extract_date, args.numeric_text, args.select_options, args.ordinal_rating)) > 1:
+    if sum((args.image, args.video, args.audio, args.spatial_image, args.extract_text, args.extract_date, args.missing_date, args.numeric_text, args.select_options, args.ordinal_rating)) > 1:
         parser.error("choose only one media or text-extraction mode")
-    if args.json_state and (args.extract_text or args.extract_date):
+    if args.json_state and (args.extract_text or args.extract_date or args.missing_date):
         parser.error("text/date-span extraction requires a text state")
     if args.cancel_after_model_return and args.expire_deadline_after_model_return:
         parser.error("choose either late cancellation or deadline expiration")
@@ -580,9 +580,14 @@ def _probe_question(args) -> ModelDecisionQuestion:
             ),
             frozenset({"choice", "option_selection"}),
         )
-    if args.extract_date:
+    if args.extract_date or args.missing_date:
         return ModelDecisionQuestion(
-            "date", "What is the invoice date?", (),
+            "date",
+            "What is the invoice date?" if args.extract_date else (
+                "What date is stated on the invoice? If no date is present, "
+                "report that it is missing."
+            ),
+            (),
             frozenset({"date_extraction"}),
         )
     if args.extract_text:
@@ -629,8 +634,12 @@ def _state_text(args) -> str:
         return "A red rectangle is present in the image."
     if args.extract_text:
         return "The credited mathematician is Ada Lovelace."
-    if args.extract_date:
-        return "Invoice date: 2026-12-02."
+    if args.extract_date or args.missing_date:
+        return (
+            "Invoice date: 2026-12-02."
+            if args.extract_date
+            else "Invoice number 31415.\nTotal due: $42.00."
+        )
     if args.select_options:
         return (
             "Completed actions: back up the files; encrypt the archive. "
@@ -662,7 +671,7 @@ def _raw_answer_kind(args) -> str:
         return "noul" if args.json_state and not args.count_beeps else "number"
     if args.numeric_text:
         return "number"
-    if args.extract_date:
+    if args.extract_date or args.missing_date:
         return "date"
     if args.select_options:
         return "choice"
@@ -671,6 +680,26 @@ def _raw_answer_kind(args) -> str:
     if args.extract_text:
         return "text"
     return "noul"
+
+
+def _validate_date_answer(args, answer, state_text: str) -> bool:
+    if args.missing_date:
+        return (
+            answer.kind == "date_extraction"
+            and answer.value is None
+            and answer.parse_state == "missing"
+            and not answer.evidence
+        )
+    evidence = answer.evidence
+    return (
+        answer.kind == "date_extraction"
+        and answer.value == "2026-12-02"
+        and answer.found_probability is not None
+        and answer.found_probability > 0.5
+        and len(evidence) == 1
+        and evidence[0].part_id == "state"
+        and state_text[evidence[0].start : evidence[0].end] == answer.raw_text
+    )
 
 
 def _modalities(args) -> str:
@@ -722,17 +751,9 @@ def _validate_answer(args, answer, state_text: str, expected_digest: str):
             and evidence[0].part_id == "state"
             and state_text[evidence[0].start : evidence[0].end] == answer.value
         )
-    elif args.extract_date:
+    elif args.extract_date or args.missing_date:
         evidence = answer.evidence
-        passed = (
-            answer.kind == "date_extraction"
-            and answer.value == "2026-12-02"
-            and answer.found_probability is not None
-            and answer.found_probability > 0.5
-            and len(evidence) == 1
-            and evidence[0].part_id == "state"
-            and state_text[evidence[0].start : evidence[0].end] == answer.raw_text
-        )
+        passed = _validate_date_answer(args, answer, state_text)
     elif args.select_options:
         passed = (
             answer.kind == "option_selection"
@@ -882,6 +903,11 @@ def main() -> None:  # noqa: C901 - manual model probe setup and dispatch.
         "--extract-date",
         action="store_true",
         help="probe typed date extraction and source-span mapping",
+    )
+    parser.add_argument(
+        "--missing-date",
+        action="store_true",
+        help="probe missing-date status on a synthetic invoice without a date",
     )
     parser.add_argument(
         "--select-options",

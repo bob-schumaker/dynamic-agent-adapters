@@ -541,8 +541,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     d1-2B and d1-Omni pass the synthetic spatial rectangle probe with an
     explicit normalized full-box instruction; d1-Omni's terse-instruction
     result was under-width, showing prompt sensitivity. Broader spatial
-    localization remains unqualified for d1-Omni. Malformed request shapes,
-    other d1 answer kinds, and complete semantic/
+    localization remains unqualified for d1-Omni. Both profiles now also pass
+    a synthetic missing-date extraction through the DAR façade, returning
+    `parse_state="missing"`, no value, no evidence, and zero found probability;
+    calibration identity was verified. Malformed request shapes, parse-failed
+    dates, other d1 answer kinds, and complete semantic/
     bounds cases remain open. All six profiles now have a successful
     representative one-inference MPS snapshot; fit at larger effective bounds,
     concurrent load, and sustained memory pressure remain unqualified.

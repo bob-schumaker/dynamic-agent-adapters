@@ -1440,6 +1440,29 @@ remained unavailable. The offline MPS/BF16 invocation was:
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --extract-date
 ```
 
+### d1 missing-date extraction through DAR — 2026-12-02
+
+Both exact pinned d1 checkpoints received the synthetic state
+`Invoice number 31415.\nTotal due: $42.00.` with a question asking for the
+invoice date and directing the model to report when none is present. Direct
+adapter and DAR decision-façade probes returned `date_extraction` with
+`value=null`, `parse_state="missing"`, no evidence spans, and
+`found_probability=0.0`. The calibration digest matched the pinned checkpoint
+material for each profile. The loaded model remained bound to the exact local
+snapshot, DAR's temporary decision limits were applied, and both profiles
+remained unavailable. This confirms the missing-date branch for this synthetic
+text case; malformed dates, parse failures, and broader date semantics remain
+unqualified.
+
+The exact offline MPS/BF16 commands from the adapter repository root were:
+
+```bash
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --missing-date
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --missing-date
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --missing-date --dar-facade
+PYTHONPATH="$PWD/.venv/lib/python3.13/site-packages:$PWD/../dynamic-agent-runner/src:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --missing-date --dar-facade
+```
+
 ### d1-2B numeric estimate grid resolution — 2026-12-02
 
 The first synthetic inventory probe declared `[0, 1000]` with `step=1` and
