@@ -35,8 +35,11 @@
 - M4.3 is in progress: exact local cancellation now stops generation for all
   four LFM3 profiles and suppresses late d1 results for both decision profiles.
   Audio and Omni cancellation is observed in text and audio-output modes;
-  d1 cancellation and synthetic deadline expiry are observed after the
-  synchronous host call. Audio and Omni text-input generations also complete
+  d1 cancellation and post-return deadline expiry suppress late results. The
+  timer-driven d1 in-call deadline probe now arms at the SystemOne host-call
+  boundary, but a fresh host-MPS inference is still needed to qualify it.
+  Audio and Omni
+  text-input generations also complete
   through DAR's receiver-owned audio resolver, which revokes input handles
   after completion. Exact text/VL results also suppress through DAR's
   façade after adapter return; Audio/Omni audio outputs publish through DAR,
@@ -1046,6 +1049,24 @@ post-return deadline signal to adapter return measured 0.106 ms for d1-2B and
 0.125 ms for d1-Omni in these single runs. This is not a measurement of
 deadline responsiveness during synchronous inference, which remains
 uninterrupted by this adapter contract.
+
+### Deadline expiry during synchronous d1 host calls — 2026-12-02
+
+The timer-driven d1 probe now arms immediately around the synchronous
+`SystemOne` call, so expiry is distinguished from adapter preprocessing. The
+previous 66.383 ms (d1-2B) and 266.587 ms (d1-Omni) samples were collected when
+the timer started at adapter dispatch; they are superseded because they do not
+isolate time spent inside `SystemOne`. A fresh host-MPS run is required before
+recording in-call timing evidence. In this session, inference did not start:
+the isolated runtime failed while moving the model to MPS because no supported
+Metal GPU was available. The probe does not claim hard interruption; it is
+designed to suppress the typed result after the synchronous call returns. The
+candidate DAR wheel remains imported from an isolated target.
+
+```bash
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --deadline-after-ms 100
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps --deadline-after-ms 100
+```
 
 The DAR façade's publication boundary was rechecked with focused fake-backed
 tests at runner revision `b71d2347`: staged audio is discarded after

@@ -552,15 +552,18 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     evidence. LFM3-1.7B/VL stop through Transformers stopping criteria; Audio
     and Omni stop through their custom runtime's text/audio streamer callbacks
     after one generated text token; separate audio-output probes stop on the
-    first generated audio frame before publication. The synchronous d1-2B and d1-Omni paths suppress
+    first generated audio frame before publication. The synchronous d1-2B and
+    d1-Omni paths suppress
     returned typed results when cancellation arrives after the host model call
     and before adapter mapping. In all six probes the host model remains
-    bound. Both d1 probes also suppress late results when a synthetic deadline
-    expires after the synchronous model call; this does not measure deadline
-    response time or interrupt inference. Exact commands and observations are
-    in `qualification.md`. Three focused DAR façade tests pass for staged-audio
-    discard on cancellation, late-result suppression, and redacted cleanup
-    failures; they use synthetic adapters and do not establish rollback for
+    bound. The d1 probe now arms a synthetic deadline immediately around the
+    synchronous `SystemOne` host call, but fresh host-MPS inference is pending.
+    Earlier dispatch-timer observations are superseded because they did not
+    isolate time spent inside the host call. No latency guarantee or forced
+    inference interruption is claimed. Exact commands and status are in
+    `qualification.md`. Three focused DAR façade tests
+    pass for staged-audio discard on cancellation, late-result suppression, and
+    redacted cleanup failures; they use synthetic adapters and do not establish rollback for
     text/VL host paths. Exact Audio and Omni `audio` and `text+audio` outputs
     now publish through canonical descriptors under host effective limits.
     Cancellation-after-stage probes discard each of the four outputs, retain
@@ -638,9 +641,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     deselected) and Ruff; its wheel passed 39 focused runner execution tests
     and the adapter suite passed 331 tests. Representative canonical MPS/BF16
     façade probes passed for text, VL video, Audio audio output, Omni
-    text+audio output, and one d1-Omni typed audio decision; cancellation-after-
-    stage discarded staged output for all four Audio/Omni output variants
-    through the candidate wheel. The candidate remains unpublished;
+    text+audio output, and one d1-Omni typed audio decision. Post-return
+    deadline suppression is recorded for both d1 profiles; a new host-call
+    timer probe awaits fresh MPS inference. Cancellation-after-stage discarded staged output for all
+    four Audio/Omni output variants. The candidate remains unpublished;
     the adapter lock still names the published base revision. Exact commit,
     digest, probe outputs, and limitations are in `qualification.md` and the
     [compatibility matrix](compatibility-matrix.md).

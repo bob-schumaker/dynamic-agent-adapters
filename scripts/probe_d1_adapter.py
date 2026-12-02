@@ -13,6 +13,7 @@ import tempfile
 import time
 import wave
 import json
+from threading import Timer
 from io import BytesIO
 from hashlib import sha256
 from pathlib import Path
@@ -63,11 +64,17 @@ class _ProbeContext:
         self.cancelled = False
         self.model_returned = False
         self.deadline_expired = False
+        self.deadline_expired_during_host_call = False
         self.terminal_signal_at: float | None = None
 
     def mark_terminal_signal(self) -> None:
         if self.terminal_signal_at is None:
             self.terminal_signal_at = time.monotonic()
+
+    def expire_deadline(self) -> None:
+        self.deadline_expired_during_host_call = not self.model_returned
+        self.deadline_expired = True
+        self.mark_terminal_signal()
 
     def suppression_response_ms(self) -> float | None:
         if self.terminal_signal_at is None:
@@ -137,13 +144,21 @@ def _decode_probe_media(modality: ModelModality, payload: bytes, frame_count: in
 class _SystemOneHostRuntime:
     """Host-owned, preloaded SystemOne engine bound to a checkpoint model."""
 
-    def __init__(self, model: Any, engine: Any, *, numeric_step: int = 1) -> None:
+    def __init__(
+        self,
+        model: Any,
+        engine: Any,
+        *,
+        numeric_step: int = 1,
+        deadline_after_ms: int | None = None,
+    ) -> None:
         if engine.model is not model:
             raise ModelAdapterContractError("d1 engine is not bound to the host model")
         self.model = model
         self.engine = engine
         self.last_raw_result = None
         self.numeric_step = numeric_step
+        self.deadline_after_ms = deadline_after_ms
 
     def decide(self, request: ModelDecisionRequest, *, context: Any) -> dict[str, Any]:
         context.raise_if_cancelled()
@@ -219,9 +234,20 @@ class _SystemOneHostRuntime:
                     part.media.modality, payload, part.media.frame_count
                 )
             )
-        raw = self.engine.system_one(state, questions, media=media or None)
+        deadline_timer = None
+        if self.deadline_after_ms is not None:
+            deadline_timer = Timer(
+                self.deadline_after_ms / 1000, context.expire_deadline
+            )
+            deadline_timer.daemon = True
+            deadline_timer.start()
+        try:
+            raw = self.engine.system_one(state, questions, media=media or None)
+        finally:
+            context.model_returned = True
+            if deadline_timer is not None:
+                deadline_timer.cancel()
         self.last_raw_result = raw
-        context.model_returned = True
         if context.cancel_after_model_return or context.expire_deadline_after_model_return:
             context.mark_terminal_signal()
         if context.cancel_after_model_return:
@@ -322,6 +348,12 @@ def _validate_probe_mode(args, parser) -> None:
         parser.error("text/date-span extraction requires a text state")
     if args.cancel_after_model_return and args.expire_deadline_after_model_return:
         parser.error("choose either late cancellation or deadline expiration")
+    if args.deadline_after_ms is not None and args.deadline_after_ms <= 0:
+        parser.error("--deadline-after-ms must be positive")
+    if args.deadline_after_ms is not None and (
+        args.cancel_after_model_return or args.expire_deadline_after_model_return
+    ):
+        parser.error("choose only one synthetic cancellation/deadline mode")
     if args.count_beeps and not args.audio:
         parser.error("--count-beeps requires --audio")
     if args.numeric_text and args.json_state:
@@ -564,11 +596,17 @@ def _run_adapter(adapter, request, context, args, profile, revision, model, runt
         deadline_expired = context.deadline_expired and "deadline" in str(error)
         cancelled = context.cancelled and "cancellation" in str(error)
         if (
-            not (args.cancel_after_model_return or args.expire_deadline_after_model_return)
+            not (
+                args.cancel_after_model_return
+                or args.expire_deadline_after_model_return
+                or args.deadline_after_ms is not None
+            )
             or not (cancelled or deadline_expired)
             or not context.model_returned
         ):
             raise
+        if args.deadline_after_ms is not None and not context.deadline_expired_during_host_call:
+            raise SystemExit("deadline did not expire during the host call") from error
         print(
             {
                 "profile": args.profile,
@@ -577,7 +615,10 @@ def _run_adapter(adapter, request, context, args, profile, revision, model, runt
                 "device": str(model.device),
                 "dtype": str(next(model.parameters()).dtype),
                 "cancelled_after_model_return": cancelled,
-                "deadline_expired_after_model_return": deadline_expired,
+                "deadline_expired_after_model_return": (
+                    deadline_expired and not context.deadline_expired_during_host_call
+                ),
+                "deadline_expired_during_host_call": context.deadline_expired_during_host_call,
                 "suppression_response_ms": context.suppression_response_ms(),
                 "adapter_result_suppressed": True,
                 "host_model_retained": model is runtime.engine.model,
@@ -585,7 +626,11 @@ def _run_adapter(adapter, request, context, args, profile, revision, model, runt
             }
         )
         return None
-    if args.cancel_after_model_return or args.expire_deadline_after_model_return:
+    if (
+        args.cancel_after_model_return
+        or args.expire_deadline_after_model_return
+        or args.deadline_after_ms is not None
+    ):
         raise SystemExit("requested late terminal signal did not occur")
     return result
 
@@ -631,6 +676,11 @@ def main() -> None:
         "--expire-deadline-after-model-return",
         action="store_true",
         help="expire the deadline after the host model returns and before adapter mapping",
+    )
+    parser.add_argument(
+        "--deadline-after-ms",
+        type=int,
+        help="expire a synthetic deadline during the synchronous host call",
     )
     parser.add_argument(
         "--extract-text",
@@ -698,7 +748,12 @@ def main() -> None:
     engine = model.engine
     if processor is not None:
         engine.processor = processor
-    runtime = _SystemOneHostRuntime(model, engine, numeric_step=args.numeric_step)
+    runtime = _SystemOneHostRuntime(
+        model,
+        engine,
+        numeric_step=args.numeric_step,
+        deadline_after_ms=args.deadline_after_ms,
+    )
     adapter = LFM3DecisionAdapter(
         profile,
         runtime,
