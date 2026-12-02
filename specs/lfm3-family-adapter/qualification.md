@@ -623,7 +623,11 @@ PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/
 
 Both outputs reported `deadline_expired_after_model_return: true`,
 `adapter_result_suppressed: true`, and `host_model_retained: true`. Publication
-rollback and broader host cleanup remain open.
+rollback and broader host cleanup remain open. Suppression from the synthetic
+post-return deadline signal to adapter return measured 0.106 ms for d1-2B and
+0.125 ms for d1-Omni in these single runs. This is not a measurement of
+deadline responsiveness during synchronous inference, which remains
+uninterrupted by this adapter contract.
 
 The DAR façade's publication boundary was rechecked with focused fake-backed
 tests at runner revision `b71d2347`: staged audio is discarded after

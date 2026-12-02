@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import time
 import wave
 import json
 from io import BytesIO
@@ -62,6 +63,16 @@ class _ProbeContext:
         self.cancelled = False
         self.model_returned = False
         self.deadline_expired = False
+        self.terminal_signal_at: float | None = None
+
+    def mark_terminal_signal(self) -> None:
+        if self.terminal_signal_at is None:
+            self.terminal_signal_at = time.monotonic()
+
+    def suppression_response_ms(self) -> float | None:
+        if self.terminal_signal_at is None:
+            return None
+        return round((time.monotonic() - self.terminal_signal_at) * 1000, 3)
 
     class _Resolver:
         def __init__(self, media_payload: bytes | None) -> None:
@@ -187,6 +198,8 @@ class _SystemOneHostRuntime:
         raw = self.engine.system_one(state, questions, media=media or None)
         self.last_raw_result = raw
         context.model_returned = True
+        if context.cancel_after_model_return or context.expire_deadline_after_model_return:
+            context.mark_terminal_signal()
         if context.cancel_after_model_return:
             context.cancelled = True
         elif context.expire_deadline_after_model_return:
@@ -446,6 +459,7 @@ def _run_adapter(adapter, request, context, args, profile, revision, model, runt
                 "dtype": str(next(model.parameters()).dtype),
                 "cancelled_after_model_return": cancelled,
                 "deadline_expired_after_model_return": deadline_expired,
+                "suppression_response_ms": context.suppression_response_ms(),
                 "adapter_result_suppressed": True,
                 "host_model_retained": model is runtime.engine.model,
                 "profile_available": profile.available,

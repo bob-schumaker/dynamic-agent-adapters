@@ -534,7 +534,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     0.106 ms after the triggering context check; Audio/Omni post-stage DAR
     rollback measured 0.962 ms and 0.735 ms. Post-return DAR suppression
     measured 0.264 ms and 0.423 ms for 1.7B/VL. These are host observations,
-    not latency guarantees.
+    not latency guarantees. d1 post-return deadline suppression measured
+    0.106 ms and 0.125 ms; this does not measure deadline responsiveness
+    during the synchronous host call.
     Deadline/tail timing, post-commit races, and broader cleanup evidence
     remain open.
   - Spec: FR-008; AC-005/007.

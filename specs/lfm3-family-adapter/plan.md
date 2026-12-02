@@ -90,7 +90,8 @@ does not satisfy or replace runtime qualification evidence.
   suppression with receiver-owned input-handle revocation, and
   Audio/Omni DAR publication plus post-stage rollback under qualification-only
   caps. One-run token-boundary and post-stage rollback timings are recorded
-  for the four generation profiles, without a latency guarantee.
+  for the four generation profiles, and post-return suppression timing for
+  the two decision profiles; none is a latency guarantee.
   Deadline/tail timing, post-commit race semantics, and broader cleanup
   evidence remain incomplete; all six profiles remain unavailable pending M4.4.
 
