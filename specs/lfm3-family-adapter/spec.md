@@ -6,9 +6,8 @@
 - Mode: guided
 - Artifact type: proposed adapter feature specification
 - Status: Approved; fake-backed implementation and validation complete.
-  ADP-M3 remains open on the historical AC-009 evidence disposition; ADP-M4
+  AC-009 is closed by owner and does not block ADP-M3 exit. ADP-M4 runtime
   qualification remains separately gated (2026-12-01).
-  ADP-M4 runtime qualification remains separately gated.
 - Owner: dynamic-agent-adapters model-family boundary
 - Date: 2026-11-30
 - DAR dependency: `dynamic-agent-runner` spec
@@ -139,9 +138,16 @@ Checkpoint sources: [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B),
 - **AC-008:** The six model profiles and processor-specific implementation
   details remain outside DAR core; the adapter exercises only DAR's approved
   public contracts.
-- **AC-009:** Implementation follows TDD: add focused failing contract tests
+- **AC-009 (closed by owner):** Implementation follows TDD: add focused failing contract tests
   for each acceptance behavior before implementing that behavior, observe the
   expected failure, then make the tests pass.
+
+  **Owner disposition (2026-12-01): Closed by owner.** The historical
+  pre-implementation RED evidence for some completed behaviors was not
+  recorded and cannot be reconstructed truthfully. The owner accepts that
+  evidence gap for this implementation; AC-009 no longer blocks ADP-M3 exit.
+  This closure does not claim the missing RED/GREEN evidence exists. Continue
+  test-first development for new behavior under repository policy.
 
 ## Boundaries
 

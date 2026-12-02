@@ -2,11 +2,12 @@
 
 ## Status and authority
 
-- Mode: implementation; ADP-M1, ADP-M2, and ADP-M3.1 complete; ADP-M3.2–3.7
-  in progress (2026-12-01).
+- Mode: implementation; ADP-M1, ADP-M2, and fake-backed ADP-M3.1–3.7
+  implementation/validation complete. AC-009 is closed by owner; ADP-M4
+  runtime qualification remains separately gated (2026-12-01).
 - Discovery/design tasks: [`tasks.md`](tasks.md); approved and completed.
 - Implementation tasks: [`implementation-tasks.md`](implementation-tasks.md);
-  approved and underway.
+  approved and fake-backed scope complete.
 - The user approved the [adapter specification](spec.md) and the coordinated
   DAR contract specification for planning on 2026-12-01, then approved this
   discovery/design task list for execution. Fake-backed ADP-M3 implementation
@@ -37,7 +38,8 @@ using DAR's separate generation and typed-decision contracts. Each available
 profile binds one exact checkpoint/material identity to one reproducible local
 runtime and processor configuration. Six-profile support is claimed only when
 all six profiles pass deterministic conformance and separate local runtime
-qualification (AC-001 through AC-009).
+qualification. AC-009's historical TDD evidence gap is closed by owner and
+does not satisfy or replace runtime qualification evidence.
 
 ## Current state
 
@@ -394,16 +396,11 @@ cannot satisfy this feature's six-profile acceptance gate.
 
 ## TDD and validation strategy
 
-TDD is required by AC-009, not optional. Record each focused test's intended
-failure, observed RED reason, implementation, and GREEN result. A missing
-runtime, import error unrelated to the behavior, skipped test, or unrun command
-is not a valid RED/GREEN claim.
-
-The user approved continued implementation on 2026-12-01 despite incomplete
-historical RED/GREEN evidence for already checked-in behaviors. That evidence
-cannot be recreated truthfully after implementation; AC-009 remains unmet for
-those behaviors and remains an exit item unless the user revises or waives it.
-Apply full RED/GREEN sequencing to every new behavior from this point onward.
+TDD was specified by AC-009. The owner closed AC-009 on 2026-12-01: some
+historical RED/GREEN evidence was not captured before implementation and cannot
+be recreated truthfully; this evidence gap no longer blocks ADP-M3 exit. The
+recorded tests do not claim missing historical evidence. Continue test-first
+development for new behavior under repository policy.
 
 | Spec acceptance | Planned deterministic proof / separate gate |
 | --- | --- |
@@ -413,7 +410,7 @@ Apply full RED/GREEN sequencing to every new behavior from this point onward.
 | AC-005/007 | Immutable profile matrix plus per-profile local runtime qualification records; hardware gates stay outside unit tests. |
 | AC-006 | Fake-backed input/output errors, identity/capability denial, cancellation/deadline before/during processing and dispatch, late result discard, redacted failures, cleanup on every terminal path, stale/replayed media denial. |
 | AC-008 | Integration through installed DAR public contracts, no private imports or adapter-local contract clones; package import works without optional runtimes. |
-| AC-009 | Recorded focused RED/GREEN sequence before each behavior implementation. |
+| AC-009 | Closed by owner (2026-12-01) for the historical evidence gap; not an ADP-M3 exit blocker and not runtime qualification evidence. |
 
 Integration tests exercise DAR-owned admission, result validation, media
 publication and lifecycle around the real adapter translation with fake

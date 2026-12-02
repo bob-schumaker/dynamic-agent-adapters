@@ -225,9 +225,9 @@ witness for DAR AC-008.
 After this slice, reconcile evidence-driven artifact changes and obtain user
 approval of a separate implementation task list. DAR-M1 through DAR-M4 and
 DAR-M5's consumable immutable distribution remain hard adapter source-entry
-gates. AC-009's TDD requirement applies to that later implementation; no
-RED/GREEN result is claimed here. Runtime qualification and release remain
-separate later gates.
+gates. AC-009's historical evidence gap was later closed by owner for the
+completed implementation; no RED/GREEN result is claimed for this discovery
+task. Runtime qualification and release remain separate later gates.
 
 ## Initial review-to-readiness record — 2026-12-01
 

@@ -3,9 +3,8 @@
 ## Status and authority
 
 - State: ADP-M2.1/ADP-M3.1 and fake-backed ADP-M3.2–3.7 implementation and
-  verification are complete. ADP-M3 remains open on AC-009's historical
-  evidence disposition; the user approved continued work without marking that
-  criterion met. ADP-M4 remains separately gated.
+  verification are complete. AC-009 is closed by owner and no longer blocks
+  ADP-M3 exit. ADP-M4 remains separately gated.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
   adapter implementation. ADP-M4 live qualification is separately gated and
   is not authorized by this list.
@@ -79,18 +78,15 @@ and recorded under ADP-M3.1; gate 4 governs the remaining behavior slices:
    behavior follows focused RED/GREEN/REFACTOR: record the intended failure,
    observe it, implement the minimum behavior, and record the passing result.
 
-### AC-009 continuation exception — 2026-12-01
+### AC-009 owner closure — 2026-12-01
 
-The user approved continuing implementation despite the incomplete historical
-RED/GREEN record. The missing pre-implementation failures for already checked-in
-behaviors cannot be recreated truthfully after the implementation exists; a
-new failure caused by deliberately breaking current code would not satisfy the
-temporal requirement. Keep the existing implementation and passing tests.
-AC-009 remains unmet for those behaviors and remains an ADP-M3 exit item unless
-the user later revises or waives the acceptance criterion. Every new behavior
-from this point forward must follow the original focused RED/GREEN requirement.
-This exception permits work to continue; it does not qualify any runtime or
-profile.
+The owner closed AC-009 for the completed implementation. Some historical
+pre-implementation RED/GREEN records were not captured and cannot be
+reconstructed truthfully after implementation. Preserve that evidence gap in
+the task history; do not claim the missing evidence exists. Per the owner's
+direction, AC-009 no longer blocks ADP-M3 exit. This disposition does not
+qualify any runtime or profile. New behavior continues to follow test-first
+development under repository policy.
 
 Refresh the dependency only with the repository's verified Poetry 2.5.2
 workflow. The selected immutable revision and lock provenance are recorded
@@ -129,7 +125,8 @@ under ADP-M3.1; do not guess or substitute a revision.
 - Status: implementation present; profile/import tests pass, including exact
   six-profile capability rows and unavailable-profile denial. The aggregate
   focused suite passes 71 tests. No behavior-level RED was recorded before
-  coding for this slice, so AC-009 remains open.
+  coding for this slice; the missing historical evidence is covered by the
+  owner-closure disposition above and is not an exit blocker.
 
 - Depends on: ADP-M3.1.
 - Spec: FR-001/002/003/009/011; AC-001/002/006/008/009.
@@ -152,7 +149,8 @@ under ADP-M3.1; do not guess or substitute a revision.
   continuation slicing, effective output-token forwarding, cancellation
   checkpoints, and unavailable-profile denial pass fake-backed tests. Public
   generation remains unavailable. The DAR facade rejection path is tested;
-  complete AC-009 evidence remains open.
+  complete historical AC-009 evidence was not recorded; owner closure above
+  accepts the gap for this implementation.
 
 - Depends on: ADP-M3.2.
 - Spec: FR-003/004/006/007; AC-002/005/006/008/009.
@@ -178,8 +176,8 @@ under ADP-M3.1; do not guess or substitute a revision.
   processor/codec identity, audio normalization/publication shape, and
   unavailable-profile checks pass in the generation tests. DAR output media
   type matches the declared format. Added strict positive-integer audio frame
-  length validation with test-first evidence below. ADP-M4 qualification and
-  historical AC-009 evidence remain open.
+  length validation with test-first evidence below. ADP-M4 qualification
+  remains separately gated; AC-009's historical evidence gap is owner-closed.
 
 - Depends on: ADP-M3.2.
 - Spec: FR-003/004/006/007/009; AC-002/004/005/006/009.
@@ -208,7 +206,8 @@ under ADP-M3.1; do not guess or substitute a revision.
   covered. Exclusive-choice ties fail closed; pinned calibration JSON digests
   appear in d1 profile materials and calibrated answer variants. Exact
   capability-row validation, wrong-input rejection, and host-identity checks
-  pass. AC-009 evidence remains incomplete for this slice.
+  pass. Historical AC-009 evidence remains incomplete for this slice and is
+  covered by the owner-closure disposition above.
 
 - Depends on: ADP-M3.2.
 - Spec: FR-003/005/006/007; AC-002/003/006/008/009.
@@ -269,7 +268,7 @@ under ADP-M3.1; do not guess or substitute a revision.
 - Status: compatibility matrix, README, and Sphinx prose are present. Generated
   docs were refreshed; strict Sphinx and scaffold checks pass, and the rendered
   output contains current availability and lifecycle limits. The final review
-  remains open only for AC-009's historical evidence disposition.
+  is complete; AC-009's historical evidence gap is owner-closed.
 
 - Depends on: ADP-M3.2 through ADP-M3.6.
 - Spec: FR-002/003/009/010; AC-001/005/006/007/008/009.
@@ -317,9 +316,9 @@ remain unavailable pending their separate qualification evidence.
 - The pinned DAR install reports exact requested/resolved revision
   `f4a1836c3665e6bd487c01b29c9e7713d2c4621d` in `direct_url.json`.
 - These results establish fake-backed contract behavior, packaging, and
-  documentation only. They do not close the per-behavior pre-implementation
-  RED/GREEN requirement. AC-009 remains unmet under the approved continuation
-  exception above. ADP-M4 is separately gated and no runtime was loaded or
+  documentation only. They do not establish missing historical
+  pre-implementation RED/GREEN evidence; AC-009 is closed by owner under the
+  disposition above. ADP-M4 is separately gated and no runtime was loaded or
   qualified.
 
 ### New behavior RED/GREEN record
@@ -334,14 +333,14 @@ remain unavailable pending their separate qualification evidence.
 - GREEN: the same focused command — 7 passed. Ruff on the touched source and
   test files passed.
 - This record satisfies test-first sequencing for this new behavior only; it
-  does not backfill the earlier AC-009 evidence gap.
+  does not backfill the earlier historical evidence gap.
 
 ## ADP-M3 exit gate
 
-Record each focused RED reason and corresponding GREEN result. Then require all
-six explicit definitions, fake-backed DAR integration coverage, installed
-wheel/import checks, all existing adapter regressions, strict docs/scaffold
-checks, and synchronized immutable DAR pins. Fake success proves contract
+Require all six explicit definitions, fake-backed DAR integration coverage,
+installed wheel/import checks, all existing adapter regressions, strict
+docs/scaffold checks, and synchronized immutable DAR pins. AC-009 is closed by
+owner and is not an ADP-M3 exit blocker. Fake success proves contract
 translation only. ADP-M3 does not mark any profile available and does not
 authorize ADP-M4 live qualification.
 
@@ -366,6 +365,6 @@ and host evidence.
 ## Approval
 
 The user approved this list on 2026-12-01. DAR dependency gates passed and
-ADP-M2.1/ADP-M3.1 and fake-backed M3.2–3.7 work are complete. The user
-approved continued implementation with the AC-009 evidence gap documented;
-AC-009 remains the ADP-M3 exit item. ADP-M4 qualification is not authorized.
+ADP-M2.1/ADP-M3.1 and fake-backed M3.2–3.7 work are complete. The user closed
+AC-009 by owner on 2026-12-01; the historical evidence gap is documented and
+is no longer an ADP-M3 exit item. ADP-M4 qualification is not authorized.
