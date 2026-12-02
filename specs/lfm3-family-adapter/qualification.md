@@ -682,6 +682,25 @@ availability false. All four media handles were revoked. The calls establish
 representative invocation and façade lifecycle only; other declared d1
 modality and answer rows, broad semantics, and production bounds remain open.
 
+Two known d1 semantic failures were then reproduced through this same DAR
+façade path on the exact pinned MPS/BF16 models. For the shipment text
+containing 42 bolts, d1-2B with numeric range `[0, 1000]` and step 10 returned
+`100.0` with interval `[0.0, 350.0]`; the probe expected 42 and exited as a
+qualification failure. For the identical three-beep waveform and state
+meaning, d1-Omni with a JSON-object state returned `4.0` with interval
+`[3.0, 4.0]`; the probe expected the exact count 3 and exited as a
+qualification failure. The corresponding small-range d1-2B and text-state
+d1-Omni calls return 42 and 3, respectively. These are reproducible model
+semantic/representation failures, not façade admission or answer-mapping
+errors; the adapter preserves the model's typed raw values and interval. Keep
+both profiles unavailable pending an approved resolution or explicit
+unavailable release decisions. Commands:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text --numeric-upper-bound 1000 --numeric-step 10 --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps --json-state --dar-facade
+```
+
 | Lock | SHA-256 |
 | --- | --- |
 | `transformers-5.20.2.txt` | `b045b99b0ee12e9f368b9707b64857e07034ec8b20f00f0150de894220c56ae7` |

@@ -35,7 +35,7 @@
   recheck.
 - Locked-package recheck (2026-12-02): after installing the adapter's declared
   dev/docs groups into the shared Poetry environment, DAR resolved to the
-  locked 0.1.21 source revision `f4a1836c3665e6bd487c01b29c9e7713d2c4621d`.
+  locked 0.1.21 source revision `dce4129baa7fa61013c4c73776670a829f984932`.
   `env -u VIRTUAL_ENV poetry run python -m pytest -q` passed **331 tests**
   against that installed distribution and the current adapter source. This
   establishes fake-backed suite compatibility with the declared pin; it does
@@ -508,7 +508,7 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     returns the expected low speech probability. d1-Omni returns four beeps
     from a JSON-state input and three from text state even when their natural
     language content and audio are identical; the raw JSON interval is `[3, 4]`
-    on the unpublished candidate wheel. State-representation stability
+    through the current DAR façade. State-representation stability
     remains open. The d1-2B numeric probe returns `42` under `[0, 100]`/step 1
     and `[0, 200]`/step 2. With `[0, 1000]`/step 10, it instead returns `100`
     from SystemOne's raw result despite the same 101 grid values; the adapter
@@ -538,11 +538,15 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     oversized text request before host dispatch; an exact-total-input boundary
     request is admitted and one extra byte is rejected. Exact d1 weight
     material digests are recorded in `qualification.md`. Exact MPS/BF16
-    façade probes now pass for d1-2B text, image, video, and bounded numeric decisions, and
-    d1-Omni image, audio, and bounded numeric decisions, including loaded
-    calibration equality and media-handle revocation. The d1-Omni
+    façade probes now pass for d1-2B text, image, video, and bounded numeric
+    decisions, and d1-Omni image, audio, and bounded numeric decisions,
+    including loaded calibration equality and media-handle revocation. The d1-Omni
     audio probe required a 262,144-byte temporary input cap to admit its
     4-second WAV; the original 65,536-byte cap rejected it before dispatch.
+    Current-façade MPS reruns also reproduce d1-2B's incorrect `100` estimate
+    for 42 bolts at `[0, 1000]`/step 10 and d1-Omni's `4` count with `[3, 4]`
+    interval for identical audio when state is JSON rather than text. The raw
+    typed outputs are preserved; these semantic blockers remain open.
     These representative rows do not close broad semantic or production-bound
     qualification.
     LFM3-Audio and Omni text+audio input now both execute through the exact

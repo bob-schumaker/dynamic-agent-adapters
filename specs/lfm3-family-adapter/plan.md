@@ -52,8 +52,8 @@ does not satisfy or replace runtime qualification evidence.
   typed decisions from a host-loaded engine. They demonstrate ownership and
   fake-backed testing patterns, not LFM3 runtime compatibility.
 - `pyproject.toml`, `poetry.lock`, and `.github/workflows/ci.yml` pin DAR
-  revision `f4a1836c3665e6bd487c01b29c9e7713d2c4621d` (package version
-  0.1.21), including the cooperative-cancellation classification fix. The
+  revision `dce4129baa7fa61013c4c73776670a829f984932` (package version
+  0.1.21), including effective host-limit admission and output staging. The
   installed distribution provenance and export probe are recorded under
   ADP-M3.1.
 - The public package exports live in `src/dynamic_agent_adapters/__init__.py`.
@@ -87,10 +87,15 @@ does not satisfy or replace runtime qualification evidence.
   single-inference MPS fit is now recorded for 1.7B and VL.
   d1-Omni audio count differs between text and JSON representations even when
   their natural language content and the synthetic clip are identical. The
-  d1-2B numeric probe returns the exact synthetic count
-  with an explicit `[0, 100]` bound; its earlier `[0, 1000]` grid could not
-  represent 42 under the pinned model's 128-value limit. Broader numeric ranges
-  and other answer semantics need additional qualification.
+  d1-2B numeric probe returns the exact synthetic count under `[0, 100]` and
+  `[0, 200]`, but returns `100` for the same 42-bolt state under `[0, 1000]`/
+  step 10. The broad-range failure and d1-Omni's JSON-state interval `[3, 4]`
+  for the three-beep input have now both been reproduced through canonical
+  DAR façade calls; the adapter preserves the model's raw typed values. d1
+  MPS/BF16 façade calls also pass for d1-2B text/image/video/numeric and
+  d1-Omni image/audio/numeric, verify loaded calibration against pinned local
+  files, and revoke receiver-owned media. Broad numeric semantics, JSON/text
+  stability, and other answer semantics remain qualification blockers.
   M4.3 now has d1 deadline-expiry suppression evidence for both decision
   profiles: twenty fresh-process timers expired during each synchronous
   SystemOne call, and the adapters suppressed late results after return.
@@ -339,8 +344,8 @@ closed typed answers; source-part evidence; material-bound calibration;
 | LFM3-VL-2B | Separate text, text+image, and text+video input rows map to text output; synthetic red/blue/green image color and video smoke paths pass. Image/video rows resolve receiver-owned handles through DAR. The canonical-descriptor text/image/video façade rows pass with host-supplied qualification caps. Cancellation and a 100 ms façade deadline stop generation after one token; success, late cancellation, and deadline expiry revoke the media handle. Twenty fresh-process samples are recorded for image (median 234.776 ms) and video (169.005 ms). | Combined image+video is not implied. Preserve source-supported 100 ms video precision. Production bounds and production decoder qualification remain unavailable. |
 | LFM3-Audio-2B | Exact generation rows can publish text and/or audio; output format is declared in the exact variant, media handles carry bounded bytes/sample count/duration, and publication is atomic. Canonical-descriptor `audio` and `text+audio` façade rows publish and read back under host-supplied qualification caps. Cancellation after staging discards both output modes; English phrase transcription, receiver-owned input resolution, and cooperative stop on a 100 ms façade deadline are also observed under qualification-only caps. Twenty fresh-process samples are recorded (median 120.039 ms). | No streaming/interleaving. The pure-tone description is inaccurate, and the model README's ASR system-role example is not represented by the current user-text-only request. Production bounds and complete modality/semantic coverage remain unavailable. |
 | LFM3-Omni-2B | Same generation and receiver-media contracts support only individually declared text/image/video/audio combinations and final text/audio outputs. Canonical-descriptor `audio` and `text+audio` façade rows publish and read back under host-supplied qualification caps. Cancellation after staging discards both output modes; English phrase transcription, receiver-owned input resolution, and cooperative stop on a 100 ms façade deadline are also observed under qualification-only caps. Twenty fresh-process samples are recorded (median 140.120 ms). | No inferred Cartesian product or millisecond frame-provenance claim. Production bounds and broader modality/semantic coverage remain unavailable. |
-| d1-2B | Answer mappings include choice, score, abstention, text/date extraction, numeric estimate with inclusive or quantile interval, option selection, ordinal rating, probability, and spatial values. Evidence binds to exact request parts; video evidence can be represented but is omitted when the source returns none. Live exact-checkpoint text `noul`, text+image choice/spatial localization, text/date extraction, independent option selection, ordinal rating, and numeric estimate requests map to DAR values and source evidence. Numeric `42` passes under `[0, 100]`/step 1 and `[0, 200]`/step 2; the same state returns `100` under `[0, 1000]`/step 10. The adapter preserves this raw model value, so broad-range semantics remain unqualified. Late cancellation and synthetic post-return deadline expiry suppress results. | Preserve independent vs normalized probabilities, units, bounds, calibration material, presence/localization confidence, count/lower-bound and P(count≥k). Video and additional answer/evidence semantics remain open. |
-| d1-Omni-2B | The same typed decision/evidence contract supports text/JSON, image and audio inputs with exact question/result order and material-bound calibration. Live exact-checkpoint text `noul`, text+image choice, date extraction, independent option selection, ordinal rating, bounded numeric estimation, and one spatial rectangle probe map to DAR answers; extraction evidence binds to the exact source span. Spatial localization passes with an explicit normalized full-box instruction; a terse instruction previously produced an under-width box, showing prompt sensitivity. Numeric `42` passes on `[0, 100]`/step 1 and `[0, 200]`/step 2; it returns `10` on `[0, 1000]`/step 10 and `7.874` on `[0, 1000]`/step 2, with raw host values preserved. Twenty fresh-process in-call deadline samples are recorded. | Video and unsupported audio interval evidence remain excluded. Ambiguous source-part association rejects. The same text content and audio yields a count of 3 in text state and 4 in a JSON object wrapper; the raw JSON-state interval `[3, 4]` was reproduced through the unpublished candidate wheel. Broader spatial cases, representation stability, broad numeric bounds, and other answer/evidence semantics remain open. |
+| d1-2B | Answer mappings include choice, score, abstention, text/date extraction, numeric estimate with inclusive or quantile interval, option selection, ordinal rating, probability, and spatial values. Evidence binds to exact request parts; video evidence can be represented but is omitted when the source returns none. Live exact-checkpoint text `noul`, text+image choice/spatial localization, text/date extraction, independent option selection, ordinal rating, and numeric estimate requests map to DAR values and source evidence. MPS/BF16 façade probes pass for text, image, video, and bounded numeric decisions, including loaded calibration verification and media revocation. Numeric `42` passes under `[0, 100]`/step 1 and `[0, 200]`/step 2; the same state returns `100` under `[0, 1000]`/step 10 through the façade. The adapter preserves this raw model value, so broad-range semantics remain unqualified. Late cancellation and synthetic post-return deadline expiry suppress results. | Preserve independent vs normalized probabilities, units, bounds, calibration material, presence/localization confidence, count/lower-bound and P(count≥k). Video and additional answer/evidence semantics remain open. |
+| d1-Omni-2B | The same typed decision/evidence contract supports text/JSON, image and audio inputs with exact question/result order and material-bound calibration. Live exact-checkpoint text `noul`, text+image choice, date extraction, independent option selection, ordinal rating, bounded numeric estimation, and one spatial rectangle probe map to DAR answers; extraction evidence binds to the exact source span. MPS/BF16 façade probes pass for image, audio, and bounded numeric decisions, including loaded calibration verification and media revocation. Spatial localization passes with an explicit normalized full-box instruction; a terse instruction previously produced an under-width box, showing prompt sensitivity. Numeric `42` passes on `[0, 100]`/step 1 and `[0, 200]`/step 2; it returns `10` on `[0, 1000]`/step 10 and `7.874` on `[0, 1000]`/step 2, with raw host values preserved. Twenty fresh-process in-call deadline samples are recorded. | Video and unsupported audio interval evidence remain excluded. Ambiguous source-part association rejects. The same text content and audio yields a count of 3 in text state and 4 in a JSON object wrapper; the raw JSON-state interval `[3, 4]` has now been reproduced through the current DAR façade. Broader spatial cases, representation stability, broad numeric bounds, and other answer/evidence semantics remain open. |
 
 Contract evidence at recheck: DAR focused suite **369 passed**, full suite
 **3196 passed, 1 skipped, 7 deselected**, Ruff and `git diff --check` passed;
@@ -473,20 +478,21 @@ cannot satisfy this feature's six-profile acceptance gate.
 
 #### DAR package compatibility candidate — 2026-12-02
 
-The published `dar-multimodal-candidate` head remains
-`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`. A local branch based on that head
-cherry-picked the focused effective-host-limit and output-staging fixes. It
-builds as DAR 0.1.21 at
-`a2ec024c6ecde50e1a52c2f8ae514c6c138f292e`, wheel SHA-256
-`5f70f5db39544d88b256d8f486276074c38b73f9b0d3b80be929fb547925f608`.
-The candidate source passed the full runner suite (3,196 passed, 4 skipped,
-7 deselected) and Ruff; the wheel passed 39 focused runner execution tests and
-331 adapter tests. Representative real-host façade probes, all four
-Audio/Omni output rollback variants, and one d1-Omni typed audio decision
-passed; see the
-[qualification record](qualification.md).
-The candidate is unpublished and the adapter pin is unchanged, so the
-consumable-source requirement and M4.4 remain open.
+The verified DAR 0.1.21 artifact at revision
+`dce4129baa7fa61013c4c73776670a829f984932` was published as a fast-forward to
+`dar-multimodal-candidate`; the current remote branch head matches that SHA.
+Its wheel SHA-256 is
+`5f70f5db39544d88b256d8f486276074c38b73f9b0d3b80be929fb547925f608`. The
+candidate source passed the full runner suite (3,196 passed, 4 skipped,
+7 deselected) and Ruff. The adapter `pyproject.toml`, `poetry.lock`, and CI pin
+the same revision; Poetry's installed `direct_url.json` records matching
+requested and resolved SHAs, and the adapter suite passes 331 tests with Ruff.
+Representative MPS/BF16 façade probes now include all six profiles, with
+selected receiver-media resolution/revocation and Audio/Omni output rollback;
+the exact d1 rows and known semantic failures are recorded in
+[`qualification.md`](qualification.md). This closes dependency-artifact
+compatibility, not M4.2 or profile release. M4.4 remains open for complete
+per-profile qualification and explicit availability decisions.
 
 ## TDD and validation strategy
 

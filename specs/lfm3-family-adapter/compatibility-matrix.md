@@ -53,6 +53,10 @@ pixels, 4,000 ms audio, 1,000 ms/four video frames, one decision question,
 four options, and 16,384 result bytes). These representative rows do not
 qualify every declared d1 answer/modality or production bounds. Exact commands
 and observed outputs are in the [qualification record](qualification.md).
+The d1-2B broad numeric range still returns 100 for a source count of 42, and
+d1-Omni returns `[3, 4]` for identical audio under JSON state where text state
+returns 3; both failures were reproduced through this same façade path. The
+adapter preserves these typed raw results, so both profiles remain unavailable.
 
 Audio and Omni `audio` and `text+audio` outputs also pass through the canonical
 DAR façade with host-supplied output bounds; all four rows publish and read back
