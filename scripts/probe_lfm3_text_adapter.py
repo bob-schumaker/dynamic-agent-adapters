@@ -173,6 +173,8 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
         max_input_bytes=16_384,
         max_input_parts=4,
         max_image_pixels=4096,
+        max_video_duration_ms=1_000,
+        max_video_frames=4,
         max_output_tokens=24,
         max_output_bytes=16_384,
         max_result_bytes=16_384,
@@ -193,8 +195,11 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
     input_reference = None
     media_parts = tuple(part for part in request.input_parts if part.kind == "media")
     if media_parts:
-        if len(media_parts) != 1 or media_parts[0].media.modality is not ModelModality.IMAGE:
-            raise SystemExit("DAR façade media probe supports one image input")
+        if len(media_parts) != 1 or media_parts[0].media.modality not in {
+            ModelModality.IMAGE, ModelModality.VIDEO
+        }:
+            raise SystemExit("DAR façade media probe supports one image or video")
+        modality = media_parts[0].media.modality
         material = next(
             item for item in descriptor.materials if item.role == "weights"
         )
@@ -202,20 +207,26 @@ def _run_through_dar_facade(adapter, request, model, profile, revision, args, ca
         input_service = ModelInputHandleService(
             owner=issuer_id, max_retained_bytes=1_000_000
         )
-        media_bytes = BytesIO()
-        Image.new("RGB", (64, 64), _IMAGE_COLORS[args.image_color]).save(
-            media_bytes, format="PNG"
-        )
+        if modality is ModelModality.IMAGE:
+            media_bytes = BytesIO()
+            Image.new("RGB", (64, 64), _IMAGE_COLORS[args.image_color]).save(
+                media_bytes, format="PNG"
+            )
+            content = media_bytes.getvalue()
+        else:
+            content = b"synthetic-video-payload"
         input_reference = input_service.prepare(
             descriptor=descriptor,
             issuer_id=issuer_id,
             invocation_id=invocation_id,
             part_id=media_parts[0].part_id,
             material=material,
-            modality=ModelModality.IMAGE,
-            media_type="image/png",
-            content=media_bytes.getvalue(),
-            pixel_count=4096,
+            modality=modality,
+            media_type=media_parts[0].media.media_type,
+            content=content,
+            pixel_count=4096 if modality is ModelModality.IMAGE else None,
+            duration_ms=1_000 if modality is ModelModality.VIDEO else None,
+            frame_count=4 if modality is ModelModality.VIDEO else None,
             expires_at=now + timedelta(minutes=5),
             now=now,
         )
@@ -370,7 +381,7 @@ def _parse_args():
     parser.add_argument(
         "--dar-facade",
         action="store_true",
-        help="route the text-only variant through DAR with qualification caps",
+        help="route the selected text, image, or video row through DAR with qualification caps",
     )
     parser.add_argument(
         "--cancel-after-checks",
@@ -394,14 +405,12 @@ def _parse_args():
         parser.error("--image-color applies only to the VL image row")
     if args.dar_facade and args.cancel_after_checks is not None:
         parser.error("the DAR façade probe supports post-return cancellation only")
-    if args.dar_facade and args.video:
-        parser.error("the DAR façade probe supports the VL image row, not video")
     if args.cancel_after_checks is not None and args.cancel_after_model_return:
         parser.error("choose either token-level or post-return cancellation")
     return args
 
 
-def main() -> None:
+def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
     args = _parse_args()
     model_id, revision = _SNAPSHOTS[args.profile]
     repo_cache_name = "models--" + model_id.replace("/", "--")
@@ -495,7 +504,9 @@ def main() -> None:
                 "a" * 64, duration_ms=1000, frame_count=4,
             )
 
-            def decode_video(_reference, _data):
+            def decode_video(_reference, data):
+                if data != b"synthetic-video-payload":
+                    raise ModelAdapterContractError("synthetic video input changed")
                 return {
                     "frames": [Image.new("RGB", (64, 64), (255, 0, 0)) for _ in range(4)],
                     "timestamps_ms": [0, 100, 200, 300],

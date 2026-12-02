@@ -641,8 +641,30 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 Both outputs reported `adapter_result_suppressed: true`, two generated tokens,
 and a retained host model. The VL output also reported `input_media_revoked:
 true`. This confirms image-handle material binding for the exact VL profile
-under qualification caps; video handle binding, production bounds, and profile
-availability remain open.
+under qualification caps; production bounds and profile availability remain
+open.
+
+The VL video row was also run through DAR's receiver-owned input service. The
+receiver issued a weights-bound handle for the exact invocation and input part,
+the adapter resolved its synthetic payload and decoded the four source-clocked
+frames, and the façade revoked the handle on success. A post-return cancellation
+run suppressed the completed adapter result and revoked the video handle; the
+host model remained bound. The two results were the expected synthetic
+red-scene description and `adapter_result_suppressed: true`, respectively.
+These probes use synthetic video bytes and a probe-local frame decoder, so they
+verify receiver binding, handoff, and cleanup, not a production video decoder.
+They used qualification-only caps of 16,384 input bytes, four parts, four
+frames, 1,000 ms video duration, 24 output tokens, and 16,384 output/result
+bytes. Exact commands:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video --dar-facade
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --video --dar-facade --cancel-after-model-return
+```
+
+The second probe measured 0.331 ms from synthetic cancellation after adapter
+return to façade rejection. This is a one-run cleanup observation, not a
+cancellation latency guarantee or an in-generation deadline measurement.
 
 ### Text/VL cooperative cancellation timing — 2026-12-02
 

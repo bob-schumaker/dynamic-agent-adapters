@@ -534,8 +534,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     host cleanup evidence remain open. Exact LFM3-1.7B
     and VL image rows also suppress a late result through the DAR façade
     after adapter return. The VL image input uses a material-bound receiver
-    handle that is revoked after cancellation. Video handle binding and
-    production-bound qualification remain open. One-run cooperative
+    handle that is revoked after cancellation. The VL video row now also
+    resolves a receiver-owned, weights-bound synthetic video payload through
+    DAR; success and post-return cancellation both revoke it. Its probe-local
+    decoder supplies four source-clocked frames, so this does not establish a
+    production video decoder. Production-bound qualification remains open.
+    One-run cooperative
     cancellation response was measured at 40.551 ms for 1.7B and 48.837 ms
     for VL; Audio/Omni text-output cancellation returned 0.102 ms and
     0.106 ms after the triggering context check; Audio/Omni post-stage DAR
