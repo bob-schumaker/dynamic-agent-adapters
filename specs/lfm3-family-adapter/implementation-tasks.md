@@ -473,10 +473,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     the 1.7B adapter returns the expected arithmetic value `42` for two
     prompts and `Paris` for a factual prompt; one number-only prompt included
     extra explanation, and a diagnostic replay with the checkpoint card's
-    recommended general sampling settings returned the same text. This
-    formatting case remains a semantic miss. A 2026-12-02 host-MPS recheck
-    reproduced that output and confirmed that continuation slicing preserves
-    it unchanged. VL returns the matching `Red`,
+    recommended general sampling settings returned the same text. Rechecking
+    both prompts through the published DAR candidate preserved the formatting
+    miss and returned the incorrect value `39` for a stricter single-integer
+    prompt. These semantic failures remain open. A 2026-12-02 host-MPS recheck
+    reproduced the duplicate output and confirmed that continuation slicing
+    preserves it unchanged. VL returns the matching `Red`,
     `Blue`, and `Green` answers for synthetic solid-color images, with the
     blue/green cases also passing through DAR's receiver-owned image resolver;
     VL video also returns the expected synthetic description. These remain

@@ -223,6 +223,28 @@ root:
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python /private/tmp/probe_lfm3_text_sampling.py lfm3-1.7b --prompt 'What is 19 plus 23? Answer with only the number.'
 ```
 
+### LFM3-1.7B arithmetic recheck through published DAR — 2026-12-02
+
+Two fresh MPS/BF16 runs used the exact pinned LFM3-1.7B snapshot, Torch
+`2.15.0`, Transformers `5.23.0`, and the published DAR candidate wheel at
+`dce4129baa7fa61013c4c73776670a829f984932` through `--dar-facade`. The known
+number-only prompt returned `19 + 23 = 42\n\n42`: correct value, but extra
+equation and duplicate answer. A clearer instruction to return a single
+integer returned `39`, which is incorrect. The adapter preserved both model
+continuations; it did not alter or truncate them. Both runs retained the host
+model, revoked invocation media, and reported `profile_available: false`.
+This confirms prompt-sensitive correctness and format failures on the pinned
+runtime and published DAR artifact; it is not a continuation-slicing or stale
+runtime defect. LFM3-1.7B remains unavailable pending broader semantic
+qualification.
+
+Exact commands from the adapter repository root:
+
+```bash
+PYTHONPATH="/private/tmp/dar-m4-candidate-worktree/dist/dynamic_agent_runner-0.1.21-py3-none-any.whl:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --prompt 'Compute 19 plus 23. Return only a single integer, with no equation, explanation, or additional lines.'
+PYTHONPATH="/private/tmp/dar-m4-candidate-worktree/dist/dynamic_agent_runner-0.1.21-py3-none-any.whl:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --prompt 'What is 19 plus 23? Answer with only the number.'
+```
+
 The same representative inferences recorded process and MPS allocator
 observations after synchronization. On the 36 GB M3 Pro host, 1.7B's peak
 process RSS was 772,931,584 bytes, MPS current allocation was 3,461,798,400
