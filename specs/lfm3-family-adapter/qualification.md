@@ -705,11 +705,11 @@ cancellation latency guarantee or an in-generation deadline measurement.
 
 ### Text/VL cooperative cancellation timing — 2026-12-02
 
-The one-run cooperative stop probes now measure from the synthetic cancellation
-check to adapter return. LFM3-1.7B stopped after one generated token in
-40.551 ms; VL stopped after one token in 48.837 ms. Separate DAR-facade probes
-signaled cancellation after the normalized adapter result returned; the
-façade suppressed both two-token late results in 0.264 ms and 0.423 ms,
+The initial one-run cooperative stop probes measured from the synthetic
+cancellation check to adapter return. LFM3-1.7B stopped after one generated
+token in 40.551 ms; VL stopped after one token in 48.837 ms. Separate
+DAR-facade probes signaled cancellation after the normalized adapter result
+returned; the façade suppressed both two-token late results in 0.264 ms and 0.423 ms,
 respectively, and revoked the VL image input handle. Exact commands:
 
 ```bash
@@ -719,9 +719,38 @@ PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLIN
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --dar-facade --cancel-after-model-return
 ```
 
-These are single-run host observations, not latency guarantees or hard-deadline
-claims; repeated/tail timing and cancellation during prefill, preprocessing,
-or an in-flight device kernel remain unqualified.
+These initial single-run observations are not latency guarantees or
+hard-deadline claims. The repeated samples below remain limited to the same
+cooperative token-boundary trigger.
+
+### Repeated cooperative token-boundary cancellation — 2026-12-02
+
+Each LFM3 generation profile was rerun five times in separate processes on MPS
+with BF16 weights. Each synthetic cancellation was observed after one generated
+token/event; the adapter suppressed the result and retained the host model.
+The measured interval is from the probe's cancellation check to adapter
+rejection, not from an external user signal. Sample values were:
+
+| Profile | Five samples (ms) | Range (ms) | Median (ms) |
+| --- | --- | ---: | ---: |
+| LFM3-1.7B | 41.099, 41.530, 39.979, 43.354, 42.888 | 39.979–43.354 | 41.530 |
+| VL | 49.710, 49.130, 49.304, 49.277, 51.071 | 49.130–51.071 | 49.304 |
+| Audio | 0.072, 0.065, 0.062, 0.063, 0.085 | 0.062–0.085 | 0.065 |
+| Omni | 0.122, 0.061, 0.065, 0.069, 0.064 | 0.061–0.122 | 0.065 |
+
+Exact offline commands from the adapter repository root were:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --cancel-after-checks 3
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --cancel-after-checks 5
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --cancel-after-checks 5
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --cancel-after-checks 5
+```
+
+These are small-sample host observations, not cancellation guarantees or tail
+characterization. All four profiles remained unavailable. The probes do not
+cover cancellation before the first generated event, during
+preprocessing/prefill, or inside an in-flight device kernel.
 
 ### Cooperative deadline expiry during LFM3 generation — 2026-12-02
 

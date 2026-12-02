@@ -91,9 +91,10 @@ does not satisfy or replace runtime qualification evidence.
   both decision profiles, exact LFM3-1.7B text and VL image DAR late-result
   suppression with receiver-owned input-handle revocation, and
   Audio/Omni DAR publication plus post-stage rollback under qualification-only
-  caps. One-run token-boundary and post-stage rollback timings are recorded
-  for the four generation profiles, and post-return suppression timing for
-  the two decision profiles; none is a latency guarantee.
+  caps. Five fresh-process token-boundary cancellation samples and five
+  deadline samples per LFM3 path are recorded. Post-stage rollback and
+  post-return suppression timings remain single-run observations; none is a
+  latency guarantee.
   All four generation profiles also stop cooperatively under 100 ms DAR
   deadlines, suppress the late result, retain the host model, and revoke
   receiver media handles. Five fresh-process samples for each generation path

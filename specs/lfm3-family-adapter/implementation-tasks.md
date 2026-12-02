@@ -548,10 +548,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     DAR; success and post-return cancellation both revoke it. Its probe-local
     decoder supplies four source-clocked frames, so this does not establish a
     production video decoder. Production-bound qualification remains open.
-    One-run cooperative
-    cancellation response was measured at 40.551 ms for 1.7B and 48.837 ms
-    for VL; Audio/Omni text-output cancellation returned 0.102 ms and
-    0.106 ms after the triggering context check; Audio/Omni post-stage DAR
+    Five fresh-process cooperative cancellation samples are recorded for each
+    LFM3 generation profile in `qualification.md` (median 41.530 ms 1.7B,
+    49.304 ms VL, and 0.065 ms each Audio/Omni). These are token-boundary
+    observations, not general response guarantees. Audio/Omni post-stage DAR
     rollback measured 0.962 ms and 0.735 ms. Post-return DAR suppression
     measured 0.264 ms and 0.423 ms for 1.7B/VL. These are host observations,
     not latency guarantees. d1 post-return deadline suppression measured
