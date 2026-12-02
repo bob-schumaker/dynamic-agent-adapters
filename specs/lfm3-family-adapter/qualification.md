@@ -11,7 +11,13 @@
   offline from the pinned local snapshots and moved to MPS in BF16; required
   generation codecs were associated and loaded on CPU in BF16. Runtime locks
   and source-manifest digests are recorded below.
-- M4.2 is in progress: controlled A/B probes isolated the LFM3-1.7B and VL
+- M4.2 evidence collection is complete (2026-12-02): every declared
+  modality/output variant was invoked against exact local material, and
+  expected/observed results, qualification caps, and representative fit are
+  recorded. A non-silent synthetic speech fixture now covers all four Omni
+  image/video+audio combinations; spoken `Blue` was recovered despite red
+  visual input. Semantic misses and unqualified bounds remain explicit
+  availability blockers. Controlled A/B probes isolated the LFM3-1.7B and VL
   output failures to Transformers `5.26.0.dev0`; both now pass through the
   actual adapter translation on `5.23.0` with MPS/BF16. Both d1 adapters now
   pass real text and JSON `noul`, text/JSON+image choices, d1-2B text/JSON+video,
@@ -31,9 +37,8 @@
   pure tone remains wrong.
   Both adapters also
   normalize and stage final audio through an in-memory publisher. Broader
-  modality, bounds, and semantic cases remain pending.
-- M4.3 evidence is complete within the approved host-owned runtime boundary;
-  formal task closure awaits M4.2 per the declared dependency. Exact local
+  semantics and production bounds remain unqualified, so no profile passes.
+- M4.3 is complete within the approved host-owned runtime boundary. Exact local
   cancellation now stops generation for all four LFM3 profiles and
   suppresses late d1 results for both decision profiles.
   Audio and Omni cancellation is observed in text and audio-output modes;
@@ -61,13 +66,12 @@
   deselected), Ruff passed, and the adapter's Poetry update/install resolves
   the same exact source revision. Installed `direct_url.json` records matching
   requested and resolved SHA values; the adapter suite passes 331 tests and
-  its Ruff check passes. This closes dependency-artifact compatibility, not
-  profile qualification or release. M4.4 remains in progress pending M4.2
-  exit and explicit per-profile availability decisions; formal M4.3 task
-  closure follows its M4.2 dependency.
-- All six profiles remain unavailable. AC-005 and AC-007 are not satisfied;
-  M4.2 semantic, modality, and bound evidence and M4.4 release decisions remain
-  open.
+  its Ruff check passes. This closes dependency-artifact compatibility.
+- M4.4 is complete: the compatibility matrix records all six profiles as
+  unavailable because semantic or production-bound qualification is
+  incomplete. No all-six support claim is made. AC-007 is not satisfied as a
+  support/release claim; the recorded inferences do not approve advertising
+  the profiles.
 
 ## Host preflight — 2026-12-01
 
@@ -1035,7 +1039,8 @@ no adapter result, and retained the host model. Normal uncancelled runs were
 also repeated after adding the stopping criterion and still returned `OK`,
 `Red`, and the expected synthetic red-video description. These checks do not
 cover deadline timing, output publication rollback, or lifecycle behavior for
-all six profiles. M4.3 remains in progress.
+all six profiles at this point in the evidence chronology; later M4.3 coverage
+is recorded below.
 
 ### DAR façade late-result suppression and media revocation — text and VL — 2026-12-02
 
@@ -1339,13 +1344,44 @@ PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-pac
 Both new text+media rows completed through the direct adapter path on
 MPS/BF16. The image+audio row returned a brief red-image description; the
 video+audio row described a solid red scene.
-The synthetic audio waveform in these combination probes is silent, so these
-outputs verify input mapping and invocation for the declared combinations,
-not audio understanding or audiovisual semantic integration. Transformers
-reported that `temperature` and `top_k` generation flags may be ignored and
-that `causal_conv1d` fell back to its slower reference implementation; the
-inferences still completed. The Omni profile remains unavailable pending full
-semantic and bound qualification.
+The synthetic audio waveform in these initial combination probes is silent.
+The later [combined-media speech probe](#omni-combined-media-speech-probe--2026-12-02)
+replaces that limitation with one non-silent semantic case for each declared
+combination. Transformers reported that `temperature` and `top_k` generation
+flags may be ignored and that `causal_conv1d` fell back to its slower
+reference implementation; the inferences still completed. Omni remains
+unavailable pending broader semantic and bound qualification.
+
+### Omni combined-media speech probe — 2026-12-02
+
+To check whether the four combined rows actually consume non-silent audio,
+the probe now accepts a local mono 16 kHz WAV and an optional text prompt. A
+short spoken fixture was synthesized locally with macOS `say` and converted
+with `ffmpeg`; it says “The spoken color is blue.” The synthetic image and
+video remain solid red. On the pinned Omni snapshot with Torch `2.15.0`,
+Transformers `5.20.2`, MPS, and BF16, all four rows returned outputs grounded
+in the spoken fixture: `image-audio` returned `The spoken color is **blue**.`;
+`video-audio` described the spoken sentence as a voiceover; and both text rows
+answered `Blue` when asked what color the audio says despite the red visual.
+This replaces the earlier silent-audio-only evidence for these four input
+combinations. It is one controlled semantic case, not broad audiovisual
+qualification or DAR-facade media-bound evidence.
+
+Fixture creation from the adapter repository root:
+
+```bash
+say -v Samantha -r 180 -o /private/tmp/lfm3-omni-spoken-blue.aiff 'The spoken color is blue.'
+ffmpeg -hide_banner -loglevel error -y -i /private/tmp/lfm3-omni-spoken-blue.aiff -ar 16000 -ac 1 -c:a pcm_s16le /private/tmp/lfm3-omni-spoken-blue.wav
+```
+
+The four offline MPS/BF16 invocations were:
+
+```bash
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py image-audio --audio-wav /private/tmp/lfm3-omni-spoken-blue.wav
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py video-audio --audio-wav /private/tmp/lfm3-omni-spoken-blue.wav
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py text-image-audio --audio-wav /private/tmp/lfm3-omni-spoken-blue.wav --prompt 'The image is red. What color is spoken in the audio? Answer with one color.'
+PYTHONPATH="$(env -u VIRTUAL_ENV poetry env info --path)/lib/python3.13/site-packages:$PWD/src:$PWD/scripts" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_omni_media_only.py text-video-audio --audio-wav /private/tmp/lfm3-omni-spoken-blue.wav --prompt 'The video is red. What color is spoken in the audio? Answer with one color.'
+```
 
 The LFM3-Audio text-to-audio adapter path also generated finite final PCM:
 

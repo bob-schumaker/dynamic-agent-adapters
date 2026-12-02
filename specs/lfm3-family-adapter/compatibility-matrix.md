@@ -2,12 +2,13 @@
 
 ## Status
 
-This matrix records fake-backed contract support and unresolved runtime
-qualification separately. All six profiles remain unavailable. ADP-M4 is
-underway: the six exact local checkpoints were admitted and host license
-acceptance confirmed; initial runtime and modality probes are recorded in
-[`qualification.md`](qualification.md). No profile has passed the complete
-runtime, semantic, bounds, and release gate.
+This matrix records fake-backed contract support separately from runtime
+qualification outcomes. ADP-M4 evidence collection and availability review
+are complete: each of the six profiles is explicitly unavailable because its
+semantic or production-bound qualification is incomplete. No profile has
+passed the complete runtime, semantic, bounds, and release gate, and no
+six-profile support claim is made. Exact local evidence is in
+[`qualification.md`](qualification.md).
 
 The adapter package manifest consumes DAR 0.1.21 at immutable source revision
 [`dce4129baa7fa61013c4c73776670a829f984932`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/dce4129baa7fa61013c4c73776670a829f984932).
@@ -19,10 +20,10 @@ passed the full runner suite (3,196 passed, 4 skipped, 7 deselected), Ruff, and
 Audio audio publication, Omni text+audio publication, and a d1-Omni typed audio
 decision; all four Audio/Omni cancellation-after-stage output rollback probes
 also passed. The candidate wheel digest is recorded in the
-[qualification record](qualification.md). M4.4 remains open for M4.2
-qualification and per-profile release decisions. Lifecycle observations are
-recorded within the approved host-owned runtime boundary; formal M4.3 closure
-awaits M4.2 per its declared dependency. All six profiles remain unavailable.
+[qualification record](qualification.md). M4.2 evidence, M4.3 lifecycle
+evidence, and M4.4 unavailable decisions are recorded. Lifecycle observations
+remain within the approved host-owned runtime boundary. All six profiles
+remain unavailable.
 Representative successful one-inference MPS memory snapshots now cover all six
 profiles; maximum-bound, concurrent, and sustained-load fit remain unqualified.
 
@@ -104,9 +105,11 @@ the [qualification record](qualification.md#deadline-expiry-during-synchronous-d
 
 All four declared Omni audiovisual input combinations—image+audio and
 video+audio, each with and without a text part—now have exact checkpoint
-adapter invocations. The synthetic audio is silent; these rows prove adapter
-input mapping and runtime invocation, not audio perception. See the
-[qualification details](qualification.md#omni-also-declares-imageaudio-and-videoaudio-variants-without-a-text-part).
+adapter invocations using a local spoken-color fixture. The media-only paths
+transcribed the phrase or identified it as voiceover; the text+media paths
+returned the spoken color despite red visual input. This is one controlled
+semantic case, not broad audiovisual qualification. See the
+[qualification details](qualification.md#omni-combined-media-speech-probe--2026-12-02).
 
 Both d1 profiles now have a DAR-façade witness for each date parse state:
 `parsed` with an exact normalized value and source span, `missing` with no

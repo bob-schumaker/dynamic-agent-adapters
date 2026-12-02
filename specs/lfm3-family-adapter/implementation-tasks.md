@@ -6,8 +6,8 @@
   verification are complete. AC-009 is closed by owner and no longer blocks
   ADP-M3 exit. ADP-M4 was separately approved on 2026-12-01; its preflight is
   recorded in [`qualification.md`](qualification.md). ADP-M4 execution is
-  authorized; M4.0 entry and M4.1 runtime setup are complete, and M4.2
-  modality qualification is in progress.
+  authorized; M4.0–M4.1 setup and M4.2–M4.4 evidence/availability review are
+  complete. All six outcomes are unavailable, with blockers recorded below.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
   adapter implementation, followed by the separately approved ADP-M4
   qualification tasks below. See [`qualification.md`](qualification.md) for
@@ -22,9 +22,9 @@
   responsiveness. DAR signals cancellation, revokes invocation media access,
   suppresses late results, and owns staged publication and DAR-owned cleanup.
   This contract does not promise forced interruption of trusted inference.
-- Availability: all six profiles currently remain unresolved and unavailable.
-  This task list must not change that status absent the separate ADP-M4
-  qualification evidence and approved release decision.
+- Availability: all six profiles are explicitly unavailable under the
+  completed ADP-M4 review. No support claim is made while semantic or
+  production-bound qualification remains incomplete.
 - Regression recheck (2026-12-02): the adapter full suite passed **331 tests**
   against the current adapter source and a temporary installed wheel built from
   the current DAR checkout. The runner full suite passed **3063 tests**, with
@@ -466,9 +466,19 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     MPS in BF16; corresponding lock and source-manifest hashes are recorded in
     `qualification.md`. This does not prove adapter invocation or lifecycle
     behavior.
-- [ ] M4.2 [qualification] Exercise each profile's declared synthetic
+- [x] M4.2 [qualification] Exercise each profile's declared synthetic
   modality cases against its exact local material.
-  - Status: in progress. Controlled A/B probes isolated LFM3-1.7B incoherent
+  - Status: evidence collection complete (2026-12-02). Every declared
+    modality/output variant has an exact local invocation, with expected and
+    observed results, bounds, and representative fit recorded. The four Omni
+    combined-media variants now use a non-silent synthetic spoken-color WAV:
+    media-only image+audio transcribes the spoken phrase, media-only
+    video+audio identifies it as voiceover, and both text+media variants
+    return the spoken `Blue` despite red visual input. This replaces the
+    earlier silent-audio-only witness for those combinations. Known semantic
+    misses, unsupported bounds, and production-decoder gaps are captured as
+    unavailable outcomes; no profile passes the full availability gate.
+    Controlled A/B probes isolated LFM3-1.7B incoherent
     text and repeated VL output to Transformers 5.26.0.dev0. Under 5.23.0,
     the 1.7B adapter returns the expected arithmetic value `42` for two
     prompts and `Paris` for a factual prompt; one number-only prompt included
@@ -500,9 +510,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     and fixed a direct-probe resolver fixture that supplied image bytes to the video
     decoder; the exact video probe now passes. Omni image+audio and
     video+audio rows, both with and without text, now pass through
-    processor/model translation with visual scene descriptions. These combined
-    probes use silent synthetic audio and do not establish audiovisual
-    integration semantics. The probes are reproducible offline
+    processor/model translation with meaningful spoken audio and visual
+    inputs. One controlled semantic case is recorded in `qualification.md`;
+    broad audiovisual integration remains unqualified. The probes are reproducible offline
     scripts and their results are in `qualification.md`. They exposed and
     fixed stale 5.26 runtime identity, thinking-template defaults, CPU tensors
     reaching an MPS model, unsupported media-only input mapping, missing video
@@ -633,11 +643,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
   - Validation: use local synthetic inputs only; record exact invocation
     commands, outputs, failures, and environment. Do not use user media or
     remote inference.
-- [ ] M4.3 [qualification] Verify cooperative lifecycle and publication
+- [x] M4.3 [qualification] Verify cooperative lifecycle and publication
   behavior for every profile.
-  - Status: lifecycle evidence is recorded for all six profiles within the
-    approved host-owned in-process runtime boundary. Formal task closure awaits
-    M4.2 per the declared dependency. All six profiles now have exact local cancellation
+  - Status: complete (2026-12-02). Lifecycle evidence is recorded for all six
+    profiles within the approved host-owned in-process runtime boundary. All
+    six profiles have exact local cancellation
     evidence. LFM3-1.7B/VL stop through Transformers stopping criteria; Audio
     and Omni stop through their custom runtime's text/audio streamer callbacks
     after one generated text token; separate audio-output probes stop on the
@@ -730,9 +740,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     in-process inference, runtime-memory reclamation, or tail-latency bounds.
   - Validation: record exact checks and host observations for each profile;
     failed or indeterminate DAR-owned cleanup keeps that profile unavailable.
-- [ ] M4.4 [release gate] Reconcile the compatibility matrix and record each
+- [x] M4.4 [release gate] Reconcile the compatibility matrix and record each
   profile's availability decision.
-  - Status: in progress. Runner candidate
+  - Status: complete (2026-12-02). Runner candidate
     `dce4129baa7fa61013c4c73776670a829f984932` is now published as a
     fast-forward on the DAR candidate branch. Its `0.1.21` wheel passed the
     full runner suite (3,196 passed, 4 skipped, 7 deselected) and Ruff. The
@@ -745,9 +755,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     text+audio output, and one d1-Omni typed audio decision. Post-return and
     in-call deadline suppression are recorded for both d1 profiles.
     Cancellation-after-stage discarded staged output for all
-    four Audio/Omni output variants. M4.4 remains open for unresolved M4.2
-    evidence and explicit availability decisions; formal M4.3 closure follows
-    its M4.2 dependency. Exact commit, digest, probe
+    four Audio/Omni output variants. M4.2 records all observed semantic and
+    bounds outcomes; M4.3 lifecycle evidence is complete. All six profiles
+    are explicitly unavailable in the compatibility matrix, and no
+    six-profile support claim is made. Exact commit, digest, probe
     outputs, and limitations are in `qualification.md` and the
     [compatibility matrix](compatibility-matrix.md).
   - Spec: AC-001/005/007/008.

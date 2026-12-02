@@ -7,8 +7,11 @@ with host MPS access. This script never resolves remote model material.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
 import os
 from pathlib import Path
+import wave
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
@@ -32,19 +35,45 @@ _REVISION = "c01718a568e53ae936e6b5e1ff5ab2de7d7f388b"
 
 
 class _ProbeContext:
-    effective_limits = ModelAdapterLimits(max_output_tokens=24)
+    def __init__(self, audio_payload: bytes) -> None:
+        self.effective_limits = ModelAdapterLimits(max_output_tokens=24)
+        self.input_resolver = self._Resolver(audio_payload)
 
     class _Resolver:
-        def resolve(self, _reference: ModelMediaInputReference) -> bytes:
-            return b"synthetic media"
+        def __init__(self, audio_payload: bytes) -> None:
+            self.audio_payload = audio_payload
 
-    input_resolver = _Resolver()
+        def resolve(self, reference: ModelMediaInputReference) -> bytes:
+            if reference.modality is ModelModality.AUDIO:
+                return self.audio_payload
+            return b"synthetic media"
 
     def raise_if_cancelled(self) -> None:
         return None
 
 
-def main() -> None:
+def _silent_wav() -> bytes:
+    stream = io.BytesIO()
+    with wave.open(stream, "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(16_000)
+        output.writeframes(b"\0\0" * 16_000)
+    return stream.getvalue()
+
+
+def _wav_details(payload: bytes) -> tuple[int, np.ndarray]:
+    with wave.open(io.BytesIO(payload), "rb") as source:
+        if source.getnchannels() != 1 or source.getframerate() != 16_000:
+            raise ValueError("synthetic Omni audio must be mono 16 kHz WAV")
+        samples = np.frombuffer(
+            source.readframes(source.getnframes()), dtype="<i2"
+        ).astype(np.float32) / 32768.0
+        duration_ms = round(source.getnframes() * 1000 / source.getframerate())
+    return duration_ms, samples
+
+
+def main() -> None:  # noqa: C901 - local model probe setup and dispatch.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "case",
@@ -53,7 +82,11 @@ def main() -> None:
             "text-image-audio", "text-video-audio",
         ),
     )
+    parser.add_argument("--audio-wav", type=Path, help="local mono 16 kHz WAV fixture")
+    parser.add_argument("--prompt", help="text prompt paired with the media")
     args = parser.parse_args()
+    audio_payload = args.audio_wav.read_bytes() if args.audio_wav else _silent_wav()
+    audio_duration_ms, audio_samples = _wav_details(audio_payload)
     directory = (
         Path.home()
         / ".cache/huggingface/hub"
@@ -82,34 +115,37 @@ def main() -> None:
     media_case = args.case.removeprefix("text-")
     if media_case == "image-audio":
         modalities = (ModelModality.IMAGE, ModelModality.AUDIO)
-        video = False
     else:
         modalities = (ModelModality.VIDEO, ModelModality.AUDIO)
-        video = True
-    references = tuple(
-        ModelMediaInputReference(
-            f"synthetic-{modality.value}",
-            modality,
-            f"{modality.value}/test",
-            4,
-            "a" * 64,
-            **(
-                {"pixel_count": 4096}
-                if modality is ModelModality.IMAGE
-                else {"duration_ms": 1000, "frame_count": 4 if video else None}
-                if modality is ModelModality.VIDEO
-                else {"duration_ms": 1000}
-            ),
+
+    def media_reference(modality: ModelModality) -> ModelMediaInputReference:
+        if modality is ModelModality.AUDIO:
+            return ModelMediaInputReference(
+                "synthetic-audio",
+                modality,
+                "audio/wav",
+                len(audio_payload),
+                hashlib.sha256(audio_payload).hexdigest(),
+                duration_ms=audio_duration_ms,
+            )
+        if modality is ModelModality.VIDEO:
+            return ModelMediaInputReference(
+                "synthetic-video", modality, "video/test", 4, "a" * 64,
+                duration_ms=1000, frame_count=4,
+            )
+        return ModelMediaInputReference(
+            "synthetic-image", modality, "image/test", 4, "a" * 64,
+            pixel_count=4096,
         )
-        for modality in modalities
-    )
+
+    references = tuple(media_reference(modality) for modality in modalities)
 
     def decode(reference: ModelMediaInputReference, _content: bytes):
         if reference.modality is ModelModality.IMAGE:
             return Image.new("RGB", (64, 64), (255, 0, 0))
         if reference.modality is ModelModality.AUDIO:
             return {
-                "waveform": np.zeros(16000, dtype=np.float32),
+                "waveform": audio_samples,
                 "sample_rate": 16000,
                 "channels": 1,
                 "dtype": "float32",
@@ -140,7 +176,9 @@ def main() -> None:
     if args.case.startswith("text-"):
         input_parts.append(
             ModelInputPart(
-                "prompt", "text", text="Describe the visual content briefly."
+                "prompt",
+                "text",
+                text=args.prompt or "Describe the visual content briefly.",
             )
         )
     input_parts.extend(
@@ -153,7 +191,7 @@ def main() -> None:
         "text",
     )
     torch.manual_seed(0)
-    result = adapter._generate_profile_call(request, _ProbeContext())
+    result = adapter._generate_profile_call(request, _ProbeContext(audio_payload))
     if not result.text or profile.available:
         raise SystemExit("Omni media combination failed its adapter probe")
     print(

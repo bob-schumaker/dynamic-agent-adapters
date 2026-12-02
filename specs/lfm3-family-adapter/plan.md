@@ -3,18 +3,18 @@
 ## Status and authority
 
 - Mode: implementation; ADP-M1, ADP-M2, and fake-backed ADP-M3.1–3.7
-  implementation/validation complete. AC-009 is closed by owner; ADP-M4
-  was approved on 2026-12-01; qualification is underway with admitted local
-  materials and confirmed license acceptance.
+  implementation/validation complete. AC-009 is closed by owner. Approved
+  ADP-M4 evidence collection and availability review are complete; all six
+  profiles remain unavailable.
 - Discovery/design tasks: [`tasks.md`](tasks.md); approved and completed.
 - Implementation tasks: [`implementation-tasks.md`](implementation-tasks.md);
   approved and fake-backed scope complete.
 - The user approved the [adapter specification](spec.md) and the coordinated
   DAR contract specification for planning on 2026-12-01, then approved this
   discovery/design task list for execution. Fake-backed ADP-M3 implementation
-  and the separate ADP-M4 host qualification are authorized. ADP-M4 findings are in
-  [`qualification.md`](qualification.md); profile availability and release
-  remain gated on independent passing evidence.
+  and the separate ADP-M4 host qualification are authorized. ADP-M4 findings
+  and all six unavailable decisions are in
+  [`qualification.md`](qualification.md); no profile is advertised available.
 - Upstream authority:
   [DAR contract spec](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/spec.md)
   and [coordinated DAR plan](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/plan.md).
@@ -58,8 +58,9 @@ does not satisfy or replace runtime qualification evidence.
   ADP-M3.1.
 - The public package exports live in `src/dynamic_agent_adapters/__init__.py`.
   The `dynamic_agent_adapters.lfm3` namespace now exports the six exact
-  profiles, generation adapter, and typed d1 mapper. All six profiles remain
-  unavailable pending ADP-M4; no runtime qualification is claimed.
+  profiles, generation adapter, and typed d1 mapper. ADP-M4 evidence and
+  availability review are complete; all six profiles remain unavailable and
+  no runtime support claim is made.
 - Existing tests are pytest fakes; CI validates installed wheels on Python
   3.13 and 3.14. The declared Python range excludes 3.14.1. The existing
   optional `mlx` extra is for the existing MLX integration; its presence proves
@@ -73,8 +74,8 @@ does not satisfy or replace runtime qualification evidence.
   codecs on CPU. d1 requires AutoConfig-first processor registration. Exact
   adapter probes now cover LFM3-1.7B text, VL text/image/video, Audio and Omni
   audio input and audio output, plus Omni image+audio/video+audio rows with
-  and without text. The combined rows return visual descriptions from fixtures
-  with silent audio and do not establish audiovisual understanding. d1-2B
+  and without text. A non-silent synthetic speech fixture now tests one
+  audiovisual semantic case across all four Omni combinations. d1-2B
   text/JSON/image/video choices and text
   spans, and d1-Omni text/JSON/image/audio typed answers. Controlled A/B probes isolated
   incoherent LFM3-1.7B text and repeated VL image output to Transformers
@@ -117,8 +118,9 @@ does not satisfy or replace runtime qualification evidence.
   latency guarantee. DAR-owned media revocation and staged-output rollback are
   evidenced across all six profiles. Host-owned model retention is expected;
   forced interruption, runtime-memory reclamation, runtime disposal, and tail
-  guarantees are outside the approved boundary. Formal M4.3 task closure
-  awaits M4.2 per its declared dependency.
+  guarantees are outside the approved boundary. M4.2 and M4.3 evidence is
+  complete; recorded semantic and bound failures keep every profile
+  unavailable.
   Runner commit `0d76b335` lets host effective limits fill profile fields left
   unset; `eabc9c30` also applies those limits during output staging. Canonical
   descriptor façade probes now pass on MPS for 1.7B text, VL text/image/video,
@@ -148,9 +150,9 @@ does not satisfy or replace runtime qualification evidence.
   suppression, DAR-owned media revocation, and staged-output rollback. Repeated
   timing samples are observations only; tail guarantees, forced interruption,
   runtime disposal, and runtime-memory reclamation are outside the approved
-  boundary. Formal M4.3 task closure awaits M4.2 per its declared dependency;
-  all six profiles remain unavailable pending semantic/bounds qualification
-  and M4.4 decisions.
+  boundary. M4.2/M4.3 evidence and M4.4 decisions are complete; all six
+  profiles remain unavailable pending future evidence that clears their
+  semantic and production-bound gaps.
 
 ## Scope and ownership
 
@@ -241,8 +243,8 @@ load, download, or execute model code as part of read-only discovery.
 
 | Exact target profile | Operation and required acceptance coverage | ADP-M1 candidate status |
 | --- | --- | --- |
-| `LiquidAI/LFM3-1.7B` | Generation: text → text | Initial 5.26.0.dev0 candidate failed controlled generation; 5.23.0 passes the direct-answer probe; broader acceptance remains in progress; see [evidence](profile-feasibility/profiles/lfm3-1.7b.md) |
-| `LiquidAI/LFM3-VL-2B` | Generation: text/image/video → text | Initial 5.26.0.dev0 candidate failed controlled generation; 5.23.0 passes the direct-answer image probe; broader media acceptance remains in progress; see [evidence](profile-feasibility/profiles/lfm3-vl-2b.md) |
+| `LiquidAI/LFM3-1.7B` | Generation: text → text | Initial 5.26.0.dev0 candidate failed controlled generation; 5.23.0 passes the direct-answer probe; recorded correctness/format misses keep it unavailable; see [evidence](profile-feasibility/profiles/lfm3-1.7b.md) |
+| `LiquidAI/LFM3-VL-2B` | Generation: text/image/video → text | Initial 5.26.0.dev0 candidate failed controlled generation; 5.23.0 passes text/image/video probes; production decoder and bounds evidence remain unqualified; see [evidence](profile-feasibility/profiles/lfm3-vl-2b.md) |
 | `LiquidAI/LFM3-Audio-2B` | Generation: text/audio → final text and/or audio | Transformers 5.20.2 candidate; unresolved; see [evidence](profile-feasibility/profiles/lfm3-audio-2b.md) |
 | `LiquidAI/LFM3-Omni-2B` | Generation: text/image/video/audio → final text and/or audio | Transformers 5.20.2 candidate; unresolved; see [evidence](profile-feasibility/profiles/lfm3-omni-2b.md) |
 | `LiquidAI/d1-2B` | Decision: text/JSON state, image/video → typed answers | Transformers 5.23.0 candidate; unresolved; see [evidence](profile-feasibility/profiles/d1-2b.md) |
@@ -512,8 +514,9 @@ Representative MPS/BF16 façade probes now include all six profiles, with
 selected receiver-media resolution/revocation and Audio/Omni output rollback;
 the exact d1 rows and known semantic failures are recorded in
 [`qualification.md`](qualification.md). This closes dependency-artifact
-compatibility, not M4.2 or profile release. M4.4 remains open for complete
-per-profile qualification and explicit availability decisions.
+compatibility. M4.2 evidence and M4.4 availability decisions are recorded:
+all six profiles remain unavailable. The artifact does not establish a
+passing all-profile release.
 
 ## TDD and validation strategy
 
