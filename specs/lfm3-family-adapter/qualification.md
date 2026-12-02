@@ -36,7 +36,7 @@
   four LFM3 profiles and suppresses late d1 results for both decision profiles.
   Audio and Omni cancellation is observed in text and audio-output modes;
   d1 cancellation and deadline expiry during synchronous SystemOne calls
-  suppress late results after return. Five fresh-process deadline samples per
+  suppress late results after return. Twenty fresh-process deadline samples per
   d1 profile are recorded below. Audio and Omni
   text-input generations also complete
   through DAR's receiver-owned audio resolver, which revokes input handles
@@ -1052,25 +1052,25 @@ uninterrupted by this adapter contract.
 ### Deadline expiry during synchronous d1 host calls — 2026-12-02
 
 The timer-driven d1 probe arms immediately around the synchronous `SystemOne`
-call, after adapter preprocessing. Five fresh-process runs per profile on host
-MPS all expired during that call, returned normally without interruption,
+call, after adapter preprocessing. Twenty fresh-process runs per profile on
+host MPS all expired during that call, returned normally without interruption,
 suppressed the typed result, retained the host model, and kept the profile
 unavailable. Deadline-signal-to-suppression intervals were:
 
-| Profile | Five samples (ms) | Range (ms) | Median (ms) |
+| Profile | Twenty samples (ms, sorted) | Range (ms) | Median (ms) |
 | --- | --- | --- | --- |
-| d1-2B | 179.779, 85.377, 41.163, 90.798, 62.159 | 41.163–179.779 | 85.377 |
-| d1-Omni-2B | 422.306, 292.672, 250.317, 262.475, 262.249 | 250.317–422.306 | 262.475 |
+| d1-2B | 34.014, 35.039, 35.574, 38.356, 38.947, 39.369, 41.163, 41.959, 43.243, 43.691, 46.889, 50.210, 59.062, 60.135, 60.390, 62.159, 85.377, 90.798, 123.820, 179.779 | 34.014–179.779 | 45.290 |
+| d1-Omni-2B | 204.205, 213.578, 215.492, 219.567, 227.558, 227.736, 228.721, 236.872, 239.636, 249.018, 250.317, 258.235, 259.261, 262.249, 262.475, 265.628, 280.209, 290.701, 292.672, 422.306 | 204.205–422.306 | 249.668 |
 
 The earlier 66.383 ms and 266.587 ms samples used a timer started at adapter
-dispatch and are superseded. Five observations per profile do not establish a
+dispatch and are superseded. Twenty observations per profile do not establish a
 worst-case or tail bound, a latency guarantee, or forced interruption; the
 in-process inference was not stopped. The candidate DAR wheel was imported
 from an isolated target. Exact commands from the group-workspace root:
 
 ```bash
-for i in {1..5}; do PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-2b --deadline-after-ms 100; done
-for i in {1..5}; do PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps --deadline-after-ms 100; done
+for i in {1..20}; do PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-2b --deadline-after-ms 100; done
+for i in {1..20}; do PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps --deadline-after-ms 100; done
 ```
 
 The DAR façade's publication boundary was rechecked with focused fake-backed

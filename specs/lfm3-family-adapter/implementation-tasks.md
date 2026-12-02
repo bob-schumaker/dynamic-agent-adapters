@@ -556,11 +556,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     d1-Omni paths suppress
     returned typed results when cancellation arrives after the host model call
     and before adapter mapping. In all six probes the host model remains
-    bound. Five fresh-process d1 probes per profile armed a synthetic deadline
-    immediately around the synchronous `SystemOne` host call. All ten calls
-    returned uninterrupted and had their late results suppressed. Median
-    expiry-to-suppression was 85.377 ms (d1-2B, range 41.163–179.779 ms) and
-    262.475 ms (d1-Omni, range 250.317–422.306 ms). These samples do not
+    bound. Twenty fresh-process d1 probes per profile armed a synthetic
+    deadline immediately around the synchronous `SystemOne` host call. All
+    forty calls returned uninterrupted and had their late results suppressed.
+    Median expiry-to-suppression was 45.290 ms (d1-2B, range 34.014–179.779 ms)
+    and 249.668 ms (d1-Omni, range 204.205–422.306 ms). These samples do not
     establish tail guarantees or forced inference interruption. Exact commands and status are in
     `qualification.md`. Three focused DAR façade tests
     pass for staged-audio discard on cancellation, late-result suppression, and
@@ -588,10 +588,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     rollback measured 0.962 ms and 0.735 ms. Post-return DAR suppression
     measured 0.264 ms and 0.423 ms for 1.7B/VL. These are host observations,
     not latency guarantees. d1 post-return deadline suppression measured
-    0.106 ms and 0.125 ms. Five fresh-process 100 ms synthetic deadlines per
+    0.106 ms and 0.125 ms. Twenty fresh-process 100 ms synthetic deadlines per
     d1 profile expired during synchronous SystemOne calls and suppressed late
-    results; the median intervals and ranges are recorded above. One-run
-    100 ms DAR deadlines also stop
+    results; the medians and ranges are recorded above. One-run 100 ms DAR
+    deadlines also stop
     generation after one event for all four LFM3 profiles, suppress results,
     retain models, and revoke receiver media handles; observed post-deadline
     rejection intervals were 191.135 ms (1.7B text), 236.751 ms (VL image),
