@@ -463,8 +463,10 @@ cherry-picked the focused effective-host-limit and output-staging fixes. It
 builds as DAR 0.1.21 at
 `a2ec024c6ecde50e1a52c2f8ae514c6c138f292e`, wheel SHA-256
 `5f70f5db39544d88b256d8f486276074c38b73f9b0d3b80be929fb547925f608`.
-The wheel passed 39 runner execution tests, 331 adapter tests, and
-representative real-host façade probes; see the [qualification record](qualification.md).
+The candidate source passed the full runner suite (3,196 passed, 4 skipped,
+7 deselected) and Ruff; the wheel passed 39 focused runner execution tests and
+331 adapter tests. Representative real-host façade probes passed; see the
+[qualification record](qualification.md).
 The candidate is unpublished and the adapter pin is unchanged, so the
 consumable-source requirement and M4.4 remain open.
 

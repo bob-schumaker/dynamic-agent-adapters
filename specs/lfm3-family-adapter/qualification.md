@@ -275,9 +275,11 @@ SHA-256 `81ca18c64610547bbcec54b226e8fa429e5d58684d01f63bbda07802f4bf1cb3`.
 This branch and wheel are local and unpublished. The adapter still pins the
 published base revision.
 
-The candidate passed 39 runner execution tests from source and again after the
-wheel was installed into an isolated target. The full adapter fake-backed
-suite passed 331 tests with that wheel imported from the isolated target.
+The candidate passed 39 focused runner execution tests from source and again
+after the wheel was installed into an isolated target. The complete runner
+suite passed from the candidate checkout: 3,196 passed, 4 skipped, and 7
+deselected; Ruff passed. The full adapter fake-backed suite passed 331 tests
+with the candidate wheel imported from the isolated target.
 Canonical MPS/BF16 façade probes using the same installed wheel also passed:
 LFM3-1.7B returned its arithmetic continuation (including the known duplicate
 answer formatting miss); VL video returned the expected red-scene description
@@ -311,6 +313,13 @@ env -u VIRTUAL_ENV PYTHONPATH=/private/tmp/dar-candidate-audit/src poetry run py
 env -u VIRTUAL_ENV PYTHONPATH=/private/tmp/dar-candidate-wheel-site poetry run python -m pytest /private/tmp/dar-candidate-audit/tests/test_model_adapter_execution.py -q
 env -u VIRTUAL_ENV PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" poetry run python -m pytest -q
 env -u VIRTUAL_ENV poetry build --format wheel
+```
+
+From the local candidate checkout, the full-source validation was:
+
+```bash
+PYTHONPATH=src /Users/roschuma/Personal/dynamic-agents/dynamic-agent-runner/.venv/bin/python -m pytest tests -q
+/Users/roschuma/Personal/dynamic-agents/dynamic-agent-runner/.venv/bin/ruff check src tests
 ```
 
 ## Canonical host-limit façade rerun — 2026-12-02

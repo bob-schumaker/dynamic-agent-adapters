@@ -13,8 +13,9 @@ The adapter package manifest currently consumes DAR 0.1.21 at immutable source r
 [`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/f4a1836c3665e6bd487c01b29c9e7713d2c4621d).
 The canonical host-limit probes initially used a locally built DAR 0.3.0 wheel
 from runner commit `eabc9c30`. A later compatibility candidate was assembled
-on top of the published 0.1.21 branch, built as a wheel, and passed 39 runner
-execution tests, 331 adapter tests, and representative host MPS/BF16 façade
+on top of the published 0.1.21 branch, built as a wheel, and passed the full
+runner suite (3,196 passed, 4 skipped, 7 deselected), 331 adapter tests, and
+representative host MPS/BF16 façade
 probes for LFM3 text, VL video, Audio audio publication, and Omni text+audio
 publication. Its commit and wheel digest are recorded in the
 [qualification record](qualification.md).

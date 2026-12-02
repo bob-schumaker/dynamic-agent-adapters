@@ -630,9 +630,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
   profile's availability decision.
   - Status: in progress. A local candidate based on the published DAR 0.1.21
     branch includes the focused host-limit fallback and staged-output fixes.
-    Its wheel passed 39 runner execution tests, 331 adapter tests, and
-    representative canonical MPS/BF16 façade probes for text, VL video, Audio
-    audio output, and Omni text+audio output. The candidate remains unpublished;
+    Its source passed the full runner suite (3,196 passed, 4 skipped, 7
+    deselected) and Ruff; its wheel passed 39 focused runner execution tests
+    and the adapter suite passed 331 tests. Representative canonical MPS/BF16
+    façade probes passed for text, VL video, Audio audio output, and Omni
+    text+audio output. The candidate remains unpublished;
     the adapter lock still names the published base revision. Exact commit,
     digest, probe outputs, and limitations are in `qualification.md` and the
     [compatibility matrix](compatibility-matrix.md).
