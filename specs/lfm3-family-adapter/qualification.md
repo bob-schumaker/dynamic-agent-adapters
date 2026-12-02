@@ -12,8 +12,8 @@
   generation codecs were associated and loaded on CPU in BF16. Runtime locks
   and source-manifest digests are recorded below.
 - M4.2 is in progress: initial synthetic text, image, audio, and typed d1
-  cases have run. Omni generation and video cases remain, along with complete
-  bounds/semantic acceptance.
+  cases have run. Omni speech and video cases also ran. Complete
+  bounds/semantic acceptance and remaining profile combinations are pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -113,10 +113,10 @@ evidence is recorded below.
 
 | Profile | Pinned checkpoint revision | Runtime candidate | Local material | Qualification |
 | --- | --- | --- | --- | --- |
-| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0` | Present; 24 files verified | Model and processor loaded on MPS in BF16; text generation produced 5 tokens (`OK? If a chance`) under a 5-token cap; semantic case incomplete |
+| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0` | Present; 24 files verified | Model and processor loaded on MPS in BF16; with card sampling settings, synthetic text answer was incoherent; semantic acceptance failed pending diagnosis |
 | `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.26.0.dev0` | Present; 19 files verified | Model and processor loaded on MPS in BF16; 64×64 synthetic image case produced `RedRedRedRedRed` under a 5-token cap; semantic case incomplete |
-| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Present; 30 files verified | TTS produced 12 code frames and a finite float32 waveform (23,040 samples, 24 kHz); 16 kHz tone input produced text; model MPS/BF16, codec CPU/BF16 |
-| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Present; 29 files verified | Model on MPS in BF16; processor and BF16 codec on CPU; no generation case yet |
+| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Present; 30 files verified | Text-only mode returned `OK`; TTS produced 12 code frames/23,040-sample finite 24 kHz waveform; 16 kHz tone input produced text; model MPS/BF16, codec CPU/BF16 |
+| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Present; 29 files verified | Text-only mode named Golden Gate Bridge; TTS decoded 14 frames/26,880-sample finite 24 kHz waveform; four synthetic video frames correctly reported red-to-blue change; model MPS/BF16, codec CPU/BF16 |
 | `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Present; 42 files verified | Text `noul` returned 0.9955; red image `choice` returned `red` with 0.9993 confidence; model MPS/BF16 |
 | `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Present; 47 files verified | Synthetic audio decision counted 3 beeps and returned speech probability 0.0661; model MPS/BF16; no codec is declared for this decision checkpoint |
 
@@ -156,27 +156,42 @@ before release.
 | `transformers-5.23.0.txt` | `4bd57d606a45aa7d11495a600df5fdb3b078d44270707bf2e682bf2860002e48` |
 | `transformers-5.26.0-dev0.txt` | `3b2eca57ee68f63d78a8c7c29b313036343c686bdd0e54d2a3f6eee8b1539926` |
 
-The first synthetic text case used the LFM3-1.7B checkpoint's chat template and
-returned five tokens under a five-token cap; the decoded partial text was
-`OK? If a chance`. This proves the text path executes on MPS, not that answer
-quality or output normalization passes. The synthetic image/text probe used a
+The first synthetic text case for LFM3-1.7B used greedy decoding and returned
+five tokens under a five-token cap (`OK? If a chance`). A retry with the
+checkpoint card's sampling values (`temperature=0.1`, `top_k=50`,
+`repetition_penalty=1.1`) and a 64-token cap returned incoherent text
+(`The random###### STSays 18,Question...`). This is a profile qualification
+failure pending diagnosis; its model loads correctly but text quality and
+normalization are not accepted. The synthetic image/text probe used a
 64×64 solid-red PIL image with the VL checkpoint and returned five repeated
 `Red` tokens under a five-token cap. This likewise does not establish the
-profile's semantic acceptance case. Audio TTS used the documented assistant
+profile's semantic acceptance case. Audio text-only mode used the pinned
+chat-template assistant prefill `<think></think>` and generated `OK` in three
+tokens; an earlier attempt without this prefill emitted a tool-call structure.
+That prefill is part of the recorded host recipe. Omni text-only mode returned
+`The Golden Gate Bridge is a famous bridge in San Francisco.` Audio TTS used
+the documented assistant
 `<|audio_start|>` prefill and generated 12 code frames; the bundled codec
 decoded them into a finite float32 waveform of 23,040 samples at 24 kHz. A
 separate 16 kHz synthetic 440 Hz waveform-understanding case used
 `processor_kwargs={"sampling_rate": 16000}`, produced `(1, 128, 99)` input
 features, and returned: `A single, sustained musical note is heard.` The
 optional `causal_conv1d` optimization was absent, so the reference PyTorch
-implementation ran. d1-2B returned 0.9955 for a synthetic refund `noul` and
+implementation ran. Omni TTS decoded 14 code frames into a finite float32
+waveform of 26,880 samples at 24 kHz. Its video case used four 64×64 frames
+with explicit metadata (`fps=2`, four source frames, indices 0–3), producing
+`pixel_values_videos` of shape `(32, 1536)` and video grid `[[2, 4, 4]]`; the
+decoded completion was `The color changes from red to blue`. The model's
+`sequence_lengths` includes prompt length and is not treated as generated-token
+count. d1-2B returned 0.9955 for a synthetic refund `noul` and
 classified a 64×64 solid-red image as `red` with 0.9993 confidence. d1-Omni's
 synthetic 4-second, 16 kHz sample (three 880 Hz beeps in quiet noise, following
 the pinned card example) returned a count of 3 and speech probability 0.0661.
 These initial probes cover basic execution and typed result shapes; they do not
 establish the full profile modality matrix, calibration, bounds, or semantic
-acceptance. Omni generation, video, cancellation, cleanup, and publication
-cases have not run.
+acceptance. Complete LFM3-1.7B/VL semantic-generation cases, video cases for
+other profiles, d1 calibration validation, cooperative cancellation, cleanup,
+and publication checks remain.
 
 ## Entry prerequisites
 

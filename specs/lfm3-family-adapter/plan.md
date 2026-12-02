@@ -71,11 +71,12 @@ does not satisfy or replace runtime qualification evidence.
   processors, moved BF16 model weights to MPS, and loaded both generation
   codecs on CPU. d1 requires AutoConfig-first processor registration. Initial
   synthetic text, image, and audio cases executed; d1 text/image/audio typed
-  results also returned. The first text/image generation outputs were truncated
-  by deliberately small token caps, so complete semantic cases remain. Omni
-  inference and video cases are pending. Host-to-adapter bindings, full bounds,
-  cooperative cancellation, publication, and runtime cleanup remain unresolved
-  availability blockers.
+  results also returned. LFM3-1.7B text was incoherent even with the card's
+  sampling settings, and the VL image output remains incomplete at its small
+  token cap. Audio and Omni produced both text and speech; Omni's synthetic
+  video description matched the input. Host-to-adapter bindings, remaining
+  modality coverage, d1 calibration, bounds, cooperative cancellation,
+  publication, and runtime cleanup remain unresolved availability blockers.
 
 ## Scope and ownership
 

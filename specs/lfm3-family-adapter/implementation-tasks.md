@@ -404,12 +404,13 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     behavior.
 - [ ] M4.2 [qualification] Exercise each profile's declared synthetic
   modality cases against its exact local material.
-  - Status: in progress. LFM3-1.7B generated five capped text tokens; VL
-    processed a synthetic 64×64 red image and generated five capped tokens.
-    Audio produced a finite 24 kHz TTS waveform and described a 16 kHz tone.
-    d1-2B returned a text `noul` and image `choice`; d1-Omni counted three
-    synthetic audio beeps and returned a typed speech probability. Full
-    semantic/bounds cases remain, as do Omni and video inference.
+  - Status: in progress. LFM3-1.7B produced incoherent text even under the
+    checkpoint's sampling settings; VL image output remains incomplete under a
+    short token cap. Audio and Omni produced text and final audio; Omni also
+    described the synthetic video color change. d1-2B returned text and image
+    typed decisions; d1-Omni counted three audio beeps and returned a typed
+    speech probability. Complete semantic/bounds cases, remaining modality
+    combinations, and d1 calibration evidence remain.
   - Spec: FR-002–007; AC-001–005/007.
   - Plan: ADP-M4 per-profile evidence and profile feasibility records.
   - Depends on: M4.1.
