@@ -1318,6 +1318,28 @@ PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/sr
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/dynamic-agent-adapters/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python dynamic-agent-adapters/scripts/probe_d1_adapter.py d1-omni-2b --numeric-text
 ```
 
+### d1-Omni broad numeric-range probes — 2026-12-02
+
+The same synthetic inventory text (`Contains 42 bolts`) returned `42.0` on
+`[0, 200]` with step `2`. On `[0, 1000]` with step `10`, SystemOne instead
+returned `10.0` with interval `[0.0, 180.0]`. With step `2` on the same broad
+range it returned `7.8740157480` with interval
+`[0.0, 370.0787401575]`. The probe reported the raw host results; the adapter
+preserved them unchanged. The pinned SystemOne `Estimate` caps its grid at 128
+values, so step `2` over `[0, 1000]` is read on an effective spacing of about
+`7.874`; this grid-resolution rule does not explain the low estimate, which is
+still a model semantic miss. Both broad-range probes failed the exact expected
+count `42`; the host model remained bound and the profile stayed unavailable.
+
+Exact offline commands from the adapter repository root, using the published
+DAR candidate wheel:
+
+```bash
+PYTHONPATH="/private/tmp/dar-m4-candidate-worktree/dist/dynamic_agent_runner-0.1.21-py3-none-any.whl:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --numeric-text --numeric-upper-bound 200 --numeric-step 2
+PYTHONPATH="/private/tmp/dar-m4-candidate-worktree/dist/dynamic_agent_runner-0.1.21-py3-none-any.whl:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --numeric-text --numeric-upper-bound 1000 --numeric-step 10
+PYTHONPATH="/private/tmp/dar-m4-candidate-worktree/dist/dynamic_agent_runner-0.1.21-py3-none-any.whl:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --numeric-text --numeric-upper-bound 1000 --numeric-step 2
+```
+
 ## Denied capability boundary probe — 2026-12-02
 
 The opt-in probe `scripts/probe_denied_capabilities.py` enumerated the

@@ -520,6 +520,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     of three beeps. Every declared modality/output variant now has at least one
     exact adapter invocation. Missing and invalid audio output formats are
     rejected for every declared audio-output mode before host dispatch.
+    d1-Omni numeric `42` passes on `[0, 100]`/step 1 and `[0, 200]`/step 2,
+    but the same state returns `10` on `[0, 1000]`/step 10 and `7.874` on
+    `[0, 1000]`/step 2; the adapter preserves both raw values. The broad-range
+    semantic miss remains open.
     d1-2B and d1-Omni pass the synthetic spatial rectangle probe with an
     explicit normalized full-box instruction; d1-Omni's terse-instruction
     result was under-width, showing prompt sensitivity. Broader spatial
