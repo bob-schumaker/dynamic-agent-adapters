@@ -549,6 +549,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     typed outputs are preserved; these semantic blockers remain open.
     These representative rows do not close broad semantic or production-bound
     qualification.
+    DAR's generation request boundary now has a focused regression check:
+    exactly the effective total input-byte limit is admitted, while one byte
+    over is rejected before adapter dispatch. This verifies the generic runner
+    boundary only; it does not establish an LFM3 production limit or model fit.
     LFM3-Audio and Omni text+audio input now both execute through the exact
     local adapter path using a generated 440 Hz
     tone; their outputs and exact commands are recorded in `qualification.md`.

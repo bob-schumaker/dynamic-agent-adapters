@@ -1577,3 +1577,16 @@ M4.2 semantic, modality, and bound qualification plus M4.4 profile availability
 decisions. M4.3 lifecycle evidence is recorded within the approved host-owned
 runtime boundary; formal closure follows M4.2 per the task dependency. Never
 use a remote-loading path as a fallback.
+
+## DAR generation input-limit boundary — 2026-12-02
+
+A focused fake-adapter runner test admits a generation request whose complete
+accounted input is exactly the effective byte limit, then rejects the same
+request when the limit is reduced by one byte. The rejected call never reaches
+the adapter. This confirms the generic DAR boundary; it is not an LFM3 runtime
+measurement, a production profile limit, or evidence of model fit. Run from the
+runner repository root:
+
+```bash
+PYTHONPATH=src poetry run pytest tests/test_model_adapter_execution.py::test_generation_facade_admits_exact_total_input_limit_and_rejects_one_byte_over -q
+```
