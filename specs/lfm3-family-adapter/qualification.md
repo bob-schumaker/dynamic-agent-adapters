@@ -20,8 +20,9 @@
   probabilities/score vectors and source-bound text evidence. d1-2B video
   choice and d1-Omni audio numeric estimation now also pass through the
   adapter, but d1-Omni counts four beeps for the JSON state and three for the
-  text state on the same clip. d1-2B's typed numeric estimate returned
-  `275.59` for an input containing `42`, a semantic failure. LFM3-Audio and
+  text state on the same clip. The corrected d1-2B numeric probe passes the
+  actual `42`-bolt state to the model, which returns `346.46`; this remains a
+  semantic failure. LFM3-Audio and
   Omni audio-input adapter paths return text, though
   the Audio description does not match the pure tone. Both adapters also
   normalize and stage final audio through an in-memory publisher. Broader
@@ -29,8 +30,9 @@
 - M4.3 is in progress: exact local cancellation now stops generation for all
   four LFM3 profiles and suppresses late d1 results for both decision profiles.
   Audio and Omni cancellation is observed in text and audio-output modes;
-  d1 cancellation is observed after the synchronous host call. Deadline
-  timing, publication rollback, and cleanup evidence remain pending.
+  d1 cancellation and synthetic deadline expiry are observed after the
+  synchronous host call. Deadline timing, publication rollback, and cleanup
+  evidence remain pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -380,23 +382,20 @@ matching digest is host-side provenance rather than a field on the result.
 Spatial evidence, other answer kinds, complete bounds, and cancellation/
 cleanup remain open.
 
-The d1-2B numeric-estimate path was also exercised with the synthetic text
-`Shipment 91 / Contains 42 bolts`, a `numeric_estimate` question bounded to
-`[0, 1000]` bolts, and the exact local checkpoint. The adapter produced a
-typed numeric answer, but its value was `275.59055118110234` rather than `42`;
-this is a semantic failure. The raw host result was
-`{"type": "number", "number": 275.59055118110234, "interval": [0.0,
-480.3149606299213], "unit": null}`. The adapter preserved the returned number
-and supplied the declared `bolts` unit; translation did not cause the wrong
-value. Its returned interval contains the point estimate, but the probe does
-not establish that the estimate or interval is calibrated. Rewording the
-question to quote the source phrase and explicitly prohibit unit conversion
-produced `362.20472440944883` with interval `[78.74015748031496,
-535.4330708661417]`; this is another semantic failure. Thus a clearer prompt
-did not correct the estimate, and its value changed substantially. Both
-observations use the same local checkpoint, host environment, and seed. The
-probe intentionally exits on the failed expected-value assertion and prints
-the raw host result; its current wording is the source-grounded version:
+The first d1-2B numeric-estimate probes had a fixture bug: the intended
+`Shipment 91 / Contains 42 bolts` text was returned from the question builder
+instead of the state builder, so the model did not receive that state. Those
+outputs are superseded and are not qualification evidence. The fixture now
+passes that text as the actual text input and asks `How many bolts are listed?`
+The exact local checkpoint returned a typed value of `346.45669291338584`
+instead of `42`; the raw host value was
+`{"type": "number", "number": 346.45669291338584, "interval":
+[212.5984251968504, 472.4409448818898], "unit": null}`. This is a valid
+semantic failure on the corrected input. The adapter preserved the returned
+number and supplied the declared `bolts` unit; translation did not cause the
+wrong value. The interval contains the estimate, but this probe does not
+establish calibration. It intentionally exits on the failed expected-value
+assertion and prints the raw host result:
 
 ```bash
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text
@@ -489,6 +488,23 @@ also repeated after adding the stopping criterion and still returned `OK`,
 `Red`, and the expected synthetic red-video description. These checks do not
 cover deadline timing, output publication rollback, or lifecycle behavior for
 all six profiles. M4.3 remains in progress.
+
+### Late deadline suppression — d1 profiles — 2026-12-02
+
+The d1 host probe also expires a synthetic deadline after the synchronous
+SystemOne model call returns and before adapter mapping. Both exact pinned
+checkpoints suppressed the late result while retaining the host model. The
+probe does not claim interruption of inference or measure deadline response
+time. Exact offline MPS/BF16 commands were:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --expire-deadline-after-model-return
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --expire-deadline-after-model-return
+```
+
+Both outputs reported `deadline_expired_after_model_return: true`,
+`adapter_result_suppressed: true`, and `host_model_retained: true`. Publication
+rollback and broader host cleanup remain open.
 
 Omni also declares image+audio and video+audio variants without a text part.
 The adapter previously rejected those rows and passed timestamp/frame

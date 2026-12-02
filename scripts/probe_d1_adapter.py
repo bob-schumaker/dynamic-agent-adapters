@@ -54,11 +54,14 @@ class _ProbeContext:
         media_payload: bytes | None = None,
         *,
         cancel_after_model_return: bool = False,
+        expire_deadline_after_model_return: bool = False,
     ) -> None:
         self.media_payload = media_payload
         self.cancel_after_model_return = cancel_after_model_return
+        self.expire_deadline_after_model_return = expire_deadline_after_model_return
         self.cancelled = False
         self.model_returned = False
+        self.deadline_expired = False
 
     class _Resolver:
         def __init__(self, media_payload: bytes | None) -> None:
@@ -77,6 +80,8 @@ class _ProbeContext:
         return self._Resolver(self.media_payload)
 
     def raise_if_cancelled(self) -> None:
+        if self.deadline_expired:
+            raise ModelAdapterContractError("synthetic probe deadline expired")
         if self.cancelled:
             raise ModelAdapterContractError("synthetic probe cancellation")
 
@@ -184,6 +189,8 @@ class _SystemOneHostRuntime:
         context.model_returned = True
         if context.cancel_after_model_return:
             context.cancelled = True
+        elif context.expire_deadline_after_model_return:
+            context.deadline_expired = True
         else:
             context.raise_if_cancelled()
         return raw
@@ -261,6 +268,8 @@ def _validate_probe_mode(args, parser) -> None:
         parser.error("choose only one media or text-extraction mode")
     if args.json_state and args.extract_text:
         parser.error("text-span extraction requires a text state")
+    if args.cancel_after_model_return and args.expire_deadline_after_model_return:
+        parser.error("choose either late cancellation or deadline expiration")
     if args.count_beeps and not args.audio:
         parser.error("--count-beeps requires --audio")
     if args.numeric_text and args.json_state:
@@ -279,10 +288,7 @@ def _probe_question(args) -> ModelDecisionQuestion:
         )
     if args.numeric_text:
         return ModelDecisionQuestion(
-            "count",
-            "How many individual bolts are stated in 'Contains 42 bolts'? "
-            "Return that count exactly, without converting units.",
-            (),
+            "count", "How many bolts are listed?", (),
             frozenset({"numeric_estimate"}), units=("bolts",), bounds=(0, 1000),
         )
     if args.audio:
@@ -295,8 +301,6 @@ def _probe_question(args) -> ModelDecisionQuestion:
             "beeps", "How many beeps are there?", (),
             frozenset({"numeric_estimate"}), units=("beeps",), bounds=(0, 10),
         )
-    if args.numeric_text:
-        return "Shipment 91\nContains 42 bolts"
     if args.image or args.video:
         subject = "video" if args.video else "image"
         return ModelDecisionQuestion(
@@ -322,6 +326,8 @@ def _state_text(args) -> str:
         return "Please classify the dominant color in this image."
     if args.extract_text:
         return "The credited mathematician is Ada Lovelace."
+    if args.numeric_text:
+        return "Shipment 91\nContains 42 bolts"
     return "Please refund my purchase because the order arrived damaged."
 
 
@@ -423,10 +429,11 @@ def _run_adapter(adapter, request, context, args, profile, revision, model, runt
     try:
         result = adapter._decide_profile_call(request, context=context)
     except ModelAdapterContractError as error:
+        deadline_expired = context.deadline_expired and "deadline" in str(error)
+        cancelled = context.cancelled and "cancellation" in str(error)
         if (
-            not args.cancel_after_model_return
-            or "cancellation" not in str(error)
-            or not context.cancelled
+            not (args.cancel_after_model_return or args.expire_deadline_after_model_return)
+            or not (cancelled or deadline_expired)
             or not context.model_returned
         ):
             raise
@@ -437,15 +444,16 @@ def _run_adapter(adapter, request, context, args, profile, revision, model, runt
                 "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
                 "device": str(model.device),
                 "dtype": str(next(model.parameters()).dtype),
-                "cancelled_after_model_return": True,
+                "cancelled_after_model_return": cancelled,
+                "deadline_expired_after_model_return": deadline_expired,
                 "adapter_result_suppressed": True,
                 "host_model_retained": model is runtime.engine.model,
                 "profile_available": profile.available,
             }
         )
         return None
-    if args.cancel_after_model_return:
-        raise SystemExit("requested late cancellation did not occur")
+    if args.cancel_after_model_return or args.expire_deadline_after_model_return:
+        raise SystemExit("requested late terminal signal did not occur")
     return result
 
 
@@ -472,6 +480,11 @@ def main() -> None:
         "--cancel-after-model-return",
         action="store_true",
         help="cancel after the synchronous host runtime returns and before adapter mapping",
+    )
+    parser.add_argument(
+        "--expire-deadline-after-model-return",
+        action="store_true",
+        help="expire the deadline after the host model returns and before adapter mapping",
     )
     parser.add_argument(
         "--extract-text",
@@ -547,6 +560,7 @@ def main() -> None:
     context = _ProbeContext(
         media_payload,
         cancel_after_model_return=args.cancel_after_model_return,
+        expire_deadline_after_model_return=args.expire_deadline_after_model_return,
     )
     result = _run_adapter(
         adapter, request, context, args, profile, revision, model, runtime

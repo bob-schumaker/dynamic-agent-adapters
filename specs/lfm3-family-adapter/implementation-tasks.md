@@ -470,8 +470,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     returns the expected low speech probability. However, d1-Omni counts four
     beeps from the JSON-state variant where the same recording with text state
     yields three; state-format semantic stability remains open. A d1-2B typed
-    numeric estimate returned `275.59` for synthetic text stating `42`, another
-    semantic failure. Calibration digests match pinned material; typed extraction spans map to the exact
+    corrected numeric probe passes synthetic text stating `42`, but the model
+    returns `346.46`, another semantic failure. Calibration digests match
+    pinned material; typed extraction spans map to the exact
     source part and character range. d1-2B text+video returns a calibrated
     red/blue score vector; d1-Omni text+audio returns the expected typed count
     of three beeps. Every declared modality/output variant now has at least one
@@ -502,10 +503,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     first generated audio frame before publication. The synchronous d1-2B and d1-Omni paths suppress
     returned typed results when cancellation arrives after the host model call
     and before adapter mapping. In all six probes the host model remains
-    bound. The d1 evidence does not claim interruption during its forward pass.
-    Exact commands and observations are in `qualification.md`. Deadline
-    timing, cancellation during final audio publication, publisher rollback,
-    and broader cleanup evidence remain open.
+    bound. Both d1 probes also suppress late results when a synthetic deadline
+    expires after the synchronous model call; this does not measure deadline
+    response time or interrupt inference. Exact commands and observations are
+    in `qualification.md`. Deadline timing, cancellation during final audio
+    publication, publisher rollback, and broader cleanup evidence remain open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.
