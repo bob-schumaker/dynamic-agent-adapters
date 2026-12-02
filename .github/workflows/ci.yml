@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: bob-schumaker/dynamic-agent-runner
-          ref: 5d262b61d9825965a79c0eaabf0d08cac00b35b4
+          ref: abffd295b2842793996bdb84d8271d702dfdd975
           path: .ci/dynamic-agent-runner
       - run: python -m pip wheel --no-deps --no-build-isolation --wheel-dir .ci/dist .ci/dynamic-agent-runner
       - run: python -m pip install --no-deps --force-reinstall .ci/dist/dynamic_agent_runner-*.whl
