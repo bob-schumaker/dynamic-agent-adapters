@@ -31,7 +31,9 @@
   four LFM3 profiles and suppresses late d1 results for both decision profiles.
   Audio and Omni cancellation is observed in text and audio-output modes;
   d1 cancellation and synthetic deadline expiry are observed after the
-  synchronous host call. Exact text/VL results also suppress through DAR's
+  synchronous host call. Audio and Omni text-input generations also complete
+  through DAR's receiver-owned audio resolver, which revokes input handles
+  after completion. Exact text/VL results also suppress through DAR's
   façade after adapter return; Audio/Omni audio outputs publish through DAR,
   and post-stage cancellation discards them. The final-check/publication race
   boundary is covered by focused runner tests. Deadline/tail timing and broader
@@ -206,6 +208,36 @@ observations establish that both real adapter paths accept resolved audio and
 produce final text. They do not establish semantic acceptance for the
 synthetic tone, full audio bounds, other modality combinations, or lifecycle
 behavior, so M4.2 and M4.3 remain open.
+
+The same WAV input was then issued as a receiver-owned audio handle bound to
+the exact profile descriptor, pinned weights material, invocation, and input
+part. Both profiles completed through `ModelAdapterExecutionFacade`; the
+receiver revoked each input handle after the adapter returned. Commands from
+the adapter repository root:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --dar-facade --cancel-after-model-return
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --dar-facade --cancel-after-model-return
+```
+
+Audio again returned `A low, guttural, non-verbal vocalization.`; Omni again
+returned `A musical instrument with a high, sustained note.` Both reported
+MPS/BF16, retained the host model, and confirmed `input_media_revoked: true`.
+The façade probes used temporary qualification-only caps: 65,536 input bytes,
+four input parts, 1,000 ms audio duration, one audio item, 96 output tokens,
+and 16,384 output/result bytes. These values admit only the synthetic probe;
+they are not production bounds or a profile-availability decision. This
+closes the DAR receiver-resolution/revocation observation for these two exact
+audio-input rows, but does not qualify audio semantics, other modality
+combinations, production bounds, deadlines, or broader host cleanup.
+
+With `--cancel-after-model-return`, both façade calls also suppressed the
+completed adapter result after the synthetic cancellation signal, revoked the
+receiver-owned audio handle, and retained the host model. These one-run checks
+verify the cancellation cleanup branch for the tested input row; they do not
+measure cancellation responsiveness during synchronous generation.
 
 ## Final audio-output adapter paths — 2026-12-02
 

@@ -495,6 +495,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     tone; their outputs and exact commands are recorded in `qualification.md`.
     The Audio description did not match the pure tone, and Omni's result is only
     approximate, so this is invocation evidence rather than semantic acceptance.
+    Both audio-input rows also pass through DAR's receiver-owned resolver with
+    `--dar-facade`; exact weights-bound handles are revoked after completion.
+    This proves receiver resolution/revocation for the one-second WAV under
+    temporary qualification caps only.
   - Spec: FR-002–007; AC-001–005/007.
   - Plan: ADP-M4 per-profile evidence and profile feasibility records.
   - Depends on: M4.1.
@@ -543,6 +547,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     while a signal racing at promotion entry or immediately after commit leaves
     the completed result readable. Deadline/tail timing and broader cleanup
     evidence remain open.
+    Audio and Omni text+audio-input invocations also complete through DAR's
+    receiver-owned audio resolver and revoke the input handle after success;
+    this complements output rollback evidence but does not qualify cancellation
+    or deadline cleanup during inference. Post-return synthetic cancellation
+    suppresses each completed adapter result and revokes the same input handle;
+    these one-run probes do not measure cancellation response during generation.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.

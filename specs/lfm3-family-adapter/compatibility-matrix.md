@@ -20,14 +20,20 @@ rollback, and late text-result suppression. The test-only admission fixture
 restores each profile to unavailable. The complete adapter suite passes 321
 tests; no LFM3 runtime or weights were loaded.
 
+Separately, the host qualification record includes exact local runtime probes.
+Audio and Omni audio-input rows now also pass through DAR's receiver-owned,
+weights-bound media resolver, with both handles revoked after completion under
+qualification-only caps. These probes do not change the fake-only test suite or
+profile availability.
+
 ## Profiles
 
 | Profile | Checkpoint revision | Candidate runtime | Contract-level inputs and outputs | Current disposition |
 | --- | --- | --- | --- | --- |
 | `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Text → final text | Unavailable; basic text passes under this runtime; full semantic/bounds and host lifecycle evidence remain. `5.26.0.dev0` failed controlled generation probes. |
 | `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Text → text; text+image → text; text+video → text | Unavailable; basic image answer passes under this runtime; full processor/media bounds and host lifecycle evidence remain. `5.26.0.dev0` failed controlled generation probes. Video timestamps are limited to source-supported 100 ms precision. |
-| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Text → text/audio/text+audio; text+audio → text | Unavailable; decoder/codec identity, sample layout handling, runtime, limits, and host lifecycle evidence unresolved. Known media shape: mono float waveform at 16 kHz input and mono float at 24 kHz output. |
-| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Explicit source-backed input sets: text; text+image; text+video; text+audio; image+audio; video+audio; text+image+audio; text+video+audio. Final text/audio modes only where the profile variant declares them. | Unavailable; processor/codec/runtime binding, media limits, and host lifecycle evidence unresolved. Image+video and combinations with both image and video are not declared. No streaming or interleaved-output support is claimed. |
+| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Text → text/audio/text+audio; text+audio → text | Unavailable; basic audio-input text generation and DAR receiver-owned resolution/revocation now pass. Audio description of the pure tone was inaccurate; production limits, broader semantic/runtime lifecycle evidence remain. Known media shape: mono float waveform at 16 kHz input and mono float at 24 kHz output. |
+| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Explicit source-backed input sets: text; text+image; text+video; text+audio; image+audio; video+audio; text+image+audio; text+video+audio. Final text/audio modes only where the profile variant declares them. | Unavailable; basic audio-input text generation and DAR receiver-owned resolution/revocation now pass. Production limits, broader semantic/runtime lifecycle evidence remain. Image+video and combinations with both image and video are not declared. No streaming or interleaved-output support is claimed. |
 | `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Text/JSON state, optionally image or video → typed answers | Unavailable; profile descriptor pins [the revision's `calibration.json`](https://huggingface.co/LiquidAI/d1-2B/blob/a6bce774e6dde338dcc3036ceb5d91f78bf4c19e/calibration.json), SHA-256 `e534464458f485d800fe6cc896ac241590bbc8cd54f5af08f7b3064b0d884d69`. Host-loaded association, runtime, bounds, and lifecycle evidence remain unresolved. No video evidence is returned unless the source supplies it. |
 | `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Text/JSON state, optionally image or audio → typed answers | Unavailable; profile descriptor pins [the revision's `calibration.json`](https://huggingface.co/LiquidAI/d1-Omni-2B/blob/51918b53052eacfd24062f99f13556c3c56fcf63/calibration.json), SHA-256 `182270f679ee9b8ead5d2d3f37ea5f297839126baaced22e4cd57d48cfaf1772`. Host-loaded association, runtime, bounds, and lifecycle evidence remain unresolved. Video input and audio interval evidence are excluded. |
 

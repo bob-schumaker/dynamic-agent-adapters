@@ -7,12 +7,15 @@ access. The exact checkpoint comes from the local Hugging Face snapshot.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import hashlib
 import io
 import os
 import time
 import wave
 from pathlib import Path
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
@@ -27,10 +30,14 @@ from transformers import (
 )
 
 from dynamic_agent_runner import (
+    ModelAdapterBinding,
     ModelAdapterContractError,
+    ModelAdapterExecutionError,
+    ModelAdapterExecutionFacade,
     ModelAdapterLimits,
     ModelGenerationRequest,
     ModelInputPart,
+    ModelInputHandleService,
     ModelMediaInputReference,
     ModelModality,
 )
@@ -119,6 +126,133 @@ class _CaptureModel:
         return output
 
 
+class _FacadeCancellation:
+    cancelled = False
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+    def raise_if_cancelled(self) -> None:
+        if self.cancelled:
+            raise ModelAdapterContractError("synthetic probe cancellation")
+
+
+class _FacadeAdapter:
+    def __init__(self, adapter, cancellation, cancel_after_return: bool) -> None:
+        self.adapter = adapter
+        self.cancellation = cancellation
+        self.cancel_after_return = cancel_after_return
+
+    def generate(self, request, *, context):
+        result = self.adapter._generate_profile_call(request, context)
+        if self.cancel_after_return:
+            self.cancellation.cancel()
+        return result
+
+
+def _run_through_dar_facade(adapter, request, profile, args, captured_model, payload):
+    variant = next(
+        row for row in profile.descriptor.profile.variants
+        if row.input_modalities == frozenset({ModelModality.TEXT, ModelModality.AUDIO})
+        and row.output_mode == "text"
+    )
+    limits = ModelAdapterLimits(
+        max_input_bytes=65_536,
+        max_input_parts=4,
+        max_audio_duration_ms=1_000,
+        max_audio_items=1,
+        max_output_tokens=96,
+        max_output_bytes=16_384,
+        max_result_bytes=16_384,
+    )
+    bounded_variant = replace(variant, limits=limits)
+    bounded_profile = replace(
+        profile.descriptor.profile,
+        variants=tuple(bounded_variant if row is variant else row
+                       for row in profile.descriptor.profile.variants),
+    )
+    descriptor = replace(profile.descriptor, profile=bounded_profile)
+    material = next(item for item in descriptor.materials if item.role == "weights")
+    issuer_id = "lfm3-qualification-probe"
+    invocation_id = f"{args.profile}-audio-dar-facade"
+    now = datetime.now(UTC)
+    input_service = ModelInputHandleService(
+        owner=issuer_id, max_retained_bytes=1_000_000
+    )
+    original_part = next(part for part in request.input_parts if part.kind == "media")
+    input_reference = input_service.prepare(
+        descriptor=descriptor,
+        issuer_id=issuer_id,
+        invocation_id=invocation_id,
+        part_id=original_part.part_id,
+        material=material,
+        modality=ModelModality.AUDIO,
+        media_type="audio/wav",
+        content=payload,
+        duration_ms=1_000,
+        expires_at=now + timedelta(minutes=5),
+        now=now,
+    )
+    request = replace(
+        request,
+        identity=descriptor.identity,
+        input_parts=tuple(
+            replace(part, media=input_reference) if part.kind == "media" else part
+            for part in request.input_parts
+        ),
+    )
+    cancellation = _FacadeCancellation()
+    binding = ModelAdapterBinding(
+        descriptor=descriptor,
+        adapter=_FacadeAdapter(adapter, cancellation, args.cancel_after_model_return),
+        material=material,
+    )
+    try:
+        result = asyncio.run(
+            ModelAdapterExecutionFacade(input_handles=input_service).execute_generation(
+                binding, request, issuer_id=issuer_id, invocation_id=invocation_id,
+                now=now, cancellation=cancellation,
+            )
+        )
+    except ModelAdapterExecutionError as error:
+        if not args.cancel_after_model_return or "cancelled" not in str(error):
+            raise
+        if captured_model.generated_tokens <= 0:
+            raise SystemExit("late cancellation occurred without generated tokens") from error
+        if input_reference.reference_id in input_service._records:
+            raise SystemExit("cancelled audio input remained in receiver storage") from error
+        print({
+            "profile": args.profile,
+            "checkpoint_revision": profile.revision,
+            "dar_facade": True,
+            "cancelled_after_adapter_return": True,
+            "adapter_result_suppressed": True,
+            "input_media_revoked": True,
+            "qualification_only_limits": True,
+            "profile_available": profile.available,
+            "host_model_retained": captured_model.model is adapter._model.model,
+        })
+        return
+    if args.cancel_after_model_return:
+        raise SystemExit("requested post-return cancellation did not occur")
+    if input_reference.reference_id in input_service._records:
+        raise SystemExit("audio input remained in receiver storage")
+    print({
+        "profile": args.profile,
+        "checkpoint_revision": profile.revision,
+        "runtime": f"torch=={torch.__version__}; transformers=={__import__('transformers').__version__}",
+        "device": str(captured_model.model.device),
+        "dtype": str(next(captured_model.model.parameters()).dtype),
+        "synthetic_input": "1 s mono 16 kHz 440 Hz sine",
+        "output": result.text,
+        "dar_facade": True,
+        "input_media_revoked": True,
+        "qualification_only_limits": True,
+        "profile_available": profile.available,
+        "host_model_retained": captured_model.model is adapter._model.model,
+    })
+
+
 def _make_request(profile, args, reference):
     prompt = ModelInputPart(
         "prompt",
@@ -157,10 +291,12 @@ def _tone_wav() -> bytes:
     return stream.getvalue()
 
 
-def main() -> None:
+def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=tuple(_SNAPSHOTS))
     parser.add_argument("--cancel-after-checks", type=int)
+    parser.add_argument("--dar-facade", action="store_true")
+    parser.add_argument("--cancel-after-model-return", action="store_true")
     parser.add_argument(
         "--cancel-audio-output",
         action="store_true",
@@ -169,6 +305,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.cancel_audio_output and args.cancel_after_checks is None:
         parser.error("--cancel-audio-output requires --cancel-after-checks")
+    if args.cancel_after_model_return and not args.dar_facade:
+        parser.error("--cancel-after-model-return requires --dar-facade")
     model_id, revision = _SNAPSHOTS[args.profile]
     snapshot = (
         Path.home()
@@ -246,6 +384,13 @@ def main() -> None:
         codec_revision=profile.revision,
     )
     request = _make_request(profile, args, reference)
+    if args.dar_facade:
+        if args.cancel_audio_output:
+            parser.error("DAR façade audio-input probe currently requires text output")
+        _run_through_dar_facade(
+            adapter, request, profile, args, captured_model, payload
+        )
+        return
     torch.manual_seed(0)
     context = _ProbeContext(payload, args.cancel_after_checks)
     try:
