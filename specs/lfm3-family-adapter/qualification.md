@@ -905,6 +905,20 @@ DAR publication under test-only bounds; they do not establish remaining
 modality combinations, production resource bounds, full semantic acceptance,
 broader lifecycle evidence, or availability.
 
+### d1-2B spatial localization — 2026-12-02
+
+The exact pinned d1-2B adapter received a 64×64 white synthetic image with a
+red rectangle at pixel coordinates `(16, 8)` through `(47, 39)`. The adapter
+returned one spatial region bound to request part `image`, with normalized box
+`(0.236, 0.109, 0.513, 0.518)` against expected `(0.25, 0.125, 0.5, 0.5)`.
+Calibrated presence was `1.0` using the pinned calibration material, and
+localization confidence was `0.9775689552`. The host model remained bound and
+the profile remained unavailable. The offline MPS/BF16 invocation was:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --spatial-image
+```
+
 ### d1-2B ordinal rating — 2026-12-02
 
 The exact pinned d1-2B adapter received a synthetic state describing a

@@ -23,7 +23,7 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 import torch
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from transformers import AutoConfig, AutoModel, AutoProcessor
 
 from dynamic_agent_runner import (
@@ -81,7 +81,7 @@ class _ProbeContext:
         def resolve(self, reference: ModelMediaInputReference) -> bytes:
             if reference.reference_id not in {
                 "synthetic-red-image", "synthetic-red-video",
-                "synthetic-three-beeps",
+                "synthetic-three-beeps", "synthetic-spatial-image",
             } or self.media_payload is None:
                 raise ModelAdapterContractError("probe media reference is not bound")
             return self.media_payload
@@ -193,6 +193,11 @@ class _SystemOneHostRuntime:
                     "instructions": question.text,
                     "criteria": [label for _, label in question.options],
                 }
+            elif question.answer_kinds == frozenset({"spatial"}) and not question.options:
+                questions[question.question_id] = {
+                    "type": "box",
+                    "instructions": question.text,
+                }
             elif question.answer_kinds == frozenset({"text_extraction"}) and not question.options:
                 questions[question.question_id] = {
                     "type": "text",
@@ -227,7 +232,22 @@ class _SystemOneHostRuntime:
         return raw
 
 
-def _synthetic_media(image: bool, video: bool, audio: bool):
+def _synthetic_media(image: bool, video: bool, audio: bool, spatial_image: bool = False):
+    if spatial_image:
+        with BytesIO() as buffer:
+            canvas = Image.new("RGB", (64, 64), (255, 255, 255))
+            ImageDraw.Draw(canvas).rectangle((16, 8, 47, 39), fill=(255, 0, 0))
+            canvas.save(buffer, format="PNG")
+            payload = buffer.getvalue()
+        reference = ModelMediaInputReference(
+            "synthetic-spatial-image",
+            ModelModality.IMAGE,
+            "image/png",
+            len(payload),
+            sha256(payload).hexdigest(),
+            pixel_count=4096,
+        )
+        return ModelInputPart("image", "media", media=reference), payload
     if image:
         with BytesIO() as buffer:
             Image.new("RGB", (64, 64), (255, 0, 0)).save(buffer, format="PNG")
@@ -295,7 +315,7 @@ def _synthetic_media(image: bool, video: bool, audio: bool):
 
 
 def _validate_probe_mode(args, parser) -> None:
-    if sum((args.image, args.video, args.audio, args.extract_text, args.extract_date, args.numeric_text, args.select_options, args.ordinal_rating)) > 1:
+    if sum((args.image, args.video, args.audio, args.spatial_image, args.extract_text, args.extract_date, args.numeric_text, args.select_options, args.ordinal_rating)) > 1:
         parser.error("choose only one media or text-extraction mode")
     if args.json_state and (args.extract_text or args.extract_date):
         parser.error("text/date-span extraction requires a text state")
@@ -312,6 +332,11 @@ def _validate_probe_mode(args, parser) -> None:
 
 
 def _probe_question(args) -> ModelDecisionQuestion:
+    if args.spatial_image:
+        return ModelDecisionQuestion(
+            "rectangle", "Locate the red rectangle.", (),
+            frozenset({"spatial"}),
+        )
     if args.ordinal_rating:
         return ModelDecisionQuestion(
             "severity", "Rate the severity of the incident.", (
@@ -375,6 +400,8 @@ def _state_text(args) -> str:
         return "The user attached an audio recording."
     if args.image:
         return "Please classify the dominant color in this image."
+    if args.spatial_image:
+        return "A red rectangle is present in the image."
     if args.extract_text:
         return "The credited mathematician is Ada Lovelace."
     if args.extract_date:
@@ -402,6 +429,8 @@ def _state_input(args, state_text: str):
 
 
 def _raw_answer_kind(args) -> str:
+    if args.spatial_image:
+        return "box"
     if any((args.image, args.video)):
         return "choice"
     if args.audio:
@@ -425,7 +454,7 @@ def _modalities(args) -> str:
         return f"{state_modality}+video"
     if args.audio:
         return f"{state_modality}+audio"
-    if args.image:
+    if args.image or args.spatial_image:
         return f"{state_modality}+image"
     return state_modality
 
@@ -434,7 +463,19 @@ def _validate_answer(args, answer, state_text: str, expected_digest: str):
     calibration_digest = None
     scores = None
     evidence = None
-    if any((args.image, args.video)):
+    if args.spatial_image:
+        regions = answer.regions if answer.kind == "spatial" else ()
+        box = regions[0].box if len(regions) == 1 else None
+        passed = (
+            answer.kind == "spatial"
+            and box is not None
+            and box.part_id == "image"
+            and abs(box.x - 0.25) <= 0.2
+            and abs(box.y - 0.125) <= 0.2
+            and abs(box.width - 0.5) <= 0.2
+            and abs(box.height - 0.5) <= 0.2
+        )
+    elif any((args.image, args.video)):
         calibration_digest = (
             answer.calibration_basis.digest if answer.kind == "score_vector" else None
         )
@@ -553,6 +594,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=tuple(_SNAPSHOTS))
     parser.add_argument("--image", action="store_true", help="include a synthetic red image")
+    parser.add_argument("--spatial-image", action="store_true", help="probe a synthetic image region")
     parser.add_argument("--video", action="store_true", help="include a synthetic red video")
     parser.add_argument("--audio", action="store_true", help="include synthetic three-beep audio")
     parser.add_argument("--json-state", action="store_true", help="use structured JSON state input")
@@ -626,7 +668,7 @@ def main() -> None:
         local_files_only=True,
     ).to("mps")
     processor = None
-    if any((args.image, args.video, args.audio)):
+    if any((args.image, args.video, args.audio, args.spatial_image)):
         processor = AutoProcessor.from_pretrained(
             snapshot,
             config=config,
@@ -651,7 +693,9 @@ def main() -> None:
     )
     state_text = _state_text(args)
     input_parts = [_state_input(args, state_text)]
-    media_part, media_payload = _synthetic_media(args.image, args.video, args.audio)
+    media_part, media_payload = _synthetic_media(
+        args.image, args.video, args.audio, args.spatial_image
+    )
     if media_part is not None:
         input_parts.append(media_part)
     question = _probe_question(args)
@@ -717,6 +761,9 @@ def main() -> None:
             else None,
             "selected_option_ids": answer.option_ids
             if answer.kind == "option_selection"
+            else None,
+            "spatial_regions": answer.regions
+            if answer.kind == "spatial"
             else None,
             "ordinal_value": answer.value
             if answer.kind == "ordinal_rating"
