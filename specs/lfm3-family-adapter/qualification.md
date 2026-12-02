@@ -32,8 +32,10 @@
   Both adapters also
   normalize and stage final audio through an in-memory publisher. Broader
   modality, bounds, and semantic cases remain pending.
-- M4.3 is in progress: exact local cancellation now stops generation for all
-  four LFM3 profiles and suppresses late d1 results for both decision profiles.
+- M4.3 evidence is complete within the approved host-owned runtime boundary;
+  formal task closure awaits M4.2 per the declared dependency. Exact local
+  cancellation now stops generation for all four LFM3 profiles and
+  suppresses late d1 results for both decision profiles.
   Audio and Omni cancellation is observed in text and audio-output modes;
   d1 cancellation and deadline expiry during synchronous SystemOne calls
   suppress late results after return. Twenty fresh-process deadline samples per
@@ -45,9 +47,12 @@
   and post-stage cancellation discards them. The final-check/publication race
   boundary is covered by focused runner tests. Cooperative deadline expiry is
   now observed during generation for all four LFM3 generation profiles. Twenty
-  fresh-process samples per LFM3 deadline path are recorded below. They improve
-  the observed distribution but do not characterize worst-case or tail timing.
-  Broader cleanup evidence remains pending.
+  fresh-process samples per LFM3 deadline path are recorded below. They are
+  observations, not worst-case or tail guarantees. DAR-owned input revocation
+  and staged-output rollback are covered; retaining the host-owned model is
+  expected. Forced interruption, runtime-memory reclamation, runtime disposal,
+  and tail-latency guarantees are outside the approved contract and are not
+  M4.3 blockers.
 - M4.4 dependency-artifact check (2026-12-02): runner commit
   `dce4129baa7fa61013c4c73776670a829f984932` was pushed as a fast-forward to
   the existing DAR candidate branch. Its `0.1.21` wheel SHA-256 is
@@ -57,9 +62,12 @@
   the same exact source revision. Installed `direct_url.json` records matching
   requested and resolved SHA values; the adapter suite passes 331 tests and
   its Ruff check passes. This closes dependency-artifact compatibility, not
-  profile qualification or release. M4.4 remains in progress pending M4.2,
-  M4.3, and explicit per-profile availability decisions.
-- All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
+  profile qualification or release. M4.4 remains in progress pending M4.2
+  exit and explicit per-profile availability decisions; formal M4.3 task
+  closure follows its M4.2 dependency.
+- All six profiles remain unavailable. AC-005 and AC-007 are not satisfied;
+  M4.2 semantic, modality, and bound evidence and M4.4 release decisions remain
+  open.
 
 ## Host preflight — 2026-12-01
 

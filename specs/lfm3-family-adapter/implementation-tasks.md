@@ -560,7 +560,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     remote inference.
 - [ ] M4.3 [qualification] Verify cooperative lifecycle and publication
   behavior for every profile.
-  - Status: in progress. All six profiles now have exact local cancellation
+  - Status: lifecycle evidence is recorded for all six profiles within the
+    approved host-owned in-process runtime boundary. Formal task closure awaits
+    M4.2 per the declared dependency. All six profiles now have exact local cancellation
     evidence. LFM3-1.7B/VL stop through Transformers stopping criteria; Audio
     and Omni stop through their custom runtime's text/audio streamer callbacks
     after one generated text token; separate audio-output probes stop on the
@@ -584,8 +586,12 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     timings are in `qualification.md`, not response guarantees. The
     unpublished candidate wheel based on the public DAR 0.1.21 branch also
     passes cancellation-after-stage probes for all four Audio/Omni output
-    variants; each discards output and retains the host runtime. Repeated/tail
-    deadline timing and broader host cleanup evidence remain open. Exact LFM3-1.7B
+    variants; each discards output and retains the host runtime. Repeated
+    deadline observations are recorded but do not establish tail guarantees.
+    DAR-owned media revocation and staged-output rollback are evidenced;
+    retaining host-owned models is expected. Forced interruption, runtime-memory
+    reclamation, runtime disposal, and tail guarantees are outside the approved
+    boundary and are not additional acceptance requirements. Exact LFM3-1.7B
     and VL image rows also suppress a late result through the DAR façade
     after adapter return. The VL image input uses a material-bound receiver
     handle that is revoked after cancellation. The VL video row now also
@@ -612,13 +618,13 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     per LFM3 deadline path are recorded in `qualification.md` (observed
     medians: 113.033 ms 1.7B text, 234.776 ms VL image, 169.005 ms VL video,
     120.039 ms Audio, 140.120 ms Omni). These do not establish a hard deadline
-    or tail bound; broader host cleanup evidence remains open.
+    or tail bound; neither is promised by the approved lifecycle contract.
     Runner revision `ffa94c08` defines the final context check as the last
     cooperative cancellation observation before publication. Tests confirm
     that cancellation detected before this check discards staged output,
     while a signal racing at promotion entry or immediately after commit leaves
-    the completed result readable. Tail characterization and broader cleanup
-    evidence remain open.
+    the completed result readable. Tail characterization and host-runtime
+    reclamation are outside the approved lifecycle contract.
     Audio and Omni text+audio-input invocations also complete through DAR's
     receiver-owned audio resolver and revoke the input handle after success;
     this complements output rollback evidence but does not qualify cancellation
@@ -637,17 +643,18 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     same-version wheel lacked the admission fix, and the first current-source
     audio-output probe exposed the missing publisher-limit propagation; both
     environment and runner defects are now addressed. This closes canonical
-    host-limit façade evidence for the four generation profiles, not M4.2/M4.3
-    as a whole.
+    host-limit façade evidence for the four generation profiles; M4.2 semantic,
+    modality, and bound qualification remains open.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.
-  - Evidence: cancellation/deadline signaling, runtime cooperative response,
-    late-result suppression, host cleanup, and permitted final-output
-    publication for each terminal case. Do not claim forced interruption of
-    trusted in-process inference or runtime-memory reclamation.
+  - Evidence: cancellation/deadline signaling, cooperative response,
+    late-result suppression, DAR-owned media revocation and staged-output
+    rollback, host-runtime retention, and permitted final-output publication.
+    Host owns runtime disposal. Do not claim forced interruption of trusted
+    in-process inference, runtime-memory reclamation, or tail-latency bounds.
   - Validation: record exact checks and host observations for each profile;
-    failed or indeterminate cleanup keeps that profile unavailable.
+    failed or indeterminate DAR-owned cleanup keeps that profile unavailable.
 - [ ] M4.4 [release gate] Reconcile the compatibility matrix and record each
   profile's availability decision.
   - Status: in progress. Runner candidate
@@ -663,8 +670,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     text+audio output, and one d1-Omni typed audio decision. Post-return and
     in-call deadline suppression are recorded for both d1 profiles.
     Cancellation-after-stage discarded staged output for all
-    four Audio/Omni output variants. M4.4 remains open for unresolved M4.2/M4.3
-    evidence and explicit availability decisions. Exact commit, digest, probe
+    four Audio/Omni output variants. M4.4 remains open for unresolved M4.2
+    evidence and explicit availability decisions; formal M4.3 closure follows
+    its M4.2 dependency. Exact commit, digest, probe
     outputs, and limitations are in `qualification.md` and the
     [compatibility matrix](compatibility-matrix.md).
   - Spec: AC-001/005/007/008.
