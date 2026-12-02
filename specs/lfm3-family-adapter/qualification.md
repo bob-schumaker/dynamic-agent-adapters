@@ -42,10 +42,10 @@
   façade after adapter return; Audio/Omni audio outputs publish through DAR,
   and post-stage cancellation discards them. The final-check/publication race
   boundary is covered by focused runner tests. Cooperative deadline expiry is
-  now observed during generation for all four LFM3 generation profiles. Five
-  fresh-process samples per LFM3 deadline path are now recorded below; this
-  small sample does not characterize tail timing. Broader cleanup evidence
-  remains pending.
+  now observed during generation for all four LFM3 generation profiles. Twenty
+  fresh-process samples per LFM3 deadline path are recorded below. They improve
+  the observed distribution but do not characterize worst-case or tail timing.
+  Broader cleanup evidence remains pending.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -852,9 +852,61 @@ were:
 All 25 runs observed deadline expiry after one generated token/event, suppressed
 the adapter result, retained the host model, and revoked any receiver-owned
 input media handle. The timing samples are host observations, not a product
-latency target, worst-case bound, or tail guarantee. Five samples do not
-characterize the tail. Prefill, preprocessing, and an in-flight device kernel
-are not forcibly interrupted. Broader cleanup evidence remains open.
+latency target, worst-case bound, or tail guarantee. The initial five samples
+do not characterize the tail. Prefill, preprocessing, and an in-flight device
+kernel are not forcibly interrupted. Broader cleanup evidence remains open.
+
+#### Expanded fresh-process replay — 2026-12-02
+
+Fifteen additional fresh processes per path were run with the same local
+checkpoints, runtime locks, MPS/BF16 settings, synthetic inputs, host caps, and
+100 ms façade deadline. The text/VL probes observed one generated token before
+cooperative stop. The Audio/Omni probes verified generation had begun before
+stop. All 75 runs expired the deadline, suppressed the incomplete result,
+retained the host model, revoked receiver-owned input handles where present,
+and kept profile availability false.
+
+Combined observations across the original five and these fifteen additional
+runs:
+
+| Path | Samples | Range (ms) | Median (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| LFM3-1.7B text | 20 | 98.212–180.749 | 113.033 | 180.749 |
+| VL image | 20 | 225.629–306.922 | 234.776 | 306.922 |
+| VL video | 20 | 158.798–205.971 | 169.005 | 205.971 |
+| Audio input | 20 | 112.846–326.102 | 120.039 | 326.102 |
+| Omni input | 20 | 130.376–343.763 | 140.120 | 343.763 |
+
+The fifteen additional response intervals for each path, in run order (ms):
+
+```text
+LFM3-1.7B text:
+  135.185, 114.380, 120.390, 113.664, 112.451,
+  110.523, 99.038, 114.997, 108.985, 98.212,
+  105.619, 115.057, 111.325, 109.618, 110.893
+VL image:
+  306.922, 237.665, 233.475, 238.745, 233.509,
+  232.001, 247.454, 231.701, 235.217, 234.970,
+  225.629, 234.582, 252.146, 231.742, 242.307
+VL video:
+  168.399, 158.798, 184.154, 205.971, 175.316,
+  165.987, 168.100, 180.478, 163.364, 175.249,
+  175.309, 166.141, 168.494, 169.516, 163.364
+Audio input:
+  326.102, 128.108, 117.059, 136.378, 131.488,
+  117.980, 119.367, 120.198, 125.730, 115.390,
+  113.204, 119.880, 126.423, 120.476, 114.876
+Omni input:
+  343.763, 155.827, 140.086, 146.338, 140.154,
+  135.018, 135.124, 153.317, 132.604, 140.501,
+  140.940, 132.302, 139.262, 146.683, 139.515
+```
+
+These repeated observations still do not establish a hard deadline, a maximum
+response time, or a statistically meaningful tail bound. The longest Audio
+and Omni observations were 326.102 ms and 343.763 ms, respectively. The
+in-process host model is retained by design; these probes measure DAR-owned
+late-result suppression and media revocation, not runtime-memory reclamation.
 
 ### Late deadline suppression — d1 profiles — 2026-12-02
 

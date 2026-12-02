@@ -582,11 +582,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     retain models, and revoke receiver media handles; observed post-deadline
     rejection intervals were 191.135 ms (1.7B text), 236.751 ms (VL image),
     166.462 ms (VL video), 134.289 ms (Audio), and 176.599 ms (Omni). These
-    synthetic measurements are not guarantees. Five fresh-process samples
-    per LFM3 deadline path are recorded in `qualification.md` (n=5; observed
-    medians: 117.596 ms 1.7B text, 233.061 ms VL image, 172.865 ms VL video,
-    118.138 ms Audio, 133.738 ms Omni). This is not tail characterization;
-    broader host cleanup evidence remains open.
+    synthetic measurements are not guarantees. Twenty fresh-process samples
+    per LFM3 deadline path are recorded in `qualification.md` (observed
+    medians: 113.033 ms 1.7B text, 234.776 ms VL image, 169.005 ms VL video,
+    120.039 ms Audio, 140.120 ms Omni). These do not establish a hard deadline
+    or tail bound; broader host cleanup evidence remains open.
     Runner revision `ffa94c08` defines the final context check as the last
     cooperative cancellation observation before publication. Tests confirm
     that cancellation detected before this check discards staged output,

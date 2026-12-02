@@ -48,13 +48,15 @@ objects and does not qualify malformed requests, runtime/processor rejection,
 or model behavior; details are in the
 [qualification record](qualification.md#denied-capability-boundary-probe--2026-12-02).
 
-Five fresh-process 100 ms façade deadline samples per LFM3 generation path
-stop after one generated event/token, suppress the result, retain the host
-model, and revoke receiver-owned media handles. Observed medians were
-117.596 ms (1.7B text), 233.061 ms (VL image), 172.865 ms (VL video),
-118.138 ms (Audio), and 133.738 ms (Omni). These are host observations, not
-tail guarantees or production deadline settings; all profiles remain
-unavailable pending the complete qualification and release gate.
+Twenty fresh-process 100 ms façade deadline samples per LFM3 generation path
+stop cooperatively, suppress the result, retain the host model, and revoke
+receiver-owned media handles where present. Observed medians were:
+113.033 ms (1.7B text), 234.776 ms (VL image), 169.005 ms (VL video),
+120.039 ms (Audio), and
+140.120 ms (Omni). The maximum observed Audio and Omni response intervals were
+326.102 ms and 343.763 ms. These are host observations, not hard or tail
+guarantees or production deadline settings; all profiles remain unavailable
+pending the complete qualification and release gate.
 
 ## Profiles
 
