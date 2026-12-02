@@ -2,8 +2,9 @@
 
 ## Status and authority
 
-- State: approved for execution (2026-12-01); ADP-M2.1 and ADP-M3 are gated
-  on DAR milestones.
+- State: implementation in progress; ADP-M2.1 and ADP-M3.1 complete;
+  ADP-M3.2–3.7 remain open pending AC-009 and M3.6 closure; ADP-M4 remains
+  separately gated.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
   adapter implementation. ADP-M4 live qualification is separately gated and
   is not authorized by this list.
@@ -33,8 +34,8 @@
   on the upstream-based candidate: focused contract/compatibility suite — 369
   passed; full suite — 3196 passed, 1 skipped, 7 deselected; Ruff, docs,
   package build, and diff checks passed. Candidate wheel identity and digest
-  are recorded in the plan; GitHub publication and adapter installation/pinning
-  remain gated.
+  are recorded in the plan. The candidate branch is published and the adapter
+  consumes the immutable source revision recorded under ADP-M3.1.
 
 - Spec: FR-001–010; AC-001–009.
 - Plan: ADP-M2 final mapping recheck; DAR-M5 dependency.
@@ -56,8 +57,9 @@
 
 ## ADP-M3 hard entry gates
 
-The following gates apply to ADP-M3.1 through ADP-M3.7; ADP-M2.1 is governed
-by its own dependency above:
+The following entry gates were applied to ADP-M3.1 through ADP-M3.7;
+ADP-M2.1 is governed by its own dependency above. Gates 1–3 are now satisfied
+and recorded under ADP-M3.1; gate 4 governs the remaining behavior slices:
 
 1. DAR-M2, DAR-M3, and DAR-M4 are implemented and tested; DAR-M5 provides an
    immutable, consumable distribution/source revision with the public exports
@@ -77,20 +79,20 @@ by its own dependency above:
    observe it, implement the minimum behavior, and record the passing result.
 
 Refresh the dependency only with the repository's verified Poetry 2.5.2
-workflow once the immutable DAR revision exists; discover the exact command
-from that package configuration. Do not guess a revision, version, or lock
-entry.
+workflow. The selected immutable revision and lock provenance are recorded
+under ADP-M3.1; do not guess or substitute a revision.
 
 ## Sequenced implementation
 
 ### ADP-M3.1 — Verify and pin the consumable DAR package
 
-- Status: package-export probe complete; dependency pin/CI handoff pending the
-  approved runner candidate becoming available from GitHub. Added
-  `tests/test_dar_public_contract_exports.py`. The test fails against the
-  currently pinned DAR distribution, which lacks all eight required exports,
-  and passes against the installed candidate wheel. The candidate distribution
-  metadata and wheel digest are recorded in the [plan](plan.md).
+- Status: complete (2026-12-01). Added
+  `tests/test_dar_public_contract_exports.py`. It failed against the old DAR
+  pin, then passed against the candidate wheel and installed immutable Git
+  revision. `pyproject.toml`, `poetry.lock`, and CI use
+  `abffd295b2842793996bdb84d8271d702dfdd975`. Poetry 2.5.2 reports DAR 0.1.21;
+  installed `direct_url.json` confirms the requested and resolved commit.
+  Distribution metadata and wheel digest are recorded in the [plan](plan.md).
 - Spec: FR-004/005/007; AC-008.
 - Plan: ADP-M3 hard dependency gate; DAR-M5.
 - Files: `pyproject.toml`, `poetry.lock`, `.github/workflows/ci.yml`,
@@ -102,13 +104,17 @@ entry.
   distribution; required types are imported only through public exports; DAR
   contract tests pass in the adapter environment; CI uses the same pin; no
   sibling-source/private import path is used.
-- Validation: exact dependency refresh command discovered from project config;
-  `poetry install --with dev --with docs`; focused
-  `tests/test_dar_public_contract_exports.py`; record
-  `poetry show dynamic-agent-runner` and provenance. Do not proceed if a gate
-  fails.
+- Validation: `env -u VIRTUAL_ENV poetry update dynamic-agent-runner`,
+  `env -u VIRTUAL_ENV poetry install --with dev --with docs`, focused export
+  test, `poetry show dynamic-agent-runner`, and installed `direct_url.json`.
+  Result: DAR 0.1.21 at the exact requested/resolved SHA; export test 1 passed.
 
 ### ADP-M3.2 — Add explicit family identity, profile definitions, and denial
+
+- Status: implementation present; profile/import tests pass, including exact
+  six-profile capability rows and unavailable-profile denial. The aggregate
+  focused suite passes 71 tests. No behavior-level RED was recorded before
+  coding for this slice, so AC-009 remains open.
 
 - Depends on: ADP-M3.1.
 - Spec: FR-001/002/003/009/011; AC-001/002/006/008/009.
@@ -126,6 +132,12 @@ entry.
   importing the base package does not import optional runtimes.
 
 ### ADP-M3.3 — Implement text generation and VL generation mappings
+
+- Status: implementation present; exact row, media declaration, identity,
+  continuation slicing, effective output-token forwarding, cancellation
+  checkpoints, and unavailable-profile denial pass fake-backed tests. Public
+  generation remains unavailable. The DAR facade rejection path is tested;
+  complete AC-009 evidence remains open.
 
 - Depends on: ADP-M3.2.
 - Spec: FR-003/004/006/007; AC-002/005/006/008/009.
@@ -147,6 +159,12 @@ entry.
 
 ### ADP-M3.4 — Implement audio and omni final-output mappings
 
+- Status: implementation present; exact rows, audio/video validation,
+  processor/codec identity, audio normalization/publication shape, and
+  unavailable-profile checks pass in the generation tests. DAR output media
+  type matches the declared format. ADP-M4 qualification and AC-009 evidence
+  remain open.
+
 - Depends on: ADP-M3.2.
 - Spec: FR-003/004/006/007/009; AC-002/004/005/006/009.
 - Plan: ADP-M2 rows for `LFM3-Audio-2B` and `LFM3-Omni-2B`.
@@ -167,6 +185,14 @@ entry.
   checks; optional runtime remains unimported by base package and fake tests.
 
 ### ADP-M3.5 — Implement d1 and d1-Omni typed decision mappings
+
+- Status: mapper and 22 focused fake tests are present. Typed result validation,
+  exact identity, answer ordering, Unicode span binding, extraction states,
+  probabilities, ordinal values, spatial answers, and d1-Omni video denial are
+  covered. Exclusive-choice ties fail closed; pinned calibration JSON digests
+  appear in d1 profile materials and calibrated answer variants. Exact
+  capability-row validation, wrong-input rejection, and host-identity checks
+  pass. AC-009 evidence remains incomplete for this slice.
 
 - Depends on: ADP-M3.2.
 - Spec: FR-003/005/006/007; AC-002/003/006/008/009.
@@ -194,6 +220,13 @@ entry.
 
 ### ADP-M3.6 — Verify shared lifecycle, errors, and optional dependency seams
 
+- Status: partial. Installed base-package import is runtime-independent;
+  DAR facade tests for both generation and decision prove unavailable profiles
+  fail before host calls and return redacted errors. Invocation-scoped media
+  resolution, cancellation, late-result suppression, publisher rollback, and
+  cleanup remain covered by DAR's contract suite, not by a live LFM3 runtime.
+  No forced interruption or host runtime cleanup claim is permitted.
+
 - Depends on: ADP-M3.3, ADP-M3.4, and ADP-M3.5.
 - Spec: FR-006/007/008/009/010; AC-005/006/008/009.
 - Plan: ADP-M3 lifecycle/evidence exit criteria.
@@ -214,6 +247,11 @@ entry.
 
 ### ADP-M3.7 — Document implementation evidence and compatibility limits
 
+- Status: compatibility matrix, README, and Sphinx prose are present. Generated
+  docs were refreshed; strict Sphinx and scaffold checks pass, and the rendered
+  output contains current availability and lifecycle limits. The final review
+  remains open pending M3.6 integration closure and AC-009 reconciliation.
+
 - Depends on: ADP-M3.2 through ADP-M3.6.
 - Spec: FR-002/003/009/010; AC-001/005/006/007/008/009.
 - Plan: ADP-M3 evidence/exit; ADP-M4 qualification handoff.
@@ -231,9 +269,10 @@ entry.
   evidence in ADP-M3. Keep all six unavailable until ADP-M4 has independent
   passing qualification records; distinguish contract conformance from runtime
   qualification.
-- Validation: `poetry run make -C docs html`, `poetry run ruff check src tests`,
-  and scaffold check below; inspect rendered docs and matrix against the
-  approved mapping.
+- Validation: `env -u VIRTUAL_ENV poetry run python scripts/build_docs.py`,
+  `env -u VIRTUAL_ENV poetry run python -m sphinx -W -b html docs/source docs/build/html`,
+  `env -u VIRTUAL_ENV poetry run ruff check src tests`, and scaffold check;
+  inspect rendered docs and matrix against the approved mapping.
 
 ## Review-to-readiness — 2026-12-01
 
@@ -245,6 +284,22 @@ ADP-M3 fake/contract evidence from ADP-M4 host runtime and loaded-material
 qualification. Per-task dependencies and test modules are explicit. Ponytail's
 independent pass found no remaining blocker after these edits. All six profiles
 remain unavailable pending their separate qualification evidence.
+
+## Latest implementation validation — 2026-12-01
+
+- Focused LFM3 profile/generation/decision plus installed DAR export tests:
+  71 passed.
+- Full adapter regression suite: 308 passed.
+- Ruff, repository scaffold check, docs source generation, and strict Sphinx
+  build passed. `poetry build` produced sdist and wheel.
+- The installed wheel imports the public LFM3 adapters without importing
+  Torch, Transformers, or MLX.
+- These results establish fake-backed contract behavior, packaging, and
+  documentation only. They do not close the per-behavior pre-implementation
+  RED/GREEN requirement. AC-009 remains open; M3.6 remains partial because
+  lifecycle execution through an available LFM3 profile is intentionally
+  blocked while all six profiles remain unavailable. ADP-M4 is separately
+  gated and no runtime was loaded or qualified.
 
 ## ADP-M3 exit gate
 
@@ -275,5 +330,7 @@ and host evidence.
 
 ## Approval
 
-The user approved this list on 2026-12-01. ADP-M2.1 and ADP-M3 remain gated
-on the DAR dependencies above; ADP-M4 qualification is not authorized.
+The user approved this list on 2026-12-01. DAR dependency gates passed and
+ADP-M2.1/ADP-M3.1 are complete. ADP-M3.2–3.7 implementation/validation remain
+open as recorded above, with AC-009 and M3.6 as explicit closure items.
+ADP-M4 qualification is not authorized.

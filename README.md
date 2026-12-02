@@ -29,10 +29,9 @@ declared Sphinx dependency.
 ## Compatibility and releases
 
 Version 0.1.0 pins DAR commit
-`5d262b61d9825965a79c0eaabf0d08cac00b35b4` (package version 0.3.0). That
-revision removes the moved adapter entry points and provides the host contracts
-this package consumes. CI builds and tests against the same pinned revision.
-T005b-git verified the locked GitHub source and a clean install.
+`abffd295b2842793996bdb84d8271d702dfdd975` (package version 0.1.21). That
+revision provides the generation and typed-decision contracts consumed by the
+LFM3 family adapter. CI builds and tests against the same pinned revision.
 
 Adapter-specific optional dependencies and supported runtime versions are
 documented with each adapter. Ordinary tests use fake model/provider boundaries.
@@ -105,7 +104,7 @@ release compatibility matrix.
 `create_mlx_async_external_adapter` in `dynamic_agent_adapters.native_external`
 wrap host-created native adapters through DAR's external-adapter facade. The
 MLX wrappers use the public metadata and health helpers from the pinned DAR
-0.3.0 source revision.
+source revision.
 
 ## Qwen3 MLX tool codec
 
@@ -120,3 +119,20 @@ The deterministic tests use fake tokenizers and generation functions. The
 manual compatibility matrix in `scripts/run_live_model_interface_matrix.py`
 remains opt-in and requires `DAR_RUN_LIVE_MODEL_INTERFACE_MATRIX=1`; no live
 model qualification ran as part of the repository split.
+
+## LFM3 family adapter
+
+`dynamic_agent_adapters.lfm3` exposes six exact LFM3 profile declarations,
+generation and decision adapters, and a pure d1 typed-answer mapper. The
+profiles record pinned checkpoint revisions and explicit capability variants.
+All six remain unavailable: host runtime, processor/codec identity, cooperative
+cancellation, and runtime limits have not passed ADP-M4 qualification. Calls
+for unavailable generation profiles fail before inspecting the supplied
+runtime. The base package imports no Transformers, MLX, or model weights.
+
+The [LFM3 compatibility matrix](specs/lfm3-family-adapter/compatibility-matrix.md)
+records fake-backed contract coverage and unresolved qualification evidence.
+The host owns the in-process model runtime and time/working-set enforcement;
+DAR signals cooperative cancellation, revokes invocation media access,
+suppresses late results, validates outputs, and cleans DAR-owned invocation
+state. No forced interruption or runtime memory reclamation is promised.

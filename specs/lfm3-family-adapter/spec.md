@@ -5,8 +5,8 @@
 - Feature slug: `lfm3-family-adapter`
 - Mode: guided
 - Artifact type: proposed adapter feature specification
-- Status: Approved for planning (2026-12-01); implementation depends on the
-  approved and implemented DAR contract
+- Status: Approved; fake-backed implementation in progress (2026-12-01).
+  ADP-M4 runtime qualification remains separately gated.
 - Owner: dynamic-agent-adapters model-family boundary
 - Date: 2026-11-30
 - DAR dependency: `dynamic-agent-runner` spec

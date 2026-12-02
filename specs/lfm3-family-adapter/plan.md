@@ -2,15 +2,16 @@
 
 ## Status and authority
 
-- Mode: guided; ADP-M1 and provisional ADP-M2 complete; DAR D1.4
-  reconciliation next (2026-12-01).
+- Mode: implementation; ADP-M1, ADP-M2, and ADP-M3.1 complete; ADP-M3.2–3.7
+  in progress (2026-12-01).
 - Discovery/design tasks: [`tasks.md`](tasks.md); approved and completed.
-- Proposed implementation tasks: [`implementation-tasks.md`](implementation-tasks.md);
-  awaiting user approval.
+- Implementation tasks: [`implementation-tasks.md`](implementation-tasks.md);
+  approved and underway.
 - The user approved the [adapter specification](spec.md) and the coordinated
   DAR contract specification for planning on 2026-12-01, then approved this
-  discovery/design task list for execution. This plan does not authorize runtime
-  experiments, implementation, or release.
+  discovery/design task list for execution. Fake-backed ADP-M3 implementation
+  is authorized; ADP-M4 live runtime qualification and release are separately
+  gated.
 - Upstream authority:
   [DAR contract spec](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/spec.md)
   and [coordinated DAR plan](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/plan.md).
@@ -26,10 +27,8 @@
 - The user confirmed the clarified DAR AC-008 and approved both plans on
   2026-12-01, then approved both discovery/design task lists. ADP-M1 and
   provisional ADP-M2 are complete; the DAR D1.2 provisional design was mapped
-  and reviewed. This does
-  not authorize source implementation or runtime qualification. After design
-  and mapping review, reconcile evidence-driven spec/plan changes and obtain
-  approval of implementation tasks before adapter code begins.
+  and reviewed. The implementation task list is approved; source work remains
+  limited to its fake-backed scope and does not authorize runtime qualification.
 
 ## Objective
 
@@ -47,21 +46,25 @@ qualification (AC-001 through AC-009).
   objects, and `decision_adapters/laya_mlx_decision_adapter.py`, which maps
   typed decisions from a host-loaded engine. They demonstrate ownership and
   fake-backed testing patterns, not LFM3 runtime compatibility.
-- `pyproject.toml` pins DAR Git revision
-  `5d262b61d9825965a79c0eaabf0d08cac00b35b4` (package version 0.3.0), and
-  `poetry.lock` and `.github/workflows/ci.yml` must track the selected immutable
-  source. The pending multimodal contracts are not assumed to exist there.
+- `pyproject.toml`, `poetry.lock`, and `.github/workflows/ci.yml` pin DAR
+  revision `abffd295b2842793996bdb84d8271d702dfdd975` (package version 0.1.21).
+  The installed distribution provenance and export probe are recorded under
+  ADP-M3.1.
 - The public package exports live in `src/dynamic_agent_adapters/__init__.py`.
-  There is no LFM3 family implementation or qualification record yet.
+  The `dynamic_agent_adapters.lfm3` namespace now exports the six exact
+  profiles, generation adapter, and typed d1 mapper. All six profiles remain
+  unavailable pending ADP-M4; no runtime qualification is claimed.
 - Existing tests are pytest fakes; CI validates installed wheels on Python
   3.13 and 3.14. The declared Python range excludes 3.14.1. The existing
   optional `mlx` extra is for the existing MLX integration; its presence proves
   nothing about LFM3 or d1.
-- Exact backend versions, checkpoint commits, processor/codec code revisions,
-  hardware requirements, invocation APIs, answer mappings, and LFM3 live
-  qualification commands are unknown. No runtime has been selected or run in
-  this planning slice. Resolve these through ADP-M1 and ADP-M2, not invented
-  symbols, guessed formats, or broad family-name matching.
+- ADP-M1 recorded immutable checkpoint revisions and Transformers candidates;
+  ADP-M3 now records exact profiles, capability rows, d1 calibration-file
+  digests, and fake-backed DAR contract adapters. The host-loaded object,
+  processor/codec association, actual runtime compatibility, hardware fit,
+  effective limits, cooperative cancellation, and runtime cleanup remain
+  unresolved. No model runtime or weights were loaded or executed. These are
+  ADP-M4 availability blockers, not implementation claims.
 
 ## Scope and ownership
 
@@ -93,9 +96,9 @@ caller-owned engines.
 
 ## Architecture and affected surfaces
 
-Use one family namespace under `src/dynamic_agent_adapters/` with six explicit
-bindings. The namespace/module layout and public constructor names are proposed
-implementation choices to finalize in ADP-M2 after DAR exports are frozen.
+Use one family namespace under `src/dynamic_agent_adapters/lfm3/` with six
+explicit bindings. Its public surface is `LFM3_PROFILES`, `get_lfm3_profile`,
+`LFM3GenerationAdapter`, `match_generation_variant`, and `map_d1_answers`.
 Keep common identity/capability checks small; split processor-specific code only
 where actual runtime differences require it. Do not build a generic backend
 registry or family-wide runtime abstraction in advance.
@@ -277,12 +280,13 @@ Contract evidence at recheck: DAR focused suite **369 passed**, full suite
 **3196 passed, 1 skipped, 7 deselected**, Ruff and `git diff --check` passed;
 docs and wheel build succeeded. The immutable candidate package is
 `dynamic-agent-runner` 0.1.21 from source revision
-`abffd295b2842793996bdb84d8271d702dfdd975`, wheel SHA-256
-`04ff72983c0e56b5c6591e5315db0d6e75eecd5cf369da89562e1312a5cd61a6`.
+  `abffd295b2842793996bdb84d8271d702dfdd975`, wheel SHA-256
+  `04ff72983c0e56b5c6591e5315db0d6e75eecd5cf369da89562e1312a5cd61a6`.
 No generic contract-semantic or authority gap remains in the six mappings.
 Runtime/media/host facts remain qualification blockers, so all six profiles
-stay unresolved and unavailable. The candidate commit and package are local;
-GitHub publication and ADP-M3.1 installation/pinning remain pending.
+stay unresolved and unavailable. The candidate commit and package are
+published on `dar-multimodal-candidate`; ADP-M3.1 consumes the immutable source
+revision below. No tag or release was created.
 
 #### ADP-M3.1 installed-wheel probe — 2026-12-01
 
@@ -295,9 +299,15 @@ multimodal contract exports. It passed in an isolated environment with the
 verified candidate wheel installed: version 0.1.21, source revision
 `abffd295b2842793996bdb84d8271d702dfdd975`, SHA-256
 `04ff72983c0e56b5c6591e5315db0d6e75eecd5cf369da89562e1312a5cd61a6`.
-This verifies wheel consumption through package-root imports. ADP-M3.1 remains
-open until the candidate is published to GitHub and `pyproject.toml`,
-`poetry.lock`, and CI are updated and validated against that immutable pin.
+This verifies wheel consumption through package-root imports. The candidate
+branch was then published, and `pyproject.toml`, `poetry.lock`, and CI were
+updated to the same immutable source revision. Poetry 2.5.2 resolved DAR 0.1.21;
+the installed `direct_url.json` reports both requested and resolved revisions
+as `abffd295b2842793996bdb84d8271d702dfdd975`. The adapter environment was
+installed with dev/docs groups; the public export probe passed (1 test), and
+the adapter contract/execution/public-fixture selection passed (77 tests).
+ADP-M3.1 is complete. The runner branch head is
+`381f513afa02862e22b24020c8cb546d4d158e1e`; it is not a release or tag.
 
 #### DAR-M1 D1.3 mapping review — 2026-12-01
 
