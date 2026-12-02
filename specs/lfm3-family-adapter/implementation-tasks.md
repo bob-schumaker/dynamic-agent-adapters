@@ -592,11 +592,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     façade probe scripts now use canonical descriptors and pass qualification
     caps as host `effective_limits`. On 2026-12-02, rebuilt the isolated DAR
     0.3.0 wheel from runner revision `50a1890e` and reran the 1.7B text and VL
-    image/video façade calls on MPS/BF16. All passed admission and invocation
-    with the canonical descriptors; both VL receiver-owned media handles were
-    revoked, and both profiles remained unavailable. The initial rerun against
-    the stale same-version wheel failed before dispatch because it lacked the
-    host-limit fallback; rebuilding the wheel resolved that environment
+    text/image/video façade calls on MPS/BF16. All passed admission and
+    invocation with the canonical descriptors; both VL receiver-owned media
+    handles were revoked, and both profiles remained unavailable. The initial
+    rerun against the stale same-version wheel failed before dispatch because
+    it lacked the host-limit fallback; rebuilding the wheel resolved that environment
     mismatch. This closes the canonical host-limit façade rerun item for these
     two rows only.
   - Spec: FR-008; AC-005/007.
