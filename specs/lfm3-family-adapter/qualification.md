@@ -53,7 +53,8 @@ aggregate payload of approximately 24 GB. The default cache has none of the
 six model directories; the data volume has only 10 GiB free and there is no
 alternate mounted volume. No model download was started. Resume only when the
 cache volume has enough free space for the complete payload plus operating
-headroom; do not remove other cache or user files to make room.
+headroom. Do not remove other cached models or user files without explicit
+approval for the specific cleanup operation.
 
 ## Candidate runtime package preflight — 2026-12-01
 
