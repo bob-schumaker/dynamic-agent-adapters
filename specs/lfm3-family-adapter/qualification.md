@@ -388,10 +388,10 @@ this is a semantic failure. A rerun exposed the raw host result as
 `{"type": "number", "number": 275.59055118110234, "interval": [0.0,
 480.3149606299213], "unit": null}`. The adapter preserved the returned number
 and supplied the declared `bolts` unit; translation did not cause the wrong
-value. The returned interval also fails to include the point estimate, so this
-typed result is not calibrated numeric evidence. Exact command (the probe
-intentionally exits on the failed expected-value assertion and prints the raw
-host result):
+value. Its returned interval contains the point estimate, but the probe does
+not establish that the estimate or interval is calibrated. Exact command (the
+probe intentionally exits on the failed expected-value assertion and prints
+the raw host result):
 
 ```bash
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --numeric-text
