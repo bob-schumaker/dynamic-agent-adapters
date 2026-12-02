@@ -18,6 +18,10 @@
 - Runtime packages in that environment: Torch, Transformers, MLX, mlx-lm,
   and Liquid Audio are not installed. DAR 0.1.21 is installed at the adapter's
   pinned candidate revision.
+- The host platform supports PyTorch's documented MPS prerequisites. PyTorch
+  2.15.0 was installed into isolated `/private/tmp/adp-m4-torch-2.15` using
+  Python 3.13.18; the repository environment and dependency files were not
+  changed.
 - No `HF_HOME`, `HF_HUB_CACHE`, `HUGGINGFACE_HUB_CACHE`, or
   `TRANSFORMERS_CACHE` override is configured. The default Hugging Face Hub
   cache contains none of the six `LiquidAI` profile directories. No matching
@@ -25,13 +29,20 @@
 - `system_profiler` reports 36 GB unified memory. Model fit and sustained
   memory pressure remain untested.
 
-This preflight only enumerated package metadata, environment variables, and
-cache directory names. It did not import optional runtimes or inspect model
-contents. PyTorch's current MPS documentation requires an MPS-enabled Apple
-device and macOS 15 or later; this host meets those documented platform
-prerequisites, but no PyTorch installation is present to verify backend
-availability ([MPS backend](https://docs.pytorch.org/docs/stable/notes/mps.html),
+The cache preflight only enumerated package metadata, environment variables,
+and cache directory names. The later MPS check imported PyTorch but did not
+import Transformers/MLX, inspect checkpoint contents, or execute checkpoint
+code. PyTorch's current MPS documentation requires an MPS-enabled Apple
+device and macOS 15 or later; this host meets those platform prerequisites
+([MPS backend](https://docs.pytorch.org/docs/stable/notes/mps.html),
 [macOS installation](https://docs.pytorch.org/get-started/)).
+
+The isolated Torch check reported `mps_built=True`, `mps_available=False` and
+failed to allocate an MPS tensor inside the sandbox. Repeating the same check
+outside the sandbox reported `mps_available=True`; a 4×4 MPS matrix
+multiplication completed with result sum 64. This confirms host GPU access, not
+LFM3 compatibility or model qualification. The isolated smoke environment does
+not include NumPy and is not a profile dependency lock.
 
 ## Per-profile qualification status
 
