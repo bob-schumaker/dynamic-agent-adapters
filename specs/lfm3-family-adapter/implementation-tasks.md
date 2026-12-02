@@ -529,9 +529,9 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     result was under-width, showing prompt sensitivity. Broader spatial
     localization remains unqualified for d1-Omni. Malformed request shapes,
     other d1 answer kinds, and complete semantic/
-    bounds cases remain open. The 1.7B and VL probes now record successful
-    single-inference MPS fit, but fit at
-    larger bounds and sustained-load evidence remain open.
+    bounds cases remain open. All six profiles now have a successful
+    representative one-inference MPS snapshot; fit at larger effective bounds,
+    concurrent load, and sustained memory pressure remain unqualified.
     The d1 probe now includes `--dar-facade` for bounded decision admission,
     exact weights-bound input handles, and receiver revocation. Its fake-backed
     smoke check passes text, image resolution/revocation, and rejection of an

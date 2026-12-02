@@ -39,6 +39,7 @@ from dynamic_agent_runner import (
 )
 from dynamic_agent_adapters.lfm3.generation import LFM3GenerationAdapter
 from dynamic_agent_adapters.lfm3.profiles import get_lfm3_profile
+from probe_metrics import mps_memory_snapshot
 
 _PROFILES = {
     "lfm3-audio-2b": (
@@ -311,6 +312,7 @@ def main() -> None:
             "sample_count": output.sample_count,
             "duration_ms": output.duration_ms,
             "text": result.text,
+            "memory": mps_memory_snapshot(torch),
         }
     )
 

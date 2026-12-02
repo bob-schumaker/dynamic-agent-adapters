@@ -255,9 +255,9 @@ PYTHONPATH="/private/tmp/dar-m4-candidate-worktree/dist/dynamic_agent_runner-0.1
 
 The same representative inferences recorded process and MPS allocator
 observations after synchronization. On the 36 GB M3 Pro host, 1.7B's peak
-process RSS was 772,931,584 bytes, MPS current allocation was 3,461,798,400
+process RSS was 771,424,256 bytes, MPS current allocation was 3,461,798,400
 bytes, and MPS driver allocation was 4,348,215,296 bytes. VL's corresponding
-values were 781,369,344, 3,840,561,152, and 4,733,108,224 bytes. PyTorch
+values were 711,311,360, 3,840,561,152, and 4,733,108,224 bytes. PyTorch
 reported a 30,150,672,384-byte recommended MPS maximum for both runs. These are
 post-inference allocator snapshots plus process high-water RSS; they establish
 that each representative inference fit individually, but they are not peak
@@ -1452,6 +1452,46 @@ behavior. Exact command and output:
 ```bash
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" poetry run python scripts/probe_denied_capabilities.py
 ```
+
+## Representative MPS memory snapshots — 2026-12-02
+
+The opt-in probes report synchronized MPS snapshots and process high-water RSS
+after successful inference/publication. All six exact checkpoints ran on the
+36 GB M3 Pro host with Torch `2.15.0`, BF16 model parameters, and MPS. The MPS
+current/driver values below are allocator snapshots after each invocation;
+RSS is the process high-water mark. The MPS recommended maximum was
+`30,150,672,384` bytes for every run.
+
+| Profile | Representative invocation | Peak process RSS (bytes) | MPS current allocated (bytes) | MPS driver allocated (bytes) |
+| --- | --- | ---: | ---: | ---: |
+| LFM3-1.7B | Text generation | 771,424,256 | 3,461,798,400 | 4,348,215,296 |
+| LFM3-VL-2B | Text/image generation | 711,311,360 | 3,840,561,152 | 4,733,108,224 |
+| LFM3-Audio-2B | 1-second audio input | 794,640,384 | 3,962,497,536 | 4,356,636,672 |
+| LFM3-Audio-2B | Standalone audio publication | 742,342,656 | 3,962,497,536 | 4,356,521,984 |
+| LFM3-Omni-2B | 1-second audio input | 806,666,240 | 4,341,260,288 | 4,365,025,280 |
+| LFM3-Omni-2B | Text+audio publication | 827,211,776 | 4,341,260,288 | 4,364,910,592 |
+| d1-2B | Text `noul` decision | 769,572,864 | 3,842,723,840 | 5,790,973,952 |
+| d1-Omni-2B | Text+audio numeric decision | 820,674,560 | 4,344,209,408 | 6,513,557,504 |
+
+These reports are emitted by one shared probe-only snapshot helper after
+successful inference. Representative exact commands for all six profiles are:
+
+```bash
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --dar-facade --prompt 'What is 19 plus 23? Answer with only the number.'
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --dar-facade
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --dar-facade
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode text+audio --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --dar-facade
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --dar-facade
+```
+
+Successful calls establish that each representative invocation fit
+individually on this host. These snapshots are not peak MPS allocations and do
+not establish maximum-bound fit, concurrent fit, sustained memory pressure,
+or production resource limits. Semantic failures and remaining bounds
+evidence still keep all six profiles unavailable.
 
 ## Canonical host-effective-limit qualification — 2026-12-02
 

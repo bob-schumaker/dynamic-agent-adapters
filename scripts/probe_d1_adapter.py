@@ -46,6 +46,7 @@ from dynamic_agent_runner import (
 )
 from dynamic_agent_adapters.lfm3.decision import LFM3DecisionAdapter
 from dynamic_agent_adapters.lfm3.profiles import get_lfm3_profile
+from probe_metrics import mps_memory_snapshot
 
 _SNAPSHOTS = {
     "d1-2b": (
@@ -438,6 +439,7 @@ def _run_through_dar_facade(
             "loaded_calibration_verified": True,
             "host_model_retained": model is runtime.engine.model,
             "profile_available": profile.available,
+            "memory": mps_memory_snapshot(torch),
         }
     )
     return result

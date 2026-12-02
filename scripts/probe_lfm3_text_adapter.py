@@ -9,8 +9,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
-import resource
-import sys
 import time
 from io import BytesIO
 from dataclasses import replace
@@ -42,6 +40,7 @@ from dynamic_agent_runner import (
 )
 from dynamic_agent_adapters.lfm3.generation import LFM3GenerationAdapter
 from dynamic_agent_adapters.lfm3.profiles import get_lfm3_profile
+from probe_metrics import mps_memory_snapshot
 
 
 _SNAPSHOTS = {
@@ -59,20 +58,6 @@ _IMAGE_COLORS = {
     "green": (0, 255, 0),
     "blue": (0, 0, 255),
 }
-
-
-def _memory_report() -> dict[str, int]:
-    """Return process and MPS memory observations for this qualification run."""
-    torch.mps.synchronize()
-    max_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    if sys.platform != "darwin":
-        max_rss *= 1024
-    return {
-        "peak_process_rss_bytes": int(max_rss),
-        "mps_current_allocated_bytes": int(torch.mps.current_allocated_memory()),
-        "mps_driver_allocated_bytes": int(torch.mps.driver_allocated_memory()),
-        "mps_recommended_max_bytes": int(torch.mps.recommended_max_memory()),
-    }
 
 
 def _run_and_report(adapter, request, context, model, captured, profile_id, revision):
@@ -109,7 +94,7 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
                 "cancellation_response_ms": context.cancellation_response_ms(),
                 "adapter_result_suppressed": True,
                 "host_model_retained": model is adapter._model,
-                "memory": _memory_report(),
+                "memory": mps_memory_snapshot(torch),
             }
         )
         return
@@ -123,7 +108,7 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
             "device": str(model.device),
             "dtype": str(next(model.parameters()).dtype),
             "output": result.text,
-            "memory": _memory_report(),
+            "memory": mps_memory_snapshot(torch),
         }
     )
 
@@ -280,7 +265,7 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
                     "input_media_revoked": input_reference is None
                     or input_reference.reference_id not in input_service._records,
                     "profile_available": profile.available,
-                    "memory": _memory_report(),
+                    "memory": mps_memory_snapshot(torch),
                 }
             )
             return
@@ -313,7 +298,7 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
                 "input_media_revoked": input_reference is None
                 or input_reference.reference_id not in input_service._records,
                 "profile_available": profile.available,
-                "memory": _memory_report(),
+                "memory": mps_memory_snapshot(torch),
             }
         )
         return
@@ -337,7 +322,7 @@ def _run_through_dar_facade(  # noqa: C901 - qualification execution/report boun
             "input_media_revoked": input_reference is None
             or input_reference.reference_id not in input_service._records,
             "profile_available": profile.available,
-            "memory": _memory_report(),
+            "memory": mps_memory_snapshot(torch),
         }
     )
 

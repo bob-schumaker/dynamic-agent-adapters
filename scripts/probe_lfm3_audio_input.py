@@ -43,6 +43,7 @@ from dynamic_agent_runner import (
 )
 from dynamic_agent_adapters.lfm3.generation import LFM3GenerationAdapter
 from dynamic_agent_adapters.lfm3.profiles import get_lfm3_profile
+from probe_metrics import mps_memory_snapshot
 
 _SNAPSHOTS = {
     "lfm3-audio-2b": (
@@ -273,6 +274,7 @@ def _run_through_dar_facade(  # noqa: C901 - probe execution and reporting bound
         "qualification_only_limits": True,
         "profile_available": profile.available,
         "host_model_retained": captured_model.model is adapter._model.model,
+        "memory": mps_memory_snapshot(torch),
     })
 
 
@@ -480,6 +482,7 @@ def main() -> None:  # noqa: C901 - qualification probe setup and dispatch.
             "output": result.text,
             "profile_available": profile.available,
             "host_model_retained": model is adapter._model.model,
+            "memory": mps_memory_snapshot(torch),
         }
     )
 

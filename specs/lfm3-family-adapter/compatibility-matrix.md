@@ -23,6 +23,8 @@ also passed. The candidate wheel digest is recorded in the
 qualification and per-profile release decisions. Lifecycle observations are
 recorded within the approved host-owned runtime boundary; formal M4.3 closure
 awaits M4.2 per its declared dependency. All six profiles remain unavailable.
+Representative successful one-inference MPS memory snapshots now cover all six
+profiles; maximum-bound, concurrent, and sustained-load fit remain unqualified.
 
 Fake-backed lifecycle coverage through DAR's installed public facade now
 includes invocation-scoped image resolution/revocation, final audio publication,

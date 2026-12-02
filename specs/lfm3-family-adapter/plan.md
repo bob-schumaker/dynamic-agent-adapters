@@ -83,8 +83,10 @@ does not satisfy or replace runtime qualification evidence.
   input-modality/output-mode pairs for each profile and rejects each before
   context or host dispatch; it also rejects missing and invalid formats on
   each declared audio-output mode. Malformed inputs, complete answer semantics,
-  effective bounds, and sustained/max-bound fit evidence remain open. Representative
-  single-inference MPS fit is now recorded for 1.7B and VL.
+  effective bounds, and sustained/max-bound fit evidence remain open.
+  Representative successful single-inference MPS snapshots are now recorded
+  for all six profiles; they do not prove maximum-bound, concurrent, or
+  sustained-load fit.
   d1-Omni audio count differs between text and JSON representations even when
   their natural language content and the synthetic clip are identical. The
   d1-2B numeric probe returns the exact synthetic count under `[0, 100]` and
