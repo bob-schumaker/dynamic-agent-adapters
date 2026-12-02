@@ -448,7 +448,8 @@ pins were downloaded and verified in the cache. This narrow operational
 authorization does not grant the adapter responsibility for downloading,
 resolving, or remotely loading model materials.
 
-Exit/evidence: six independently passing local qualification records and an
+Exit/evidence: six independently passing local qualification records, a DAR
+artifact that matches the adapter's declared dependency and lock, and an
 accurate published compatibility matrix before claiming all-six support.
 Failed/unavailable profiles remain explicitly unavailable with no fallback.
 A partial availability release needs an explicit scope/release decision; it

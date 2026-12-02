@@ -621,10 +621,14 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
   - Evidence: link each profile to its complete qualification record and
     record an explicit pass/unavailable decision. Claim all-six support only
     when all six independently pass; a partial release requires a separate
-    explicit scope/release decision.
+    explicit scope/release decision. Reconcile `pyproject.toml` and
+    `poetry.lock` with the consumable DAR artifact used for qualification;
+    an isolated wheel from local runner source does not prove the declared
+    upstream dependency can install and support the qualified path.
   - Validation: check the compatibility matrix against all six records and
-    ensure no profile is advertised available without passing evidence and its
-    release decision.
+    ensure the declared DAR source matches the validated artifact and no
+    profile is advertised available without passing evidence and its release
+    decision.
 
 Known repository validation commands (run only after task approval and hard
 gates):
