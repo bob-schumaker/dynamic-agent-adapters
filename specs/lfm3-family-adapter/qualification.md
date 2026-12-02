@@ -303,6 +303,16 @@ This demonstrates local wheel compatibility for representative host-limit and
 publication paths. It does not make the unpublished revision installable from
 the declared GitHub source and does not close M4.4.
 
+The same candidate wheel also passed the d1-Omni text+audio decision probe:
+the adapter returned typed numeric estimate `3.0 beeps`, retained the host
+model, and kept the profile unavailable. This exercises candidate package
+compatibility for one typed decision path; the known text-vs-JSON count
+difference remains open.
+
+```bash
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps
+```
+
 The candidate wheel also passed cancellation-after-stage rollback probes for
 Audio `audio` and Omni `text+audio`: both staged outputs were discarded, host
 models remained bound, profiles stayed unavailable, and measured response

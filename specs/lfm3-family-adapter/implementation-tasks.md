@@ -636,9 +636,10 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     Its source passed the full runner suite (3,196 passed, 4 skipped, 7
     deselected) and Ruff; its wheel passed 39 focused runner execution tests
     and the adapter suite passed 331 tests. Representative canonical MPS/BF16
-    façade probes passed for text, VL video, Audio audio output, and Omni
-    text+audio output; Audio and Omni cancellation-after-stage also discarded
-    staged output through the candidate wheel. The candidate remains unpublished;
+    façade probes passed for text, VL video, Audio audio output, Omni
+    text+audio output, and one d1-Omni typed audio decision; Audio and Omni
+    cancellation-after-stage also discarded staged output through the
+    candidate wheel. The candidate remains unpublished;
     the adapter lock still names the published base revision. Exact commit,
     digest, probe outputs, and limitations are in `qualification.md` and the
     [compatibility matrix](compatibility-matrix.md).
