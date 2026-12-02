@@ -4,8 +4,8 @@
 
 - Mode: implementation; ADP-M1, ADP-M2, and fake-backed ADP-M3.1–3.7
   implementation/validation complete. AC-009 is closed by owner. Approved
-  ADP-M4 evidence collection and availability review are complete; all six
-  profiles remain unavailable.
+  ADP-M4 evidence collection is complete; the owner approved all six profiles
+  for initial local inclusion on 2026-12-02 with recorded limitations.
 - Discovery/design tasks: [`tasks.md`](tasks.md); approved and completed.
 - Implementation tasks: [`implementation-tasks.md`](implementation-tasks.md);
   approved and fake-backed scope complete.
@@ -13,8 +13,9 @@
   DAR contract specification for planning on 2026-12-01, then approved this
   discovery/design task list for execution. Fake-backed ADP-M3 implementation
   and the separate ADP-M4 host qualification are authorized. ADP-M4 findings
-  and all six unavailable decisions are in
-  [`qualification.md`](qualification.md); no profile is advertised available.
+  and the owner inclusion decision for all six profiles is in
+  [`qualification.md`](qualification.md); all profiles are enabled for local use
+  with the documented limitations.
 - Upstream authority:
   [DAR contract spec](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/spec.md)
   and [coordinated DAR plan](../../../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/plan.md).
@@ -58,9 +59,9 @@ does not satisfy or replace runtime qualification evidence.
   ADP-M3.1.
 - The public package exports live in `src/dynamic_agent_adapters/__init__.py`.
   The `dynamic_agent_adapters.lfm3` namespace now exports the six exact
-  profiles, generation adapter, and typed d1 mapper. ADP-M4 evidence and
-  availability review are complete; all six profiles remain unavailable and
-  no runtime support claim is made.
+  profiles, generation adapter, and typed d1 mapper. ADP-M4 evidence is complete;
+  all six profiles are enabled for initial local use by owner decision, with
+  semantic misses and unqualified bounds documented as limitations.
 - Existing tests are pytest fakes; CI validates installed wheels on Python
   3.13 and 3.14. The declared Python range excludes 3.14.1. The existing
   optional `mlx` extra is for the existing MLX integration; its presence proves
@@ -101,7 +102,8 @@ does not satisfy or replace runtime qualification evidence.
   MPS/BF16 façade calls also pass for d1-2B text/image/video/numeric and
   d1-Omni image/audio/numeric, verify loaded calibration against pinned local
   files, and revoke receiver-owned media. Broad numeric semantics, JSON/text
-  stability, and other answer semantics remain qualification blockers.
+  stability, and other answer semantics remain documented accepted limitations
+  under the owner's local-inclusion decision.
   M4.3 now has d1 deadline-expiry suppression evidence for both decision
   profiles: twenty fresh-process timers expired during each synchronous
   SystemOne call, and the adapters suppressed late results after return.
@@ -150,9 +152,9 @@ does not satisfy or replace runtime qualification evidence.
   suppression, DAR-owned media revocation, and staged-output rollback. Repeated
   timing samples are observations only; tail guarantees, forced interruption,
   runtime disposal, and runtime-memory reclamation are outside the approved
-  boundary. M4.2/M4.3 evidence and M4.4 decisions are complete; all six
-  profiles remain unavailable pending future evidence that clears their
-  semantic and production-bound gaps.
+  boundary. M4.2/M4.3 evidence and M4.4 decisions are complete. The initial unavailable
+  decisions were superseded by the owner's 2026-12-02 approval for local
+  inclusion with the recorded semantic and bounds limitations.
 
 ## Scope and ownership
 
@@ -357,10 +359,10 @@ closed typed answers; source-part evidence; material-bound calibration;
 
 | Profile group | Implemented DAR mapping witness | Remaining disposition |
 | --- | --- | --- |
-| LFM3-1.7B | One exact text→text generation variant; arithmetic and factual smoke prompts return expected answers; bounded request parameters and text output; cooperative cancellation and a 100 ms façade deadline stop after one token. Twenty fresh-process deadline samples are recorded (median 113.033 ms). The canonical-descriptor façade path passes with host-supplied qualification caps. | One number-only arithmetic prompt returns a derivation plus duplicate answer under both default generation and the checkpoint card's general sampling settings; a stricter single-integer prompt returns the incorrect value `39` through the published DAR candidate. The documented Math & STEM preset also leaves the duplicate answer when thinking is disabled. A controlled `enable_thinking` A/B finds the correct final `42` only after a reasoning preamble (53–62 tokens); 24 tokens truncates the response. Formatting and correctness remain semantic misses; broad semantic/resource-bound coverage and production bounds remain ADP-M4 availability blockers. |
-| LFM3-VL-2B | Separate text, text+image, and text+video input rows map to text output; synthetic red/blue/green image color and video smoke paths pass. Image/video rows resolve receiver-owned handles through DAR. The canonical-descriptor text/image/video façade rows pass with host-supplied qualification caps. Cancellation and a 100 ms façade deadline stop generation after one token; success, late cancellation, and deadline expiry revoke the media handle. Twenty fresh-process samples are recorded for image (median 234.776 ms) and video (169.005 ms). | Combined image+video is not implied. Preserve source-supported 100 ms video precision. The thinking-enabled image probe returned an incomplete preamble at the 24-token cap; the default template returns the expected color. Production bounds and production decoder qualification remain unavailable. |
+| LFM3-1.7B | One exact text→text generation variant; arithmetic and factual smoke prompts return expected answers; bounded request parameters and text output; cooperative cancellation and a 100 ms façade deadline stop after one token. Twenty fresh-process deadline samples are recorded (median 113.033 ms). The canonical-descriptor façade path passes with host-supplied qualification caps. | One number-only arithmetic prompt returns a derivation plus duplicate answer under both default generation and the checkpoint card's general sampling settings; a stricter single-integer prompt returns the incorrect value `39` through the published DAR candidate. The documented Math & STEM preset also leaves the duplicate answer when thinking is disabled. A controlled `enable_thinking` A/B finds the correct final `42` only after a reasoning preamble (53–62 tokens); 24 tokens truncates the response. Formatting and correctness remain semantic misses approved by owner as local-use limitations; broad semantic/resource-bound coverage and production bounds remain unqualified. |
+| LFM3-VL-2B | Separate text, text+image, and text+video input rows map to text output; synthetic red/blue/green image color and video smoke paths pass. Image/video rows resolve receiver-owned handles through DAR. The canonical-descriptor text/image/video façade rows pass with host-supplied qualification caps. Cancellation and a 100 ms façade deadline stop generation after one token; success, late cancellation, and deadline expiry revoke the media handle. Twenty fresh-process samples are recorded for image (median 234.776 ms) and video (169.005 ms). | Combined image+video is not implied. Preserve source-supported 100 ms video precision. The thinking-enabled image probe returned an incomplete preamble at the 24-token cap; the default template returns the expected color. Production bounds and production decoder qualification remain unqualified and are accepted local-use limitations under the owner decision. |
 | LFM3-Audio-2B | Exact generation rows can publish text and/or audio; output format is declared in the exact variant, media handles carry bounded bytes/sample count/duration, and publication is atomic. Canonical-descriptor `audio` and `text+audio` façade rows publish and read back under host-supplied qualification caps. An extended 384-token read-aloud probe published/read back 1,935,360 bytes at exactly 20,160 ms; it failed closed at the 20,000 ms cap before publication. Its text ended mid-repetition. Cancellation after staging discards both output modes; English phrase transcription, receiver-owned input resolution, and cooperative stop on a 100 ms façade deadline are also observed under qualification-only caps. Twenty fresh-process samples are recorded (median 120.039 ms). | No streaming/interleaving. The pure-tone description is inaccurate, and the model README's ASR system-role example is not represented by the current user-text-only request. The stress probe does not prove complete speech quality, a model maximum, production bounds, or complete modality/semantic coverage. |
-| LFM3-Omni-2B | Same generation and receiver-media contracts support only individually declared text/image/video/audio combinations and final text/audio outputs. Canonical-descriptor `audio` and `text+audio` façade rows publish and read back under host-supplied qualification caps. An extended 384-token read-aloud probe published/read back 337,920 bytes and 3,520 ms under the 20,160 ms temporary cap; the model stopped far earlier than Audio-2B. Cancellation after staging discards both output modes; English phrase transcription, receiver-owned input resolution, and cooperative stop on a 100 ms façade deadline are also observed under qualification-only caps. Twenty fresh-process samples are recorded (median 140.120 ms). | No inferred Cartesian product or millisecond frame-provenance claim. The stress probe does not prove complete speech quality or a model maximum. Production bounds and broader modality/semantic coverage remain unavailable. |
+| LFM3-Omni-2B | Same generation and receiver-media contracts support only individually declared text/image/video/audio combinations and final text/audio outputs. Canonical-descriptor `audio` and `text+audio` façade rows publish and read back under host-supplied qualification caps. An extended 384-token read-aloud probe published/read back 337,920 bytes and 3,520 ms under the 20,160 ms temporary cap; the model stopped far earlier than Audio-2B. Cancellation after staging discards both output modes; English phrase transcription, receiver-owned input resolution, and cooperative stop on a 100 ms façade deadline are also observed under qualification-only caps. Twenty fresh-process samples are recorded (median 140.120 ms). | No inferred Cartesian product or millisecond frame-provenance claim. The stress probe does not prove complete speech quality or a model maximum. Production bounds and broader modality/semantic coverage remain unqualified and are accepted local-use limitations under the owner decision. |
 | d1-2B | Answer mappings include choice, score, abstention, text/date extraction, numeric estimate with inclusive or quantile interval, option selection, ordinal rating, probability, and spatial values. Evidence binds to exact request parts; video evidence can be represented but is omitted when the source returns none. Live exact-checkpoint text `noul`, text+image choice/spatial localization, date extraction (including DAR-façade missing output with no value/evidence and zero found probability and one invalid date parsed as `parse_failed` with high found probability and a source-matching span), independent option selection, ordinal rating, and numeric estimate requests map to DAR values and source evidence. MPS/BF16 façade probes pass for text, image, video, and bounded numeric decisions, including loaded calibration verification and media revocation. Numeric `42` passes under `[0, 100]`/step 1 and `[0, 200]`/step 2; the same state returns `100` under `[0, 1000]`/step 10 through the façade. The adapter preserves this raw model value, so broad-range semantics remain unqualified. Late cancellation and synthetic post-return deadline expiry suppress results. | Preserve independent vs normalized probabilities, units, bounds, calibration material, presence/localization confidence, count/lower-bound and P(count≥k). Video and additional answer/evidence semantics remain open. |
 | d1-Omni-2B | The same typed decision/evidence contract supports text/JSON, image and audio inputs with exact question/result order and material-bound calibration. Live exact-checkpoint text `noul`, text+image choice, date extraction (including DAR-façade parsed value/span, missing output with no value/evidence and zero found probability, and one invalid date parsed as `parse_failed` with high found probability and a source-matching span), independent option selection, ordinal rating, bounded numeric estimation, and one spatial rectangle probe map to DAR answers; extraction evidence binds to the exact source span when a date exists. MPS/BF16 façade probes pass for image, audio, and bounded numeric decisions, including loaded calibration verification and media revocation. The explicit normalized full-box case returns a box whose right edge is 0.490 (expected 0.750); a terse instruction produced an under-width box as well. The earlier ±0.2 dimension checks admitted a poor box, so Omni spatial localization remains unqualified under the stricter edge check. Numeric `42` passes on `[0, 100]`/step 1 and `[0, 200]`/step 2; it returns `10` on `[0, 1000]`/step 10 and `7.874` on `[0, 1000]`/step 2, with raw host values preserved. Twenty fresh-process in-call deadline samples are recorded. | Video and unsupported audio interval evidence remain excluded. Ambiguous source-part association rejects. The same text content and audio yields a count of 3 in text state and 4 in a JSON object wrapper; the raw JSON-state interval `[3, 4]` has now been reproduced through the current DAR façade. Broader spatial cases, other malformed date forms, representation stability, broad numeric bounds, and other answer/evidence semantics remain open. |
 
@@ -377,8 +379,10 @@ docs and wheel build succeeded. The immutable candidate package is
   `abffd295b2842793996bdb84d8271d702dfdd975`, wheel SHA-256
   `04ff72983c0e56b5c6591e5315db0d6e75eecd5cf369da89562e1312a5cd61a6`.
 No generic contract-semantic or authority gap remains in the six mappings.
-Runtime/media/host facts remain qualification blockers, so all six profiles
-stay unresolved and unavailable. The candidate commit and package are
+At that provisional design checkpoint, runtime/media/host facts were still
+qualification blockers. The later 2026-12-02 owner decision supersedes that
+interim unavailable disposition and approves initial local inclusion with the
+limitations documented in the qualification record. The candidate commit and package are
 published on `dar-multimodal-candidate`; ADP-M3.1 consumes the immutable source
 revision below. No tag or release was created.
 
@@ -452,7 +456,7 @@ and documentation only for demonstrated behavior. Fakes must neither import
 optional runtimes nor download weights or call model services.
 
 Exit/evidence: observed expected RED failures followed by GREEN contract and
-integration tests for all six profile definitions, explicit unavailable states,
+integration tests for all six profile definitions, explicit admission states,
 installed wheel/import checks, existing adapter regression success, and matched
 DAR pins. Fake success establishes contract conformance; it does not advertise
 any runtime profile as qualified.
@@ -492,12 +496,12 @@ pins were downloaded and verified in the cache. This narrow operational
 authorization does not grant the adapter responsibility for downloading,
 resolving, or remotely loading model materials.
 
-Exit/evidence: six independently passing local qualification records, a DAR
-artifact that matches the adapter's declared dependency and lock, and an
-accurate published compatibility matrix before claiming all-six support.
-Failed/unavailable profiles remain explicitly unavailable with no fallback.
-A partial availability release needs an explicit scope/release decision; it
-cannot satisfy this feature's six-profile acceptance gate.
+Exit/evidence: per-profile local qualification records, a DAR artifact that
+matches the adapter's declared dependency and lock, and an accurate published
+compatibility matrix. The owner approved initial local inclusion of all six on
+2026-12-02 despite recorded semantic failures and incomplete production-bound
+evidence. Those limits remain explicit; this is not a claim of perfect accuracy
+or production qualification for arbitrary workloads.
 
 #### DAR package compatibility candidate — 2026-12-02
 
@@ -514,9 +518,10 @@ Representative MPS/BF16 façade probes now include all six profiles, with
 selected receiver-media resolution/revocation and Audio/Omni output rollback;
 the exact d1 rows and known semantic failures are recorded in
 [`qualification.md`](qualification.md). This closes dependency-artifact
-compatibility. M4.2 evidence and M4.4 availability decisions are recorded:
-all six profiles remain unavailable. The artifact does not establish a
-passing all-profile release.
+compatibility. M4.2 evidence and the M4.4 owner inclusion decision are recorded: all six
+profiles are enabled for initial local use with their known limitations. This
+does not establish perfect correctness, arbitrary workload fit, or production
+resource-bound qualification.
 
 ## TDD and validation strategy
 

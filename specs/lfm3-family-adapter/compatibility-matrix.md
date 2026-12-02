@@ -3,12 +3,12 @@
 ## Status
 
 This matrix records fake-backed contract support separately from runtime
-qualification outcomes. ADP-M4 evidence collection and availability review
-are complete: each of the six profiles is explicitly unavailable because its
-semantic or production-bound qualification is incomplete. No profile has
-passed the complete runtime, semantic, bounds, and release gate, and no
-six-profile support claim is made. Exact local evidence is in
-[`qualification.md`](qualification.md).
+qualification outcomes. On 2026-12-02, the owner approved all six profiles
+for inclusion in an initial local-use release despite the individual semantic
+misses recorded below. This admits profile selection; it does not claim
+perfect correctness, production-bound qualification, or arbitrary workload
+fit. Hosts should apply conservative bounds and review the exact local evidence
+in [`qualification.md`](qualification.md).
 
 The adapter package manifest consumes DAR 0.1.21 at immutable source revision
 [`dce4129baa7fa61013c4c73776670a829f984932`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/dce4129baa7fa61013c4c73776670a829f984932).
@@ -21,17 +21,17 @@ Audio audio publication, Omni text+audio publication, and a d1-Omni typed audio
 decision; all four Audio/Omni cancellation-after-stage output rollback probes
 also passed. The candidate wheel digest is recorded in the
 [qualification record](qualification.md). M4.2 evidence, M4.3 lifecycle
-evidence, and M4.4 unavailable decisions are recorded. Lifecycle observations
-remain within the approved host-owned runtime boundary. All six profiles
-remain unavailable.
+evidence, and the M4.4 owner inclusion decision are recorded. Lifecycle
+observations remain within the approved host-owned runtime boundary. All six
+profiles are enabled for local selection with accepted limitations.
 Representative successful one-inference MPS memory snapshots now cover all six
 profiles; maximum-bound, concurrent, and sustained-load fit remain unqualified.
 
 Fake-backed lifecycle coverage through DAR's installed public facade now
 includes invocation-scoped image resolution/revocation, final audio publication,
 cooperative cancellation before publication and after staging, staged-output
-rollback, and late text-result suppression. The test-only admission fixture
-restores each profile to unavailable. A fresh run against the installed DAR
+rollback, and late text-result suppression. The test-only admission fixture preserves the package's declared profile
+admission status. A fresh run against the installed DAR
 0.1.21 distribution pinned by `poetry.lock` passed **331 tests**; no LFM3
 runtime or weights were loaded. This verifies fake-backed contract compatibility
 with the declared dependency, not the DAR 0.3.0 host-limit behavior used by the
@@ -59,7 +59,7 @@ and observed outputs are in the [qualification record](qualification.md).
 The d1-2B broad numeric range still returns 100 for a source count of 42, and
 d1-Omni returns `[3, 4]` for identical audio under JSON state where text state
 returns 3; both failures were reproduced through this same façade path. The
-adapter preserves these typed raw results, so both profiles remain unavailable.
+adapter preserves these typed raw results, and both are accepted limitations under the owner-approved local inclusion decision.
 
 Audio and Omni `audio` and `text+audio` outputs also pass through the canonical
 DAR façade with host-supplied output bounds; all four rows publish and read back
@@ -82,8 +82,8 @@ receiver-owned media handles where present. Observed medians were:
 120.039 ms (Audio), and
 140.120 ms (Omni). The maximum observed Audio and Omni response intervals were
 326.102 ms and 343.763 ms. These are host observations, not hard or tail
-guarantees or production deadline settings; all profiles remain unavailable
-pending the complete qualification and release gate.
+guarantees or production deadline settings; the owner-approved inclusion does
+not establish production deadline settings or tail-latency guarantees.
 
 For d1-2B and d1-Omni, twenty fresh-process probes each expired a synthetic
 100 ms deadline during the synchronous SystemOne call. The adapter suppressed
@@ -96,12 +96,12 @@ the [qualification record](qualification.md#deadline-expiry-during-synchronous-d
 
 | Profile | Checkpoint revision | Candidate runtime | Contract-level inputs and outputs | Current disposition |
 | --- | --- | --- | --- | --- |
-| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Text → final text | Unavailable; arithmetic and factual smoke cases pass, but one number-only prompt includes a derivation and duplicate answer, while a stricter single-integer prompt returns the incorrect value `39` through the published DAR candidate. The documented Math & STEM sampling preset preserves the duplicate when thinking is disabled. Enabling thinking reaches the correct final `42` after 53–62 tokens but returns a long reasoning preamble; at 24 tokens it is incomplete. Broader semantic and bounds qualification remain. `5.26.0.dev0` failed controlled generation probes. |
-| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Text → text; text+image → text; text+video → text | Unavailable; red/blue/green image probes pass, blue/green through DAR image resolution; the synthetic video row also resolves a DAR receiver handle and revokes it on success/cancellation. Production decoding and media bounds remain. `5.26.0.dev0` failed controlled generation probes. Video timestamps are limited to source-supported 100 ms precision. |
-| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Text → text/audio/text+audio; text+audio → text | Unavailable; a 50,180-byte, 1,440 ms local synthetic speech input was transcribed exactly through DAR at the temporary 1,440 ms audio cap, with the weights-bound input handle revoked. A pure-tone description was inaccurate. A 384-token read-aloud probe published/read back 1,935,360 bytes (483,840 samples, 20,160 ms) at an exact test-only duration cap; the same output failed closed at 20,000 ms, before publication. The text ended mid-repetition. This is not a production bound or complete speech-quality result. Peak memory and broader modality/semantic qualification remain. Known media shape: mono float waveform at 16 kHz input and mono float at 24 kHz output. |
-| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Explicit source-backed input sets: text; text+image; text+video; text+audio; image+audio; video+audio; text+image+audio; text+video+audio. Final text/audio modes only where the profile variant declares them. | Unavailable; the same 50,180-byte, 1,440 ms local synthetic speech input was transcribed exactly through DAR at the temporary 1,440 ms audio cap, with the weights-bound input handle revoked. The same 384-token read-aloud probe published/read back 337,920 bytes (84,480 samples, 3,520 ms) under the 20,160 ms temporary cap; the model stopped far earlier than Audio-2B, so this does not establish a maximum output bound or complete speech quality. Peak memory, production limits, and broader modality/semantic qualification remain. Image+video and combinations with both image and video are not declared. No streaming or interleaved-output support is claimed. |
-| `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Text/JSON state, optionally image or video → typed answers | Unavailable; text/date extraction with source-span evidence, including the missing-date state through DAR with no value/evidence and zero found probability and one invalid date through DAR as `parse_failed` with high found probability and a matching evidence span; independent option selection, ordinal rating, spatial localization, and image/video choices have live synthetic probes. Numeric `42` passes on `[0, 100]`/step 1 and `[0, 200]`/step 2; `[0, 1000]`/step 10 returns `100` for the same inventory text. Twenty fresh-process 100 ms deadlines expired during the synchronous SystemOne call; the median expiry-to-suppression was 45.290 ms (range 34.014–179.779 ms), not a tail or latency guarantee. The adapter preserves raw model values. Profile descriptor pins [the revision's `calibration.json`](https://huggingface.co/LiquidAI/d1-2B/blob/a6bce774e6dde338dcc3036ceb5d91f78bf4c19e/calibration.json), SHA-256 `e534464458f485d800fe6cc896ac241590bbc8cd54f5af08f7b3064b0d884d69`. Broad numeric semantics, other malformed date forms, other answer kinds, and full bounds remain unresolved. No video evidence is returned unless the source supplies it. |
-| `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Text/JSON state, optionally image or audio → typed answers | Unavailable; profile descriptor pins [the revision's `calibration.json`](https://huggingface.co/LiquidAI/d1-Omni-2B/blob/51918b53052eacfd24062f99f13556c3c56fcf63/calibration.json), SHA-256 `182270f679ee9b8ead5d2d3f37ea5f297839126baaced22e4cd57d48cfaf1772`. Live probes cover date extraction including DAR-façade missing-date output with no value/evidence and zero found probability and one invalid date reported as `parse_failed` with high found probability and a source-matching span; independent option selection, ordinal rating, bounded numeric estimation, and one spatial rectangle case with an explicit normalized full-box instruction. The spatial answer showed sensitivity to instruction wording. Numeric `42` passes on `[0, 100]`/step 1 and `[0, 200]`/step 2, but returns `10` on `[0, 1000]`/step 10 and `7.874` on `[0, 1000]`/step 2; the adapter preserves the raw values. Identical state content plus audio yields a count of 3 in text form and 4 in a JSON object wrapper; the raw JSON-state interval is `[3, 4]`. Twenty fresh-process 100 ms deadlines expired during synchronous SystemOne calls; median expiry-to-suppression was 249.668 ms (range 204.205–422.306 ms), not a tail or latency guarantee. Broader spatial cases, other malformed date forms, numeric ranges, state-representation stability, and full bounds remain unresolved. Video input and audio interval evidence are excluded. See [qualification details](qualification.md#d1-omni-additional-typed-answer-probes--2026-12-02). |
+| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.23.0` | Text → final text | Approved by owner for inclusion (2026-12-02), with accepted limitations; arithmetic and factual smoke cases pass, but one number-only prompt includes a derivation and duplicate answer, while a stricter single-integer prompt returns the incorrect value `39` through the published DAR candidate. The documented Math & STEM sampling preset preserves the duplicate when thinking is disabled. Enabling thinking reaches the correct final `42` after 53–62 tokens but returns a long reasoning preamble; at 24 tokens it is incomplete. Broader semantic and bounds qualification remain. `5.26.0.dev0` failed controlled generation probes. |
+| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.23.0` | Text → text; text+image → text; text+video → text | Approved by owner for inclusion (2026-12-02), with accepted limitations; red/blue/green image probes pass, blue/green through DAR image resolution; the synthetic video row also resolves a DAR receiver handle and revokes it on success/cancellation. Production decoding and media bounds remain. `5.26.0.dev0` failed controlled generation probes. Video timestamps are limited to source-supported 100 ms precision. |
+| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Text → text/audio/text+audio; text+audio → text | Approved by owner for inclusion (2026-12-02), with accepted limitations; a 50,180-byte, 1,440 ms local synthetic speech input was transcribed exactly through DAR at the temporary 1,440 ms audio cap, with the weights-bound input handle revoked. A pure-tone description was inaccurate. A 384-token read-aloud probe published/read back 1,935,360 bytes (483,840 samples, 20,160 ms) at an exact test-only duration cap; the same output failed closed at 20,000 ms, before publication. The text ended mid-repetition. This is not a production bound or complete speech-quality result. Peak memory and broader modality/semantic qualification remain. Known media shape: mono float waveform at 16 kHz input and mono float at 24 kHz output. |
+| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Explicit source-backed input sets: text; text+image; text+video; text+audio; image+audio; video+audio; text+image+audio; text+video+audio. Final text/audio modes only where the profile variant declares them. | Approved by owner for inclusion (2026-12-02), with accepted limitations; the same 50,180-byte, 1,440 ms local synthetic speech input was transcribed exactly through DAR at the temporary 1,440 ms audio cap, with the weights-bound input handle revoked. The same 384-token read-aloud probe published/read back 337,920 bytes (84,480 samples, 3,520 ms) under the 20,160 ms temporary cap; the model stopped far earlier than Audio-2B, so this does not establish a maximum output bound or complete speech quality. Peak memory, production limits, and broader modality/semantic qualification remain. Image+video and combinations with both image and video are not declared. No streaming or interleaved-output support is claimed. |
+| `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Text/JSON state, optionally image or video → typed answers | Approved by owner for inclusion (2026-12-02), with accepted limitations; text/date extraction with source-span evidence, including the missing-date state through DAR with no value/evidence and zero found probability and one invalid date through DAR as `parse_failed` with high found probability and a matching evidence span; independent option selection, ordinal rating, spatial localization, and image/video choices have live synthetic probes. Numeric `42` passes on `[0, 100]`/step 1 and `[0, 200]`/step 2; `[0, 1000]`/step 10 returns `100` for the same inventory text. Twenty fresh-process 100 ms deadlines expired during the synchronous SystemOne call; the median expiry-to-suppression was 45.290 ms (range 34.014–179.779 ms), not a tail or latency guarantee. The adapter preserves raw model values. Profile descriptor pins [the revision's `calibration.json`](https://huggingface.co/LiquidAI/d1-2B/blob/a6bce774e6dde338dcc3036ceb5d91f78bf4c19e/calibration.json), SHA-256 `e534464458f485d800fe6cc896ac241590bbc8cd54f5af08f7b3064b0d884d69`. Broad numeric semantics, other malformed date forms, other answer kinds, and full bounds remain unresolved. No video evidence is returned unless the source supplies it. |
+| `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Text/JSON state, optionally image or audio → typed answers | Approved by owner for inclusion (2026-12-02), with accepted limitations; profile descriptor pins [the revision's `calibration.json`](https://huggingface.co/LiquidAI/d1-Omni-2B/blob/51918b53052eacfd24062f99f13556c3c56fcf63/calibration.json), SHA-256 `182270f679ee9b8ead5d2d3f37ea5f297839126baaced22e4cd57d48cfaf1772`. Live probes cover date extraction including DAR-façade missing-date output with no value/evidence and zero found probability and one invalid date reported as `parse_failed` with high found probability and a source-matching span; independent option selection, ordinal rating, bounded numeric estimation, and one spatial rectangle case with an explicit normalized full-box instruction. The spatial answer showed sensitivity to instruction wording. Numeric `42` passes on `[0, 100]`/step 1 and `[0, 200]`/step 2, but returns `10` on `[0, 1000]`/step 10 and `7.874` on `[0, 1000]`/step 2; the adapter preserves the raw values. Identical state content plus audio yields a count of 3 in text form and 4 in a JSON object wrapper; the raw JSON-state interval is `[3, 4]`. Twenty fresh-process 100 ms deadlines expired during synchronous SystemOne calls; median expiry-to-suppression was 249.668 ms (range 204.205–422.306 ms), not a tail or latency guarantee. Broader spatial cases, other malformed date forms, numeric ranges, state-representation stability, and full bounds remain unresolved. Video input and audio interval evidence are excluded. See [qualification details](qualification.md#d1-omni-additional-typed-answer-probes--2026-12-02). |
 
 All four declared Omni audiovisual input combinations—image+audio and
 video+audio, each with and without a text part—now have exact checkpoint
@@ -147,12 +147,13 @@ claim.
   requests fail closed. d1-Omni does not accept video. The adapters do not
   invent media evidence absent from model output.
 
-## Host-owned unknowns and qualification gate
+## Host-owned unknowns and accepted qualification limits
 
 The pinned calibration JSON digest in each d1 descriptor is a source identity
 declaration, not evidence that a host-loaded runtime actually used that file.
-ADP-M4 must verify the loaded association before either profile becomes
-available.
+ADP-M4 probes verified association for the recorded canonical calls. This
+owner-approved local inclusion does not qualify untested runtime associations
+or bounds.
 
 Host-loaded model, processor, decoder, and codec identities remain assertions
 until the host supplies evidence. Qualification-only host probes record
@@ -164,5 +165,6 @@ invocation media revocation, late-result suppression, bounded publication,
 result validation, and cleanup for DAR-owned invocation state. No forced
 interruption or runtime memory reclamation guarantee is made.
 
-All profiles remain unavailable until ADP-M4 records independent passing
-qualification evidence and the release decision is approved.
+The owner approved all six profiles for initial local inclusion on 2026-12-02.
+The recorded evidence and accepted limitations define the current scope; they
+do not certify every declared modality/answer case or production workload.

@@ -1,7 +1,7 @@
 """Exact identity and capability declarations for the six LFM3 checkpoints.
 
-The declarations describe mapped targets, not qualified runtime support. All
-profiles remain unavailable until independently qualified under ADP-M4.
+All six profiles are admitted for owner-approved local use. Their qualification
+records retain known semantic misses and bounds that have not been established.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from dynamic_agent_runner import (
 
 
 class LFM3ProfileUnavailableError(RuntimeError):
-    """Raised before dispatch when a profile has not passed qualification."""
+    """Raised before dispatch when a profile has not been admitted for use."""
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class LFM3Profile:
     revision: str
     runtime_candidate: str
     descriptor: ModelAdapterDescriptor
-    available: bool = False
+    available: bool
 
 
 _LIMITS = ModelAdapterLimits()
@@ -192,7 +192,9 @@ def _make_profile(profile_id: str, model_id: str, revision: str,
         ),
         contract_version="0.1.21",
     )
-    return LFM3Profile(profile_id, model_id, revision, runtime, descriptor)
+    return LFM3Profile(
+        profile_id, model_id, revision, runtime, descriptor, available=True
+    )
 
 
 LFM3_PROFILES = MappingProxyType({
@@ -225,6 +227,6 @@ def require_available_profile(profile: LFM3Profile, runtime: Any,
         raise ModelAdapterContractError("LFM3 host binding identity mismatch")
     if not profile.available:
         raise LFM3ProfileUnavailableError(
-            f"LFM3 profile {profile.profile_id} is unavailable pending qualification"
+            f"LFM3 profile {profile.profile_id} is unavailable"
         )
     return runtime

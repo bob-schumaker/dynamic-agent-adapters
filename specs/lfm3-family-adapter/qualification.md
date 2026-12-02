@@ -2,6 +2,16 @@
 
 ## Status
 
+- **Owner decision (2026-12-02): approved by owner for inclusion.** Any
+  dated statement below that describes a profile as unavailable records the
+  then-current assessment and is superseded by this owner decision. All six
+  locally exercised profiles are admitted for initial local use despite the
+  individual semantic misses recorded below. These are accepted limitations,
+  not evidence of complete failure. This decision does not establish
+  production resource bounds, arbitrary workload fit, or perfect correctness.
+  Hosts should set conservative invocation bounds and review the profile's
+  specific observed limitations before use.
+
 - ADP-M4 was approved by the user on 2026-12-01.
 - The user confirmed LFM Open License acceptance and explicitly authorized
   downloading the six exact pinned snapshots into the Hugging Face cache.
@@ -17,7 +27,7 @@
   recorded. A non-silent synthetic speech fixture now covers all four Omni
   image/video+audio combinations; spoken `Blue` was recovered despite red
   visual input. Semantic misses and unqualified bounds remain explicit
-  availability blockers. Controlled A/B probes isolated the LFM3-1.7B and VL
+  accepted limitations. Controlled A/B probes isolated the LFM3-1.7B and VL
   output failures to Transformers `5.26.0.dev0`; both now pass through the
   actual adapter translation on `5.23.0` with MPS/BF16. Both d1 adapters now
   pass real text and JSON `noul`, text/JSON+image choices, d1-2B text/JSON+video,
@@ -37,7 +47,8 @@
   pure tone remains wrong.
   Both adapters also
   normalize and stage final audio through an in-memory publisher. Broader
-  semantics and production bounds remain unqualified, so no profile passes.
+  semantics and production bounds remain unqualified. The owner approved
+  inclusion with these limitations; no claim of complete qualification is made.
 - M4.3 is complete within the approved host-owned runtime boundary. Exact local
   cancellation now stops generation for all four LFM3 profiles and
   suppresses late d1 results for both decision profiles.
@@ -67,11 +78,13 @@
   the same exact source revision. Installed `direct_url.json` records matching
   requested and resolved SHA values; the adapter suite passes 331 tests and
   its Ruff check passes. This closes dependency-artifact compatibility.
-- M4.4 is complete: the compatibility matrix records all six profiles as
-  unavailable because semantic or production-bound qualification is
-  incomplete. No all-six support claim is made. AC-007 is not satisfied as a
-  support/release claim; the recorded inferences do not approve advertising
-  the profiles.
+- M4.4 owner disposition (2026-12-02): all six profiles are **approved by
+  owner for inclusion** in the initial local-use release. The owner accepts
+  the recorded individual semantic failures and incomplete production-bound
+  qualification as limitations. Profiles are enabled for local selection;
+  the evidence below remains the boundary of what has actually been tested.
+  This is not a claim that every inference is correct or that the profiles
+  meet arbitrary production workloads or resource bounds.
 
 ## Host preflight — 2026-12-01
 

@@ -7,7 +7,9 @@
   ADP-M3 exit. ADP-M4 was separately approved on 2026-12-01; its preflight is
   recorded in [`qualification.md`](qualification.md). ADP-M4 execution is
   authorized; M4.0–M4.1 setup and M4.2–M4.4 evidence/availability review are
-  complete. All six outcomes are unavailable, with blockers recorded below.
+  complete. On 2026-12-02, the owner approved all six profiles for initial
+  local inclusion; observed failures and unqualified bounds remain documented
+  limitations.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
   adapter implementation, followed by the separately approved ADP-M4
   qualification tasks below. See [`qualification.md`](qualification.md) for
@@ -22,9 +24,9 @@
   responsiveness. DAR signals cancellation, revokes invocation media access,
   suppresses late results, and owns staged publication and DAR-owned cleanup.
   This contract does not promise forced interruption of trusted inference.
-- Availability: all six profiles are explicitly unavailable under the
-  completed ADP-M4 review. No support claim is made while semantic or
-  production-bound qualification remains incomplete.
+- Availability: all six profiles are enabled for initial local use by owner
+  decision (2026-12-02). Individual semantic misses and unqualified production
+  bounds are accepted limitations, not claims of complete qualification.
 - Regression recheck (2026-12-02): the adapter full suite passed **331 tests**
   against the current adapter source and a temporary installed wheel built from
   the current DAR checkout. The runner full suite passed **3063 tests**, with
@@ -398,7 +400,8 @@ remain unavailable pending their separate qualification evidence.
   exact commands, and output limits are recorded in `qualification.md`.
 - The probes do not complete M4.2 for Audio, d1, resource bounds, or all
   declared combinations. M4.3 lifecycle and M4.4 release decision remain open;
-  all six profiles remain unavailable.
+  all six profiles are approved by owner for initial local inclusion, with
+  known limitations recorded.
 
 ## ADP-M3 exit gate
 
@@ -477,7 +480,8 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     return the spoken `Blue` despite red visual input. This replaces the
     earlier silent-audio-only witness for those combinations. Known semantic
     misses, unsupported bounds, and production-decoder gaps are captured as
-    unavailable outcomes; no profile passes the full availability gate.
+    observed outcomes and limitations; the owner approved inclusion despite
+    individual semantic misses and incomplete production-bound evidence.
     Controlled A/B probes isolated LFM3-1.7B incoherent
     text and repeated VL output to Transformers 5.26.0.dev0. Under 5.23.0,
     the 1.7B adapter returns the expected arithmetic value `42` for two
@@ -724,7 +728,8 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     Audio/Omni input probes imported current runner source directly. All passed
     under qualification-only host caps. VL and audio-input media handles were
     revoked; generated audio bytes were read back and verified. All six
-    profiles remain unavailable. An earlier stale
+    profiles are approved by owner for initial local inclusion despite the
+    recorded limitations. An earlier stale
     same-version wheel lacked the admission fix, and the first current-source
     audio-output probe exposed the missing publisher-limit propagation; both
     environment and runner defects are now addressed. This closes canonical
@@ -756,25 +761,25 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     in-call deadline suppression are recorded for both d1 profiles.
     Cancellation-after-stage discarded staged output for all
     four Audio/Omni output variants. M4.2 records all observed semantic and
-    bounds outcomes; M4.3 lifecycle evidence is complete. All six profiles
-    are explicitly unavailable in the compatibility matrix, and no
-    six-profile support claim is made. Exact commit, digest, probe
+    bounds outcomes; M4.3 lifecycle evidence is complete. On 2026-12-02 the
+    owner approved all six profiles for initial local inclusion with these
+    recorded limitations. Exact commit, digest, probe
     outputs, and limitations are in `qualification.md` and the
     [compatibility matrix](compatibility-matrix.md).
   - Spec: AC-001/005/007/008.
   - Plan: ADP-M4 exit/evidence.
   - Depends on: M4.0–M4.3.
   - Evidence: link each profile to its complete qualification record and
-    record an explicit pass/unavailable decision. Claim all-six support only
-    when all six independently pass; a partial release requires a separate
-    explicit scope/release decision. Reconcile `pyproject.toml` and
-    `poetry.lock` with the consumable DAR artifact used for qualification;
+    record an explicit qualification outcome and owner release disposition.
+    The 2026-12-02 owner decision approves initial local inclusion despite the
+    recorded semantic failures and incomplete production-bound evidence.
+    Reconcile `pyproject.toml` and `poetry.lock` with the consumable DAR artifact used for qualification;
     an isolated wheel from local runner source does not prove the declared
     upstream dependency can install and support the qualified path.
   - Validation: check the compatibility matrix against all six records and
-    ensure the declared DAR source matches the validated artifact and no
-    profile is advertised available without passing evidence and its release
-    decision.
+    ensure the declared DAR source matches the validated artifact, the profile's
+    current inclusion status matches the owner decision, and the documented
+    limitations remain visible.
 
 Known repository validation commands (run only after task approval and hard
 gates):

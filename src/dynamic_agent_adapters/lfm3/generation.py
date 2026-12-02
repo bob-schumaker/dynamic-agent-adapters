@@ -152,7 +152,7 @@ class LFM3GenerationAdapter:
     ) -> ModelGenerationResult:
         if not self.profile.available:
             raise LFM3ProfileUnavailableError(
-                f"LFM3 profile {self.profile.profile_id} is unavailable pending qualification"
+                f"LFM3 profile {self.profile.profile_id} is unavailable"
             )
         return self._generate_profile_call(request, context)
 

@@ -9,7 +9,6 @@ from dynamic_agent_runner import ModelAdapterContractError, ModelModality
 
 from dynamic_agent_adapters.lfm3 import (
     LFM3_PROFILES,
-    LFM3ProfileUnavailableError,
     get_lfm3_profile,
     require_available_profile,
 )
@@ -25,7 +24,7 @@ EXPECTED = {
 }
 
 
-def test_six_exact_profiles_have_pinned_identity_and_are_unavailable() -> None:
+def test_six_exact_profiles_have_pinned_identity_and_are_owner_approved() -> None:
     assert set(LFM3_PROFILES) == set(EXPECTED)
     for profile_id, (model_id, revision) in EXPECTED.items():
         profile = get_lfm3_profile(profile_id)
@@ -36,7 +35,7 @@ def test_six_exact_profiles_have_pinned_identity_and_are_unavailable() -> None:
             model_id,
             revision,
         )
-        assert profile.available is False
+        assert profile.available is True
         assert profile.descriptor.profile.permitted_uses == frozenset({"workflow"})
         assert profile.descriptor.profile.variants
 
@@ -146,7 +145,7 @@ def test_unknown_names_and_mismatched_identity_fail() -> None:
         )
 
 
-def test_unavailable_and_counterfeit_profiles_are_denied_before_host_call() -> None:
+def test_owner_approved_profile_is_admitted_and_counterfeit_is_denied() -> None:
     class HostRuntime:
         called = False
 
@@ -156,14 +155,13 @@ def test_unavailable_and_counterfeit_profiles_are_denied_before_host_call() -> N
 
     runtime = HostRuntime()
     profile = get_lfm3_profile("lfm3-1.7b")
-    with pytest.raises(LFM3ProfileUnavailableError, match="pending qualification"):
-        require_available_profile(
-            profile,
-            runtime,
-            model_id=profile.model_id,
-            revision=profile.revision,
-            runtime_id=profile.runtime_candidate,
-        )
+    assert require_available_profile(
+        profile,
+        runtime,
+        model_id=profile.model_id,
+        revision=profile.revision,
+        runtime_id=profile.runtime_candidate,
+    ) is runtime
     assert runtime.called is False
 
     counterfeit = replace(profile, available=True)

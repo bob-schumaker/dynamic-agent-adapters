@@ -7,9 +7,11 @@
 - Artifact type: proposed adapter feature specification
 - Status: Approved; fake-backed implementation and validation complete.
   AC-009 is closed by owner and does not block ADP-M3 exit. ADP-M4 was
-  approved on 2026-12-01; evidence collection and availability review are
-  complete. All six profiles remain unavailable pending evidence that clears
-  their semantic and production-bound qualification gaps.
+  approved on 2026-12-01; evidence collection is complete. On 2026-12-02,
+  the owner approved all six profiles for initial local use with recorded
+  semantic misses and unqualified production bounds accepted as limitations.
+  This is not a claim of perfect accuracy, general production readiness, or
+  qualification outside the documented host and probe conditions.
 - Owner: dynamic-agent-adapters model-family boundary
 - Date: 2026-11-30
 - DAR dependency: `dynamic-agent-runner` spec
@@ -136,7 +138,11 @@ Checkpoint sources: [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B),
 - **AC-007:** At least one locally executable, explicitly documented runtime is
   qualified for each of the six profiles before claiming six-variant support.
   Any hardware-specific live qualification is a separately recorded acceptance
-  gate, not a unit-test dependency.
+  gate, not a unit-test dependency. Owner disposition (2026-12-02): all six
+  profiles are approved for initial local inclusion despite individual
+  semantic misses and incomplete production-bound coverage. These limitations
+  must remain visible; inclusion does not imply a 100% correctness guarantee or
+  unbounded/production qualification.
 - **AC-008:** The six model profiles and processor-specific implementation
   details remain outside DAR core; the adapter exercises only DAR's approved
   public contracts.
