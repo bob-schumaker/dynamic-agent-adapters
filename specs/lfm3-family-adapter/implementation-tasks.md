@@ -588,8 +588,14 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     these one-run probes do not measure cancellation response during generation.
     Runner commit `0d76b335` corrected host effective-limit fallback. The
     façade probe scripts now use canonical descriptors and pass qualification
-    caps as host `effective_limits`; previously recorded façade observations
-    used cloned descriptors and need an MPS rerun to verify this path.
+    caps as host `effective_limits`. On 2026-12-02, rebuilt the isolated DAR
+    0.3.0 wheel from runner revision `50a1890e` and reran the 1.7B and VL
+    façade calls on MPS/BF16. Both passed admission and invocation with the
+    canonical descriptors; VL's receiver-owned image handle was revoked, and
+    both profiles remained unavailable. The initial rerun against the stale
+    same-version wheel failed before dispatch because it lacked the host-limit
+    fallback; rebuilding the wheel resolved that environment mismatch. This
+    closes the canonical host-limit façade rerun item for these two rows only.
   - Spec: FR-008; AC-005/007.
   - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
   - Depends on: M4.1 and M4.2.
