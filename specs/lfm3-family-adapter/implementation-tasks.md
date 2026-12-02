@@ -120,11 +120,13 @@ under ADP-M3.1; do not guess or substitute a revision.
 - Status: complete (2026-12-01). Added
   `tests/test_dar_public_contract_exports.py`. It failed against the old DAR
   pin, then passed against the candidate wheel and installed immutable Git
-  revision. `pyproject.toml`, `poetry.lock`, and CI use
-  `f4a1836c3665e6bd487c01b29c9e7713d2c4621d`. Poetry 2.5.2 reports DAR
-  0.1.21; installed `direct_url.json` confirms the requested and resolved
-  commit, including the cooperative-cancellation classification fix.
-  Distribution metadata and wheel digest are recorded in the [plan](plan.md).
+  revision. At this checkpoint, `pyproject.toml`, `poetry.lock`, and CI used
+  `f4a1836c3665e6bd487c01b29c9e7713d2c4621d`. M4.4 later advanced all three
+  pins to `dce4129baa7fa61013c4c73776670a829f984932`; current install evidence
+  is recorded in the M4.4 section below. Poetry 2.5.2 reports DAR 0.1.21;
+  installed `direct_url.json` confirmed the requested and resolved commit,
+  including the cooperative-cancellation classification fix. Distribution
+  metadata and wheel digest are recorded in the [plan](plan.md).
 - Spec: FR-004/005/007; AC-008.
 - Plan: ADP-M3 hard dependency gate; DAR-M5.
 - Files: `pyproject.toml`, `poetry.lock`, `.github/workflows/ci.yml`,
@@ -642,18 +644,22 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     failed or indeterminate cleanup keeps that profile unavailable.
 - [ ] M4.4 [release gate] Reconcile the compatibility matrix and record each
   profile's availability decision.
-  - Status: in progress. A local candidate based on the published DAR 0.1.21
-    branch includes the focused host-limit fallback and staged-output fixes.
-    Its source passed the full runner suite (3,196 passed, 4 skipped, 7
-    deselected) and Ruff; its wheel passed 39 focused runner execution tests
-    and the adapter suite passed 331 tests. Representative canonical MPS/BF16
+  - Status: in progress. Runner candidate
+    `dce4129baa7fa61013c4c73776670a829f984932` is now published as a
+    fast-forward on the DAR candidate branch. Its `0.1.21` wheel passed the
+    full runner suite (3,196 passed, 4 skipped, 7 deselected) and Ruff. The
+    adapter's `pyproject.toml`, `poetry.lock`, and CI now pin this exact SHA;
+    Poetry's installed `direct_url.json` records matching requested and
+    resolved revisions, and the adapter suite passes 331 tests with Ruff.
+    The wheel SHA-256 and commands are recorded in `qualification.md`.
+    Representative canonical MPS/BF16
     façade probes passed for text, VL video, Audio audio output, Omni
     text+audio output, and one d1-Omni typed audio decision. Post-return and
     in-call deadline suppression are recorded for both d1 profiles.
     Cancellation-after-stage discarded staged output for all
-    four Audio/Omni output variants. The candidate remains unpublished;
-    the adapter lock still names the published base revision. Exact commit,
-    digest, probe outputs, and limitations are in `qualification.md` and the
+    four Audio/Omni output variants. M4.4 remains open for unresolved M4.2/M4.3
+    evidence and explicit availability decisions. Exact commit, digest, probe
+    outputs, and limitations are in `qualification.md` and the
     [compatibility matrix](compatibility-matrix.md).
   - Spec: AC-001/005/007/008.
   - Plan: ADP-M4 exit/evidence.

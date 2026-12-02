@@ -9,22 +9,19 @@ acceptance confirmed; initial runtime and modality probes are recorded in
 [`qualification.md`](qualification.md). No profile has passed the complete
 runtime/lifecycle release gate.
 
-The adapter package manifest currently consumes DAR 0.1.21 at immutable source revision
-[`f4a1836c3665e6bd487c01b29c9e7713d2c4621d`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/f4a1836c3665e6bd487c01b29c9e7713d2c4621d).
-The canonical host-limit probes initially used a locally built DAR 0.3.0 wheel
-from runner commit `eabc9c30`. A later compatibility candidate was assembled
-on top of the published 0.1.21 branch, built as a wheel, and passed the full
-runner suite (3,196 passed, 4 skipped, 7 deselected), 331 adapter tests, and
-representative host MPS/BF16 façade
-probes for LFM3 text, VL video, Audio audio publication, Omni text+audio
-publication, and a d1-Omni typed audio decision. All four Audio/Omni
-cancellation-after-stage output rollback probes passed through the same wheel.
-The candidate commit and wheel digest are recorded in the
-[qualification record](qualification.md).
-That candidate is local and unpublished; `pyproject.toml`, `poetry.lock`, and
-CI still pin the published base revision. M4.4 remains open until the exact
-candidate revision is consumable from the declared GitHub source and the
-adapter lock is validated against it.
+The adapter package manifest consumes DAR 0.1.21 at immutable source revision
+[`dce4129baa7fa61013c4c73776670a829f984932`](https://github.com/bob-schumaker/dynamic-agent-runner/tree/dce4129baa7fa61013c4c73776670a829f984932).
+The candidate is published on the DAR multimodal branch; `pyproject.toml`,
+`poetry.lock`, and CI pin the same revision. The installed Poetry distribution's
+`direct_url.json` records matching requested and resolved commits. Its wheel
+passed the full runner suite (3,196 passed, 4 skipped, 7 deselected), Ruff, and
+331 adapter tests. Canonical MPS/BF16 façade probes cover LFM3 text, VL video,
+Audio audio publication, Omni text+audio publication, and a d1-Omni typed audio
+decision; all four Audio/Omni cancellation-after-stage output rollback probes
+also passed. The candidate wheel digest is recorded in the
+[qualification record](qualification.md). M4.4 remains open for M4.2/M4.3
+qualification and the per-profile release decisions; all six profiles remain
+unavailable.
 
 Fake-backed lifecycle coverage through DAR's installed public facade now
 includes invocation-scoped image resolution/revocation, final audio publication,

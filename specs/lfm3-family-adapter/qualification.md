@@ -48,6 +48,17 @@
   fresh-process samples per LFM3 deadline path are recorded below. They improve
   the observed distribution but do not characterize worst-case or tail timing.
   Broader cleanup evidence remains pending.
+- M4.4 dependency-artifact check (2026-12-02): runner commit
+  `dce4129baa7fa61013c4c73776670a829f984932` was pushed as a fast-forward to
+  the existing DAR candidate branch. Its `0.1.21` wheel SHA-256 is
+  `5f70f5db39544d88b256d8f486276074c38b73f9b0d3b80be929fb547925f608`.
+  The candidate full runner suite passed (3,196 passed, 4 skipped, 7
+  deselected), Ruff passed, and the adapter's Poetry update/install resolves
+  the same exact source revision. Installed `direct_url.json` records matching
+  requested and resolved SHA values; the adapter suite passes 331 tests and
+  its Ruff check passes. This closes dependency-artifact compatibility, not
+  profile qualification or release. M4.4 remains in progress pending M4.2,
+  M4.3, and explicit per-profile availability decisions.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01

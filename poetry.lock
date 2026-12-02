@@ -910,8 +910,8 @@ von = ["torch (>=2.9.0,<3.0.0)", "transformers (>=5.0.0,<6.0.0)", "von-sdk @ git
 [package.source]
 type = "git"
 url = "https://github.com/bob-schumaker/dynamic-agent-runner.git"
-reference = "f4a1836c3665e6bd487c01b29c9e7713d2c4621d"
-resolved_reference = "f4a1836c3665e6bd487c01b29c9e7713d2c4621d"
+reference = "dce4129baa7fa61013c4c73776670a829f984932"
+resolved_reference = "dce4129baa7fa61013c4c73776670a829f984932"
 
 [[package]]
 name = "fastuuid"
@@ -4606,4 +4606,4 @@ mlx = ["mlx-lm"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<3.14.1 || >3.14.1,<3.15"
-content-hash = "3185b1e9eabb45b0d125b93500c9cf42e2f15002739949556b9cbd34035eb5c8"
+content-hash = "8aded04b7afd684822d39cae1cae969c5aae5a8e25210deb5efc4ffe78c2be23"
