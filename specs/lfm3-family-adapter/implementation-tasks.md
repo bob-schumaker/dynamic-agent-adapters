@@ -5,10 +5,13 @@
 - State: ADP-M2.1/ADP-M3.1 and fake-backed ADP-M3.2–3.7 implementation and
   verification are complete. AC-009 is closed by owner and no longer blocks
   ADP-M3 exit. ADP-M4 was separately approved on 2026-12-01; its preflight is
-  recorded in [`qualification.md`](qualification.md).
+  recorded in [`qualification.md`](qualification.md). ADP-M4 execution is
+  authorized but its entry gate is unmet: exact local snapshots and host/license
+  acceptance are not confirmed.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
-  adapter implementation. ADP-M4 is outside this list and was separately
-  approved on 2026-12-01; see [`qualification.md`](qualification.md).
+  adapter implementation, followed by the separately approved ADP-M4
+  qualification tasks below. See [`qualification.md`](qualification.md) for
+  current material and host evidence.
 - Inputs: approved [spec](spec.md), [plan](plan.md), discovery/design
   [tasks](tasks.md), and the committed DAR plan at
   `../dynamic-agent-runner/specs/multimodal-model-adapter-contracts/plan.md`.
@@ -342,8 +345,80 @@ Require all six explicit definitions, fake-backed DAR integration coverage,
 installed wheel/import checks, all existing adapter regressions, strict
 docs/scaffold checks, and synchronized immutable DAR pins. AC-009 is closed by
 owner and is not an ADP-M3 exit blocker. Fake success proves contract
-translation only. ADP-M3 does not mark any profile available and does not
-authorize ADP-M4 live qualification.
+translation only. ADP-M3 does not mark any profile available or satisfy the
+separate ADP-M4 qualification gate.
+
+## ADP-M4 — Local runtime qualification
+
+ADP-M4 was separately approved by the user on 2026-12-01. Qualification may
+begin only after M4.0's local-material and host/license entry gate passes. These
+tasks do not acquire or download model assets, use a remote-loading fallback,
+or change profile availability before M4.4 records its evidence and release
+decision. Ordinary pytest/CI remains fake-only.
+
+- [ ] M4.0 [entry gate] Admit the six exact local checkpoint snapshots and
+  confirm host/license acceptance.
+  - Spec: FR-010; AC-001/005/007.
+  - Plan: ADP-M4 entry/exit gate.
+  - Depends on: user-approved ADP-M4 and ADP-M3 exit evidence.
+  - Evidence: each exact pinned revision is present locally, with material
+    identity recorded in the host's private record; the host/license owner
+    confirms acceptance and entitlement under the applicable LFM Open License
+    terms. Record only approved identifiers in repository evidence; do not
+    commit private host paths or credentials.
+  - Validation: compare local snapshot identities with the six pinned values
+    in `qualification.md` and record the owner's acceptance confirmation. If
+    either condition is missing, stop qualification and leave all profiles
+    unavailable.
+- [ ] M4.1 [qualification setup] Freeze per-runtime dependencies and exact
+  host-loaded object bindings.
+  - Spec: FR-003/007; AC-005/007/008.
+  - Plan: ADP-M4 per-profile evidence.
+  - Depends on: M4.0.
+  - Evidence: per profile, record Python/platform, runtime and reproducible
+    dependency lock, hardware/device, checkpoint and executable-code digests,
+    and the already-loaded model/processor/tokenizer/codec objects required by
+    its source-backed invocation. No adapter-owned loader is introduced.
+  - Validation: reproduce imports in the pinned environment, verify that the
+    host-provided objects are associated with the admitted local material, and
+    record exact commands and outputs. Import/MPS smoke evidence alone does
+    not complete this task.
+- [ ] M4.2 [qualification] Exercise each profile's declared synthetic
+  modality cases against its exact local material.
+  - Spec: FR-002–007; AC-001–005/007.
+  - Plan: ADP-M4 per-profile evidence and profile feasibility records.
+  - Depends on: M4.1.
+  - Evidence: expected and observed normalized outputs, supported and denied
+    modality combinations, effective input/output bounds, and model fit for
+    each profile. Audio and omni include final audio-output evidence where
+    advertised; both d1 profiles prove typed answer and calibration/evidence
+    semantics.
+  - Validation: use local synthetic inputs only; record exact invocation
+    commands, outputs, failures, and environment. Do not use user media or
+    remote inference.
+- [ ] M4.3 [qualification] Verify cooperative lifecycle and publication
+  behavior for every profile.
+  - Spec: FR-008; AC-005/007.
+  - Plan: ADP-M4 lifecycle evidence and the approved DAR host/runtime boundary.
+  - Depends on: M4.1 and M4.2.
+  - Evidence: cancellation/deadline signaling, runtime cooperative response,
+    late-result suppression, host cleanup, and permitted final-output
+    publication for each terminal case. Do not claim forced interruption of
+    trusted in-process inference or runtime-memory reclamation.
+  - Validation: record exact checks and host observations for each profile;
+    failed or indeterminate cleanup keeps that profile unavailable.
+- [ ] M4.4 [release gate] Reconcile the compatibility matrix and record each
+  profile's availability decision.
+  - Spec: AC-001/005/007/008.
+  - Plan: ADP-M4 exit/evidence.
+  - Depends on: M4.0–M4.3.
+  - Evidence: link each profile to its complete qualification record and
+    record an explicit pass/unavailable decision. Claim all-six support only
+    when all six independently pass; a partial release requires a separate
+    explicit scope/release decision.
+  - Validation: check the compatibility matrix against all six records and
+    ensure no profile is advertised available without passing evidence and its
+    release decision.
 
 Known repository validation commands (run only after task approval and hard
 gates):
@@ -365,7 +440,10 @@ and host evidence.
 
 ## Approval
 
-The user approved this list on 2026-12-01. DAR dependency gates passed and
-ADP-M2.1/ADP-M3.1 and fake-backed M3.2–3.7 work are complete. The user closed
-AC-009 by owner on 2026-12-01; the historical evidence gap is documented and
-is no longer an ADP-M3 exit item. ADP-M4 qualification is not authorized.
+The user approved this implementation list on 2026-12-01 and separately
+approved ADP-M4 on 2026-12-01. DAR dependency gates passed and ADP-M2.1/
+ADP-M3.1 and fake-backed M3.2–3.7 work are complete. The user closed AC-009 by
+owner on 2026-12-01; the historical evidence gap is documented and is no longer
+an ADP-M3 exit item. ADP-M4 is authorized; its qualification tasks remain
+incomplete until local materials, host/license acceptance, per-profile evidence,
+and release decisions are recorded.
