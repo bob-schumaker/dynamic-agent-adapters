@@ -303,6 +303,17 @@ This demonstrates local wheel compatibility for representative host-limit and
 publication paths. It does not make the unpublished revision installable from
 the declared GitHub source and does not close M4.4.
 
+The candidate wheel also passed cancellation-after-stage rollback probes for
+Audio `audio` and Omni `text+audio`: both staged outputs were discarded, host
+models remained bound, profiles stayed unavailable, and measured response
+intervals were 0.997 ms and 0.863 ms respectively. These are single-run host
+observations, not timing guarantees. Exact commands:
+
+```bash
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-audio-2b --dar-facade --cancel-after-stage
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_output.py lfm3-omni-2b --output-mode text+audio --dar-facade --cancel-after-stage
+```
+
 The local candidate was formed by cherry-picking runner commits `0d76b335`,
 `50a1890e`, and `eabc9c30` onto the published candidate. Reproducible package
 checks (the first three commands run from the adapter repository root and the
