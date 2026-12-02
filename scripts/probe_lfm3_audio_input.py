@@ -269,6 +269,13 @@ def _run_through_dar_facade(  # noqa: C901 - probe execution and reporting bound
         if args.audio_wav
         else "1 s mono 16 kHz 440 Hz sine",
         "output": result.text,
+        "audio_input_bytes": len(payload),
+        "audio_duration_ms": duration_ms,
+        "qualification_caps": {
+            "max_input_bytes": limits.max_input_bytes,
+            "max_audio_duration_ms": limits.max_audio_duration_ms,
+            "max_output_tokens": limits.max_output_tokens,
+        },
         "dar_facade": True,
         "input_media_revoked": True,
         "qualification_only_limits": True,

@@ -469,12 +469,34 @@ PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/
 PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --audio-wav /private/tmp/lfm3-audio-asr.wav --prompt 'Transcribe the spoken English words exactly.' --dar-facade
 ```
 
-The recording is 1,440 ms and 46,084 bytes. The façade used temporary
+The recording is 1,440 ms and 50,180 bytes. The façade used temporary
 qualification caps of 65,536 input bytes, four input parts, the measured audio
 duration, one audio item, 96 output tokens, and 16,384 output/result bytes.
 These runs show a successful speech-recognition case for both profiles; they
 do not resolve the pure-tone description failure or qualify broader audio
 understanding, limits, or lifecycle behavior.
+
+The same exact-phrase calls were rerun with explicit reporting of the audio
+input byte count, duration cap, and MPS memory snapshot. Both passed through
+the DAR façade at `max_audio_duration_ms=1440`, admitted the 50,180-byte WAV
+under the 65,536-byte total input cap, returned `The red car is parked.`,
+revoked the receiver handle, retained the host model, and left availability
+false:
+
+| Profile | Process high-water RSS | MPS current | MPS driver | MPS recommended max |
+| --- | ---: | ---: | ---: | ---: |
+| LFM3-Audio-2B | 818,249,728 | 3,962,497,536 | 4,357,685,248 | 30,150,672,384 |
+| LFM3-Omni-2B | 813,645,824 | 4,341,260,288 | 4,365,025,280 | 30,150,672,384 |
+
+Memory values are post-inference allocator snapshots, not peak MPS allocation
+or sustained-fit evidence. This qualifies one synthetic speech input at its
+temporary duration cap on this host, not general sound understanding or
+production limits. Exact rerun commands from the adapter root:
+
+```bash
+PYTHONPATH=/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/.venv/lib/python3.13/site-packages:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-runner/src:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/src HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-audio-2b --audio-wav /private/tmp/lfm3-audio-asr.wav --prompt 'Transcribe the spoken English words exactly.' --dar-facade
+PYTHONPATH=/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/.venv/lib/python3.13/site-packages:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-runner/src:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/src HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.20.2/bin/python scripts/probe_lfm3_audio_input.py lfm3-omni-2b --audio-wav /private/tmp/lfm3-audio-asr.wav --prompt 'Transcribe the spoken English words exactly.' --dar-facade
+```
 
 Separately, the one-second tone WAV was issued as a receiver-owned audio handle bound to
 the exact profile descriptor, pinned weights material, invocation, and input

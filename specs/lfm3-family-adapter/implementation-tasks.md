@@ -584,6 +584,11 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     `--dar-facade`; exact weights-bound handles are revoked after completion.
     This proves receiver resolution/revocation for the one-second WAV under
     temporary qualification caps only.
+    A repeat exact-phrase call for each profile also completed at the measured
+    1,440 ms temporary audio-duration cap using the 50,180-byte WAV, returned
+    the expected transcript, revoked its handle, and retained the host model.
+    Per-profile MPS snapshots and commands are in `qualification.md`. These
+    remain synthetic single-case measurements, not production sound limits.
   - Spec: FR-002–007; AC-001–005/007.
   - Plan: ADP-M4 per-profile evidence and profile feasibility records.
   - Depends on: M4.1.
