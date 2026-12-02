@@ -22,8 +22,11 @@ Fake-backed lifecycle coverage through DAR's installed public facade now
 includes invocation-scoped image resolution/revocation, final audio publication,
 cooperative cancellation before publication and after staging, staged-output
 rollback, and late text-result suppression. The test-only admission fixture
-restores each profile to unavailable. The complete adapter suite passes 321
-tests; no LFM3 runtime or weights were loaded.
+restores each profile to unavailable. A fresh run against the installed DAR
+0.1.21 distribution pinned by `poetry.lock` passed **331 tests**; no LFM3
+runtime or weights were loaded. This verifies fake-backed contract compatibility
+with the declared dependency, not the DAR 0.3.0 host-limit behavior used by the
+canonical runtime probes below.
 
 Separately, the host qualification record includes exact local runtime probes.
 Audio and Omni audio-input rows now also pass through DAR's receiver-owned,

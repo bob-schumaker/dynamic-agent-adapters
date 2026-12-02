@@ -29,10 +29,19 @@
   against the current adapter source and a temporary installed wheel built from
   the current DAR checkout. The runner full suite passed **3063 tests**, with
   3 skipped and 7 deselected, when run against runner `src/` with its declared
-  test dependency NLTK 3.10.3 installed into a temporary target. The shared
-  group venv still contains the older pinned Git DAR package and cannot serve
-  as the installed-distribution test environment for current local sources;
-  no project dependency files were changed for this recheck.
+  test dependency NLTK 3.10.3 installed into a temporary target. Because the
+  shared group venv contains the older pinned Git DAR package, the runner-source
+  recheck used a temporary wheel; no project dependency files changed for that
+  recheck.
+- Locked-package recheck (2026-12-02): after installing the adapter's declared
+  dev/docs groups into the shared Poetry environment, DAR resolved to the
+  locked 0.1.21 source revision `f4a1836c3665e6bd487c01b29c9e7713d2c4621d`.
+  `env -u VIRTUAL_ENV poetry run python -m pytest -q` passed **331 tests**
+  against that installed distribution and the current adapter source. This
+  establishes fake-backed suite compatibility with the declared pin; it does
+  not replace canonical host qualification, which used a local DAR 0.3.0 wheel
+  for effective host-limit and staged-output behavior. No project files
+  changed during environment setup.
 
 ## Pre-M5 mapping checkpoint
 
