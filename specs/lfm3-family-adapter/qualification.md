@@ -307,10 +307,15 @@ The same candidate wheel also passed the d1-Omni text+audio decision probe:
 the adapter returned typed numeric estimate `3.0 beeps`, retained the host
 model, and kept the profile unavailable. This exercises candidate package
 compatibility for one typed decision path; the known text-vs-JSON count
-difference remains open.
+difference remains open. A paired JSON-state probe through the same wheel
+returned `4.0` with raw interval `[3.0, 4.0]`; the script failed its expected
+count-of-three check and reported the model's raw result. This confirms the
+representation-sensitive semantic miss on the candidate package, not an
+adapter result-mapping difference.
 
 ```bash
 PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --audio --count-beeps
+PYTHONPATH="/private/tmp/dar-candidate-wheel-site:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-omni-2b --json-state --audio --count-beeps
 ```
 
 The candidate wheel passed cancellation-after-stage rollback probes for all

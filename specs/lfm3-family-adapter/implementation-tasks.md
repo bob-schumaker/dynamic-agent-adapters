@@ -503,7 +503,8 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     d1-2B JSON+video returns the expected red choice and d1-Omni JSON+audio
     returns the expected low speech probability. d1-Omni returns four beeps
     from a JSON-state input and three from text state even when their natural
-    language content and audio are identical; state-representation stability
+    language content and audio are identical; the raw JSON interval is `[3, 4]`
+    on the unpublished candidate wheel. State-representation stability
     remains open. The d1-2B numeric probe returns `42` under `[0, 100]`/step 1
     and `[0, 200]`/step 2. With `[0, 1000]`/step 10, it instead returns `100`
     from SystemOne's raw result despite the same 101 grid values; the adapter
