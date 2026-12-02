@@ -187,6 +187,12 @@ class _SystemOneHostRuntime:
                     "criteria": dict(question.options),
                     "multiple": True,
                 }
+            elif question.answer_kinds == frozenset({"ordinal_rating"}) and question.options:
+                questions[question.question_id] = {
+                    "type": "score",
+                    "instructions": question.text,
+                    "criteria": [label for _, label in question.options],
+                }
             elif question.answer_kinds == frozenset({"text_extraction"}) and not question.options:
                 questions[question.question_id] = {
                     "type": "text",
@@ -289,7 +295,7 @@ def _synthetic_media(image: bool, video: bool, audio: bool):
 
 
 def _validate_probe_mode(args, parser) -> None:
-    if sum((args.image, args.video, args.audio, args.extract_text, args.extract_date, args.numeric_text, args.select_options)) > 1:
+    if sum((args.image, args.video, args.audio, args.extract_text, args.extract_date, args.numeric_text, args.select_options, args.ordinal_rating)) > 1:
         parser.error("choose only one media or text-extraction mode")
     if args.json_state and (args.extract_text or args.extract_date):
         parser.error("text/date-span extraction requires a text state")
@@ -306,6 +312,15 @@ def _validate_probe_mode(args, parser) -> None:
 
 
 def _probe_question(args) -> ModelDecisionQuestion:
+    if args.ordinal_rating:
+        return ModelDecisionQuestion(
+            "severity", "Rate the severity of the incident.", (
+                ("low", "Low"),
+                ("medium", "Medium"),
+                ("high", "High"),
+            ),
+            frozenset({"ordinal_rating"}),
+        )
     if args.select_options:
         return ModelDecisionQuestion(
             "actions", "Which actions are listed as completed?", (
@@ -369,6 +384,8 @@ def _state_text(args) -> str:
             "Completed actions: back up the files; encrypt the archive. "
             "Not completed: email the archive password; upload the archive publicly."
         )
+    if args.ordinal_rating:
+        return "The outage affects every customer and prevents all purchases."
     if args.numeric_text:
         return "Shipment 91\nContains 42 bolts"
     return "Please refund my purchase because the order arrived damaged."
@@ -395,6 +412,8 @@ def _raw_answer_kind(args) -> str:
         return "date"
     if args.select_options:
         return "choice"
+    if args.ordinal_rating:
+        return "score"
     if args.extract_text:
         return "text"
     return "noul"
@@ -452,6 +471,13 @@ def _validate_answer(args, answer, state_text: str, expected_digest: str):
         passed = (
             answer.kind == "option_selection"
             and answer.option_ids == ("backup", "encrypt")
+        )
+    elif args.ordinal_rating:
+        passed = (
+            answer.kind == "ordinal_rating"
+            and answer.value == 2
+            and answer.levels == ("Low", "Medium", "High")
+            and len(answer.distribution) == 3
         )
     elif args.numeric_text:
         passed = (
@@ -564,6 +590,11 @@ def main() -> None:
         "--select-options",
         action="store_true",
         help="probe typed independent option selection",
+    )
+    parser.add_argument(
+        "--ordinal-rating",
+        action="store_true",
+        help="probe typed ordinal rating",
     )
     args = parser.parse_args()
     _validate_probe_mode(args, parser)
@@ -686,6 +717,17 @@ def main() -> None:
             else None,
             "selected_option_ids": answer.option_ids
             if answer.kind == "option_selection"
+            else None,
+            "ordinal_value": answer.value
+            if answer.kind == "ordinal_rating"
+            else None,
+            "ordinal_levels": answer.levels
+            if answer.kind == "ordinal_rating"
+            else None,
+            "ordinal_distribution": tuple(
+                (item.option_id, item.value) for item in answer.distribution
+            )
+            if answer.kind == "ordinal_rating"
             else None,
             "date_raw_text": answer.raw_text
             if answer.kind == "date_extraction"

@@ -905,6 +905,19 @@ DAR publication under test-only bounds; they do not establish remaining
 modality combinations, production resource bounds, full semantic acceptance,
 broader lifecycle evidence, or availability.
 
+### d1-2B ordinal rating — 2026-12-02
+
+The exact pinned d1-2B adapter received a synthetic state describing a
+customer-wide outage that prevents purchases. It returned ordinal value `2.0`
+with levels `Low`, `Medium`, `High` and distribution
+`0.0125043385`, `0.0224262504`, `0.9650694110`, respectively. The host model
+remained bound, and the profile remained unavailable. The offline MPS/BF16
+invocation was:
+
+```bash
+PYTHONPATH="../dynamic-agent-runner/src:$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_d1_adapter.py d1-2b --ordinal-rating
+```
+
 ### d1-2B independent option selection — 2026-12-02
 
 The exact pinned d1-2B adapter received a synthetic text state listing two
