@@ -7,8 +7,13 @@
   downloading the six exact pinned snapshots into the Hugging Face cache.
 - M4.0 is complete: all six exact snapshots are in the default cache and
   `hf cache verify` found no missing or extra files.
-- Runtime qualification has not started: no checkpoint was loaded and no model
-  code was executed.
+- M4.1 is complete: all six exact model classes and processors were loaded
+  offline from the pinned local snapshots and moved to MPS in BF16; required
+  generation codecs were associated and loaded on CPU in BF16. Runtime locks
+  and source-manifest digests are recorded below.
+- M4.2 is in progress: initial synthetic text, image, audio, and typed d1
+  cases have run. Omni generation and video cases remain, along with complete
+  bounds/semantic acceptance.
 - All six profiles remain unavailable. AC-005 and AC-007 are not satisfied.
 
 ## Host preflight — 2026-12-01
@@ -67,22 +72,111 @@ were installed in turn. Each imported with PyTorch `2.15.0`; `AutoModel` and
 result sum 64 outside the sandbox. The development candidate was installed
 from its pinned Git commit. No repository dependency files were changed.
 
-This checks candidate package installation/import and host MPS access only. It
-does not qualify any checkpoint, model class, processor, media decoder, codec,
-model fit, dependency lock, cancellation, cleanup, or publication behavior.
-The pinned candidate versions remain candidates pending per-profile execution
-against the admitted exact local materials.
+Candidate package installation/import and host MPS access are only preflight
+evidence. Per-profile processor and model loads below are separate evidence;
+loading does not by itself qualify media decoding, inference, model fit,
+cancellation, cleanup, or publication behavior.
+
+## Isolated runtime locks and processor probes — 2026-12-01
+
+Three hashed Python 3.13/macOS arm64 dependency locks are checked in under
+[`runtime-locks/`](runtime-locks/). Each pins PyTorch `2.15.0`, TorchVision
+`0.29.1`, and one Transformers source commit; the `.in` files are the lock
+inputs and the `.txt` files are generated hash-checked resolutions. The locks
+were synchronized into isolated environments under `/private/tmp/adp-m4-*`;
+the repository Poetry environment was not changed. They provide reproducible
+candidate setups, not a final runtime selection.
+
+With `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, and a temporary dynamic
+module cache, `AutoProcessor.from_pretrained(..., trust_remote_code=True,
+local_files_only=True)` was exercised against the six exact local snapshots:
+
+| Profile | Transformers candidate | Processor probe |
+| --- | --- | --- |
+| `lfm3-1.7b` | `5.26.0.dev0` | Loaded `TokenizersBackend`; no codec. |
+| `lfm3-vl-2b` | `5.26.0.dev0` | Loaded `Lfm3VlProcessor`; no codec. |
+| `lfm3-audio-2b` | `5.20.2` | Loaded `Lfm3AudioProcessor` and bundled `LiquidCodecModel` from the pinned snapshot. Codec parameters are BF16 on CPU. A second load with `fix_mistral_regex=True` emitted no regex warning; tokenization behavior remains to be checked. |
+| `lfm3-omni-2b` | `5.20.2` | Loaded `Lfm3OmniProcessor` and bundled `LiquidCodecModel` from the pinned snapshot. Codec parameters are BF16 on CPU. |
+| `d1-2b` | `5.23.0` | Loaded `Lfm3VlProcessor` after first loading the snapshot's `AutoConfig` with remote code enabled and local files only. Calling AutoProcessor before AutoConfig fails image subprocessor resolution. |
+| `d1-omni-2b` | `5.23.0` | Loaded `Lfm3OmniProcessor` after first loading the snapshot's `AutoConfig` with remote code enabled and local files only. Calling AutoProcessor before AutoConfig returns the wrong `TokenizersBackend`. |
+
+The d1 processor path depends on loading AutoConfig first, which executes its
+pinned `native_lfm3_vl` or `native_lfm3_omni` registration module before
+AutoProcessor resolves the multimodal components. This order passed for both
+d1 profiles. For Audio, loading with `fix_mistral_regex=True` emitted no
+incorrect-regex warning; tokenization behavior still requires an inference
+case. Dynamic checkpoint processor code executed in these offline probes, all
+against exact pinned local snapshots. Subsequent model-load and inference
+evidence is recorded below.
 
 ## Per-profile qualification status
 
 | Profile | Pinned checkpoint revision | Runtime candidate | Local material | Qualification |
 | --- | --- | --- | --- | --- |
-| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0` | Present; 24 files verified | Not started |
-| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.26.0.dev0` | Present; 19 files verified | Not started |
-| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Present; 30 files verified | Not started |
-| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Present; 29 files verified | Not started |
-| `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Present; 42 files verified | Not started |
-| `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Present; 47 files verified | Not started |
+| `lfm3-1.7b` | `1da06bec6a819da10b54c67e5c90972b46d81871` | Transformers `5.26.0.dev0` | Present; 24 files verified | Model and processor loaded on MPS in BF16; text generation produced 5 tokens (`OK? If a chance`) under a 5-token cap; semantic case incomplete |
+| `lfm3-vl-2b` | `23387beda43c60310348e83e25f78f33c3140d3a` | Transformers `5.26.0.dev0` | Present; 19 files verified | Model and processor loaded on MPS in BF16; 64×64 synthetic image case produced `RedRedRedRedRed` under a 5-token cap; semantic case incomplete |
+| `lfm3-audio-2b` | `2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1` | Transformers `5.20.2` | Present; 30 files verified | TTS produced 12 code frames and a finite float32 waveform (23,040 samples, 24 kHz); 16 kHz tone input produced text; model MPS/BF16, codec CPU/BF16 |
+| `lfm3-omni-2b` | `c01718a568e53ae936e6b5e1ff5ab2de7d7f388b` | Transformers `5.20.2` | Present; 29 files verified | Model on MPS in BF16; processor and BF16 codec on CPU; no generation case yet |
+| `d1-2b` | `a6bce774e6dde338dcc3036ceb5d91f78bf4c19e` | Transformers `5.23.0` | Present; 42 files verified | Text `noul` returned 0.9955; red image `choice` returned `red` with 0.9993 confidence; model MPS/BF16 |
+| `d1-omni-2b` | `51918b53052eacfd24062f99f13556c3c56fcf63` | Transformers `5.23.0` | Present; 47 files verified | Synthetic audio decision counted 3 beeps and returned speech probability 0.0661; model MPS/BF16; no codec is declared for this decision checkpoint |
+
+## Model loading and first inference probes — 2026-12-01
+
+Each profile was loaded in a fresh process with the snapshot directory as the
+input, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, and
+`local_files_only=True`. `trust_remote_code=True` was required for the pinned
+checkpoint implementations. `AutoConfig` was loaded before `AutoProcessor`;
+this is required for the d1 checkpoints to register their custom processor
+classes. Model classes were loaded through the checkpoint's declared AutoModel
+mapping with `dtype=torch.bfloat16`, then moved to `mps`. Every probe reported
+BF16 model parameters on `mps:0`. Audio and Omni bundled codec parameters were
+BF16 on CPU. No checkpoint loading or adapter code performs network fallback.
+
+| Profile | Loaded model class | Parameters | Snapshot Python-source manifest SHA-256 |
+| --- | --- | ---: | --- |
+| `lfm3-1.7b` | `Lfm3ForCausalLM` | 1,728,801,536 | `c597c8d23bce583e74a5312a109af6ef5f3a4f1d1a0c7732de934842f17cfb5e` |
+| `lfm3-vl-2b` | `Lfm3VlForConditionalGeneration` | 1,918,181,888 | `493eb0d5548749bce7f3121a9559db5daf8ff15daf1203cc673b2983a9d8b48f` |
+| `lfm3-audio-2b` | `Lfm3AudioForConditionalGeneration` | 1,977,548,032 | `c719a903cb1be5740ad6eed1dcc2eb053ff0e13629ca4b5b52fe54ffcc864c4b` |
+| `lfm3-omni-2b` | `Lfm3OmniForConditionalGeneration` | 2,166,928,384 | `2de28791846feab36ef8441dd9fa0178c01558e3e16c2987d3dd18c475f2988d` |
+| `d1-2b` | `D1Model` | 1,918,181,888 | `1022b42fcaa09af539a9b724459c2ad0d977ce3d8a3c28c575d48f3ab4a15818` |
+| `d1-omni-2b` | `D1Model` | 2,166,928,384 | `195fd3a762fb23c039c23288a63a84aa6ba29a05bde754416d33f7d45bf60417` |
+
+The source manifest digest is SHA-256 over sorted Python source paths and each
+file's SHA-256 digest within the exact checkpoint snapshot. The Transformers
+source commit and complete environment are pinned in the matching lock input
+and hashed lock file under `runtime-locks/`. During the model load, Transformers
+reported deprecation notices for `torch_dtype`/`past_key_values` in the
+checkpoint source and, for Audio/Omni, that `temperature` and `top_k` generation
+flags may be ignored. These notices need resolution or documented disposition
+before release.
+
+| Lock | SHA-256 |
+| --- | --- |
+| `transformers-5.20.2.txt` | `b045b99b0ee12e9f368b9707b64857e07034ec8b20f00f0150de894220c56ae7` |
+| `transformers-5.23.0.txt` | `4bd57d606a45aa7d11495a600df5fdb3b078d44270707bf2e682bf2860002e48` |
+| `transformers-5.26.0-dev0.txt` | `3b2eca57ee68f63d78a8c7c29b313036343c686bdd0e54d2a3f6eee8b1539926` |
+
+The first synthetic text case used the LFM3-1.7B checkpoint's chat template and
+returned five tokens under a five-token cap; the decoded partial text was
+`OK? If a chance`. This proves the text path executes on MPS, not that answer
+quality or output normalization passes. The synthetic image/text probe used a
+64×64 solid-red PIL image with the VL checkpoint and returned five repeated
+`Red` tokens under a five-token cap. This likewise does not establish the
+profile's semantic acceptance case. Audio TTS used the documented assistant
+`<|audio_start|>` prefill and generated 12 code frames; the bundled codec
+decoded them into a finite float32 waveform of 23,040 samples at 24 kHz. A
+separate 16 kHz synthetic 440 Hz waveform-understanding case used
+`processor_kwargs={"sampling_rate": 16000}`, produced `(1, 128, 99)` input
+features, and returned: `A single, sustained musical note is heard.` The
+optional `causal_conv1d` optimization was absent, so the reference PyTorch
+implementation ran. d1-2B returned 0.9955 for a synthetic refund `noul` and
+classified a 64×64 solid-red image as `red` with 0.9993 confidence. d1-Omni's
+synthetic 4-second, 16 kHz sample (three 880 Hz beeps in quiet noise, following
+the pinned card example) returned a count of 3 and speech probability 0.0661.
+These initial probes cover basic execution and typed result shapes; they do not
+establish the full profile modality matrix, calibration, bounds, or semantic
+acceptance. Omni generation, video, cancellation, cleanup, and publication
+cases have not run.
 
 ## Entry prerequisites
 

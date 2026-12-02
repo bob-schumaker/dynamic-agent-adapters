@@ -4,8 +4,8 @@
 
 - Mode: implementation; ADP-M1, ADP-M2, and fake-backed ADP-M3.1–3.7
   implementation/validation complete. AC-009 is closed by owner; ADP-M4
-  was approved on 2026-12-01; qualification is pending local materials and
-  license confirmation.
+  was approved on 2026-12-01; qualification is underway with admitted local
+  materials and confirmed license acceptance.
 - Discovery/design tasks: [`tasks.md`](tasks.md); approved and completed.
 - Implementation tasks: [`implementation-tasks.md`](implementation-tasks.md);
   approved and fake-backed scope complete.
@@ -65,11 +65,17 @@ does not satisfy or replace runtime qualification evidence.
   nothing about LFM3 or d1.
 - ADP-M1 recorded immutable checkpoint revisions and Transformers candidates;
   ADP-M3 now records exact profiles, capability rows, d1 calibration-file
-  digests, and fake-backed DAR contract adapters. The host-loaded object,
-  processor/codec association, actual runtime compatibility, hardware fit,
-  effective limits, cooperative cancellation, and runtime cleanup remain
-  unresolved. No model runtime or weights were loaded or executed. These are
-  ADP-M4 availability blockers, not implementation claims.
+  digests, and fake-backed DAR contract adapters. ADP-M4 admitted all six
+  snapshots and confirmed license acceptance. Three hash-checked runtime
+  candidates are recorded; offline probes loaded all six model classes and
+  processors, moved BF16 model weights to MPS, and loaded both generation
+  codecs on CPU. d1 requires AutoConfig-first processor registration. Initial
+  synthetic text, image, and audio cases executed; d1 text/image/audio typed
+  results also returned. The first text/image generation outputs were truncated
+  by deliberately small token caps, so complete semantic cases remain. Omni
+  inference and video cases are pending. Host-to-adapter bindings, full bounds,
+  cooperative cancellation, publication, and runtime cleanup remain unresolved
+  availability blockers.
 
 ## Scope and ownership
 

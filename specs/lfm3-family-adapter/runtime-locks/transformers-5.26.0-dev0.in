@@ -1,0 +1,6 @@
+torch==2.15.0
+torchvision==0.29.1
+transformers @ git+https://github.com/huggingface/transformers.git@b14a23de89c5278fa4ae80bc356e6820de3a11e0
+accelerate
+numpy
+Pillow

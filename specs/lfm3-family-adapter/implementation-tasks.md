@@ -6,8 +6,8 @@
   verification are complete. AC-009 is closed by owner and no longer blocks
   ADP-M3 exit. ADP-M4 was separately approved on 2026-12-01; its preflight is
   recorded in [`qualification.md`](qualification.md). ADP-M4 execution is
-  authorized but its entry gate is unmet: exact local snapshots and host/license
-  acceptance are not confirmed.
+  authorized; M4.0 entry and M4.1 runtime setup are complete, and M4.2
+  modality qualification is in progress.
 - Scope: one pre-M5 ADP-M2 final mapping recheck and ADP-M3 fake-backed
   adapter implementation, followed by the separately approved ADP-M4
   qualification tasks below. See [`qualification.md`](qualification.md) for
@@ -377,9 +377,18 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     in `qualification.md` and record the owner's acceptance confirmation.
     Complete: all identities and file inventories matched their pinned
     revisions and the user confirmed license acceptance. No code was loaded or
-    executed. Keep every profile unavailable pending M4.1–M4.4.
-- [ ] M4.1 [qualification setup] Freeze per-runtime dependencies and exact
+    executed during M4.0. Later processor probes are recorded separately under
+    M4.1. Keep every profile unavailable pending M4.1–M4.4.
+- [x] M4.1 [qualification setup] Freeze per-runtime dependencies and exact
   host-loaded object bindings.
+  - Status: complete (2026-12-01). Three hash-checked candidate locks are recorded in
+    `runtime-locks/`; all six snapshots, model classes, and processors loaded
+    offline. d1 processors require AutoConfig-first registration. All models
+    moved to MPS in BF16; Audio and Omni codec objects loaded on CPU in BF16.
+    Source manifests and parameter counts are recorded in `qualification.md`.
+    Each model, processor, and any required codec was loaded together in the
+    same process from its pinned local snapshot; exact classes, revisions, and
+    devices are recorded. The d1-Omni decision profile correctly has no codec.
   - Spec: FR-003/007; AC-005/007/008.
   - Plan: ADP-M4 per-profile evidence.
   - Depends on: M4.0.
@@ -389,10 +398,18 @@ evidence and release decision. Ordinary pytest/CI remains fake-only.
     its source-backed invocation. No adapter-owned loader is introduced.
   - Validation: reproduce imports in the pinned environment, verify that the
     host-provided objects are associated with the admitted local material, and
-    record exact commands and outputs. Import/MPS smoke evidence alone does
-    not complete this task.
+    record exact commands and outputs. The six offline load probes passed on
+    MPS in BF16; corresponding lock and source-manifest hashes are recorded in
+    `qualification.md`. This does not prove adapter invocation or lifecycle
+    behavior.
 - [ ] M4.2 [qualification] Exercise each profile's declared synthetic
   modality cases against its exact local material.
+  - Status: in progress. LFM3-1.7B generated five capped text tokens; VL
+    processed a synthetic 64×64 red image and generated five capped tokens.
+    Audio produced a finite 24 kHz TTS waveform and described a 16 kHz tone.
+    d1-2B returned a text `noul` and image `choice`; d1-Omni counted three
+    synthetic audio beeps and returned a typed speech probability. Full
+    semantic/bounds cases remain, as do Omni and video inference.
   - Spec: FR-002–007; AC-001–005/007.
   - Plan: ADP-M4 per-profile evidence and profile feasibility records.
   - Depends on: M4.1.
