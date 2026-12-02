@@ -978,6 +978,20 @@ true`. This confirms image-handle material binding for the exact VL profile
 under qualification caps; production bounds and profile availability remain
 open.
 
+The red-image row was repeated on MPS/BF16 with token reporting. A 64×64
+synthetic image exactly met the temporary 4,096-pixel cap. The model returned
+`Red` in 2 generated tokens from a 93-token multimodal input, and DAR revoked
+the receiver-owned image handle. Process high-water RSS was 713,244,672 bytes;
+post-inference MPS current/driver allocation was 3,840,561,152 /
+4,733,108,224 bytes, under the 30,150,672,384-byte recommended maximum. This
+is a single synthetic image bound point on this host, not a general image,
+memory-peak, or production-limit qualification. Exact rerun from the adapter
+repository root:
+
+```bash
+PYTHONPATH=/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/.venv/lib/python3.13/site-packages:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-runner/src:/Users/roschuma/Personal/dynamic-agents/dynamic-agent-adapters/src HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --image-color red --dar-facade
+```
+
 The VL video row was also run through DAR's receiver-owned input service. The
 receiver issued a weights-bound handle for the exact invocation and input part,
 the adapter resolved its synthetic payload and decoded the four source-clocked
