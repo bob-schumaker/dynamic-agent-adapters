@@ -49,9 +49,17 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
     try:
         result = adapter._generate_profile_call(request, context)
     except ModelAdapterContractError as error:
-        if context.cancel_after_checks is None or "cancellation" not in str(error):
+        if (
+            context.cancel_after_checks is None
+            and not context.cancel_after_generation_return
+        ) or "cancellation" not in str(error):
             raise
-        if captured.get("generated_tokens") != 1:
+        expected_tokens = (
+            captured.get("generated_tokens", 0) > 0
+            if context.cancel_after_generation_return
+            else captured.get("generated_tokens") == 1
+        )
+        if not expected_tokens:
             raise SystemExit(
                 "cooperative cancellation generated "
                 f"{captured.get('generated_tokens', 'an unknown number of')} "
@@ -67,6 +75,8 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
                 "cancelled": True,
                 "generated_tokens_before_stop": captured["generated_tokens"],
                 "context_checks": context.check_count,
+                "cancelled_after_model_return": context.cancel_after_generation_return,
+                "adapter_result_suppressed": True,
                 "host_model_retained": model is adapter._model,
             }
         )
@@ -88,9 +98,16 @@ def _run_and_report(adapter, request, context, model, captured, profile_id, revi
 class _ProbeContext:
     effective_limits = ModelAdapterLimits(max_output_tokens=24)
 
-    def __init__(self, cancel_after_checks: int | None = None) -> None:
+    def __init__(
+        self,
+        cancel_after_checks: int | None = None,
+        *,
+        cancel_after_generation_return: bool = False,
+    ) -> None:
         self.cancel_after_checks = cancel_after_checks
+        self.cancel_after_generation_return = cancel_after_generation_return
         self.check_count = 0
+        self.cancelled = False
 
     class _Resolver:
         def resolve(self, _reference: ModelMediaInputReference) -> bytes:
@@ -101,7 +118,8 @@ class _ProbeContext:
     def raise_if_cancelled(self) -> None:
         self.check_count += 1
         if (
-            self.cancel_after_checks is not None
+            self.cancelled
+            or self.cancel_after_checks is not None
             and self.check_count >= self.cancel_after_checks
         ):
             raise ModelAdapterContractError("synthetic probe cancellation")
@@ -119,9 +137,16 @@ def main() -> None:
             "(use 3 for text or 5 for image/video)"
         ),
     )
+    parser.add_argument(
+        "--cancel-after-model-return",
+        action="store_true",
+        help="signal cancellation after the model returns but before adapter normalization",
+    )
     args = parser.parse_args()
     if args.video and args.profile != "lfm3-vl-2b":
         parser.error("--video is supported only for lfm3-vl-2b")
+    if args.cancel_after_checks is not None and args.cancel_after_model_return:
+        parser.error("choose either token-level or post-return cancellation")
 
     model_id, revision = _SNAPSHOTS[args.profile]
     repo_cache_name = "models--" + model_id.replace("/", "--")
@@ -155,6 +180,10 @@ def main() -> None:
     ).to("mps")
 
     profile = get_lfm3_profile(args.profile)
+    context = _ProbeContext(
+        args.cancel_after_checks,
+        cancel_after_generation_return=args.cancel_after_model_return,
+    )
     captured = {}
     original_generate = model.generate
 
@@ -171,6 +200,8 @@ def main() -> None:
             captured["generated_tokens"] = int(
                 sequence_shape[-1] - input_shape[-1]
             )
+        if context.cancel_after_generation_return:
+            context.cancelled = True
         return output
 
     model.generate = recording_generate
@@ -234,7 +265,6 @@ def main() -> None:
     torch.manual_seed(0)
     # This host probe exercises translation without changing the profile's
     # release-gated availability flag.
-    context = _ProbeContext(args.cancel_after_checks)
     _run_and_report(
         adapter,
         request,

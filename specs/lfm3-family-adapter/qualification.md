@@ -267,17 +267,21 @@ afterward. Exact offline host commands on MPS/BF16 were:
 ```bash
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --cancel-after-checks 3
 PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --cancel-after-checks 5
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-1.7b --cancel-after-model-return
+PYTHONPATH="$PWD/src" HF_MODULES_CACHE=/private/tmp/adp-m4-modules HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /private/tmp/adp-m4-tf-5.23.0/bin/python scripts/probe_lfm3_text_adapter.py lfm3-vl-2b --cancel-after-model-return
 ```
 
 Both exact cached checkpoint revisions ran with Torch `2.15.0` and Transformers
-`5.23.0`. Each probe observed cancellation after one generated token, before
-adapter result normalization, and confirmed the host model remained bound.
-The VL run used the default synthetic image input. These probes show a live
-cooperative stop for text and image-text generation, not deadline timing,
-late-result suppression after a non-cooperative runtime returns, publication
-rollback, or cleanup behavior for all six profiles. M4.3 remains in progress.
-Normal uncancelled runs were repeated after adding the stopping criterion and
-still returned `OK`, `Red`, and the expected synthetic red-video description.
+`5.23.0`. Token-level cancellation stopped both profiles after one generated
+token, before adapter result normalization, and confirmed the host model
+remained bound. The VL run used the default synthetic image input. The
+post-return probes let the model generate normally, then signaled cancellation
+before adapter normalization; each generated two tokens internally, returned
+no adapter result, and retained the host model. Normal uncancelled runs were
+also repeated after adding the stopping criterion and still returned `OK`,
+`Red`, and the expected synthetic red-video description. These checks do not
+cover deadline timing, output publication rollback, or lifecycle behavior for
+all six profiles. M4.3 remains in progress.
 
 Omni also declares image+audio and video+audio variants without a text part.
 The adapter previously rejected those rows and passed timestamp/frame
