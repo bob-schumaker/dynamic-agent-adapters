@@ -331,6 +331,7 @@ def test_unavailable_d1_adapter_fails_in_dar_facade_before_host_dispatch() -> No
 
 def test_d1_qualification_path_maps_host_answer_without_changing_availability():
     profile = get_lfm3_profile("d1-2b")
+    was_available = profile.available
 
     class HostRuntime:
         def decide(self, request, *, context):
@@ -345,7 +346,7 @@ def test_d1_qualification_path_maps_host_answer_without_changing_availability():
         _request(frozenset({"probability"})), context=Context()
     )
 
-    assert not profile.available
+    assert profile.available is was_available
     assert result.answers[0].kind == "probability"
     assert result.answers[0].measure.value == 0.7
     assert (

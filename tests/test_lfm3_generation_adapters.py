@@ -176,12 +176,18 @@ def test_unsupported_modality_products_and_audio_formats_reject():
         match_generation_variant(get_lfm3_profile("lfm3-audio-2b"), audio_request)
 
 
-def test_unqualified_profiles_never_call_host_objects():
+def test_unavailable_profile_never_calls_host_objects():
     model, processor = FakeModel(), FakeProcessor()
     target = adapter("lfm3-1.7b", model=model, processor=processor)
     candidate = request("lfm3-1.7b", (), "text")
-    with pytest.raises(LFM3ProfileUnavailableError, match="unavailable"):
-        target.generate(candidate, context=FakeContext())
+    profile = target.profile
+    was_available = profile.available
+    object.__setattr__(profile, "available", False)
+    try:
+        with pytest.raises(LFM3ProfileUnavailableError, match="unavailable"):
+            target.generate(candidate, context=FakeContext())
+    finally:
+        object.__setattr__(profile, "available", was_available)
     assert not model.calls
     assert not processor.calls
 
@@ -208,19 +214,24 @@ def test_dar_execution_facade_redacts_unavailable_adapter_and_prevents_dispatch(
         contract_version=target.profile.descriptor.contract_version,
     )
     binding = ModelAdapterBinding(descriptor=descriptor, adapter=target)
-    with pytest.raises(
-        ModelAdapterExecutionError, match="adapter invocation failed"
-    ) as error:
-        asyncio.run(
-            ModelAdapterExecutionFacade().execute_generation(
-                binding,
-                request_value,
-                issuer_id="host-a",
-                invocation_id="invocation-1",
-                now=datetime(2026, 12, 1, tzinfo=UTC),
-                cancellation=FakeContext(),
+    was_available = target.profile.available
+    object.__setattr__(target.profile, "available", False)
+    try:
+        with pytest.raises(
+            ModelAdapterExecutionError, match="adapter invocation failed"
+        ) as error:
+            asyncio.run(
+                ModelAdapterExecutionFacade().execute_generation(
+                    binding,
+                    request_value,
+                    issuer_id="host-a",
+                    invocation_id="invocation-1",
+                    now=datetime(2026, 12, 1, tzinfo=UTC),
+                    cancellation=FakeContext(),
+                )
             )
-        )
+    finally:
+        object.__setattr__(target.profile, "available", was_available)
     assert "unavailable pending qualification" not in str(error.value)
     assert not model.calls
     assert not processor.calls
@@ -327,7 +338,7 @@ def test_dar_facade_resolves_lfm3_media_once_and_revokes_it_after_generation():
     assert inputs._records == {}
     with pytest.raises(ValueError, match="unavailable"):
         held_resolvers[0].resolve(reference)
-    assert not profile.available
+    assert profile.available is was_available
 
 
 def test_wrong_host_material_identity_rejects_during_binding():
@@ -879,7 +890,7 @@ def test_dar_facade_cleans_audio_publication_on_cooperative_cancellation(
             outputs.resolve_published(
                 staged_handles[0], invocation_id="audio-cancel"
             )
-    assert not profile.available
+    assert profile.available is was_available
 
 
 def test_dar_facade_publishes_lfm3_audio_output_from_the_fake_codec():
@@ -942,7 +953,7 @@ def test_dar_facade_publishes_lfm3_audio_output_from_the_fake_codec():
     assert outputs.resolve_published(handle, invocation_id="audio-success") == (
         b"\x00\x00\x80>\x00\x00\x80\xbe"
     )
-    assert not profile.available
+    assert profile.available is was_available
 
 
 def test_dar_facade_discards_lfm3_result_returned_after_cooperative_cancel():
@@ -994,7 +1005,7 @@ def test_dar_facade_discards_lfm3_result_returned_after_cooperative_cancel():
     finally:
         object.__setattr__(profile, "available", was_available)
     assert target._model.calls == 1
-    assert not profile.available
+    assert profile.available is was_available
 
 
 @pytest.mark.parametrize("profile_id", ["lfm3-1.7b", "lfm3-vl-2b"])
